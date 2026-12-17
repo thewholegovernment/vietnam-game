@@ -1,3 +1,4 @@
+import { tailor } from './tailoring.js'
 import * as T from 'three'
 import { fleet, motorcycle, pack } from './fleet.js'
 
@@ -22,6 +23,7 @@ function sculpt(root, far) {
 }
 const jackets = [0x147852, 0x8687aa, 0x385577, 0xeadcc2, 0x973337, 0x365858, 0xce6633, 0xead6cb]
 function person(root, id, pose, far, seat) {
+  if (!far) return tailor(root, id, pose, seat, jackets[id % jackets.length])
   const { oval, limb } = sculpt(root, far)
   const passenger = pose === 'passenger',
     rides = pose === 'ride' || passenger,
@@ -38,30 +40,15 @@ function person(root, id, pose, far, seat) {
   oval(jacket, 0, y + 0.263, z + forward * 0.5, 0.191, 0.302, 0.132).rotation.x = forward * 1.85
   oval(jacket, 0, y + 0.433, z + forward, 0.214, 0.113, 0.123)
   oval(skin, 0, y + 0.55, z + forward, 0.072, 0.113, 0.073)
-  const Y = y + 0.671,
+  const Y = y + (id % 2 ? 0.595 : 0.638),
     Z = z + forward + 0.027
   oval(skin, 0, Y, Z, 0.092, 0.125, 0.104)
   oval(dark, 0, Y + 0.038, Z - 0.037, 0.102, 0.112, 0.102)
-  if (!far) {
-    oval(skin, 0, Y - 0.019, Z + 0.099, 0.017, 0.029, 0.021)
-    for (const s of [-1, 1]) {
-      oval(skin, s * 0.091, Y - 0.01, Z, 0.015, 0.032, 0.018)
-      oval(dark, s * 0.038, Y + 0.009, Z + 0.096, 0.018, 0.005, 0.004)
-      oval(dark, s * 0.039, Y + 0.026, Z + 0.093, 0.023, 0.005, 0.005).rotation.z = s * -0.12
-    }
-    oval(0x804837, 0, Y - 0.057, Z + 0.093, 0.029, 0.005, 0.005)
-  }
   if (rides) {
     oval(helmet, 0, Y + 0.065, Z - 0.012, 0.125, 0.109, 0.143, 0.3)
     oval(helmet, 0, Y + 0.047, Z + 0.102, 0.117, 0.014, 0.082, 0.3)
     if (id % 3 !== 2) oval(id % 2 ? 0xdde7ed : 0x9cc5c9, 0, Y - 0.046, Z + 0.075, 0.092, 0.065, 0.063)
     if (id % 2) oval(dark, 0, Y - 0.101, Z - 0.123, 0.047, 0.114, 0.05).rotation.x = 0.4
-    if (!far) {
-      for (const s of [-1, 1])
-        limb(dark, p(s * 0.105, 0.73, forward), p(s * 0.066, 0.571, forward + 0.051), 0.009)
-      if (id === 0 || id === 6)
-        for (const h of [0.26, 0.385]) oval(0xcddab4, 0, y + h, z + forward * 0.52, 0.194, 0.013, 0.139)
-    }
   } else if (id % 2) oval(dark, 0, Y, Z - 0.12, 0.068, 0.071, 0.071)
   for (const s of [-1, 1]) {
     const hip = p(s * 0.099, 0, 0),
@@ -99,7 +86,10 @@ function packed(root, material) {
 export function resident(id, pose, material) {
   const root = new T.Group()
   person(root, id, pose, false, pose === 'vendor' ? 0.79 : 0.345)
-  return packed(root, material)
+  const mesh = packed(root, material)
+  const hip = new Float32Array(mesh.geometry.attributes.position.count).fill(pose === 'vendor' ? 0.875 : 0.43)
+  mesh.geometry.setAttribute('residentHip', new T.BufferAttribute(hip, 1))
+  return mesh
 }
 export function vehicle(id, far, material) {
   const root = new T.Group(),

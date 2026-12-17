@@ -56,14 +56,17 @@ try {
   })
   console.log(result)
   await p.keyboard.press('KeyX')
-  for (const name of ['rider', 'cafe', 'turn', 'street']) {
+  for (const name of ['rider', 'cafe', 'turn', 'street', 'portrait']) {
     const [url, stats, state] = await p.evaluate((name) => {
       const { life, camera, renderer, render } = game
       const a = life.pool
       let bike = a[1]
       if (name === 'turn') bike = a[0]
       camera.position.set(0, 1.5, 8)
-      if (name !== 'cafe') {
+      if (name === 'portrait') {
+        camera.position.set(0.95, 1.17, 4.01)
+        camera.lookAt(1.49, 0.98, 3.43)
+      } else if (name !== 'cafe') {
         for (let j = 0; j < 1100; j++) {
           life.update(0.05)
           if (name === 'turn' ? bike.p.z > -35 : Math.abs(bike.p.x) < 0.3 && bike.p.z > -40) break

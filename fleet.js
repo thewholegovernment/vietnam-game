@@ -941,6 +941,7 @@ export function pack(root) {
       n = pos.count,
       c = new Float32Array(n * 3),
       f = new Float32Array(n * 3)
+    const shadeVertex = g.userData.tint
     const dust = new T.Color(0x93836d),
       tint = new T.Color()
     for (let i = 0; i < n; i++) {
@@ -948,6 +949,7 @@ export function pack(root) {
       tint
         .copy(m.color)
         .lerp(dust, dirt)
+        .multiplyScalar(shadeVertex ? shadeVertex(i) : 1)
         .toArray(c, 3 * i)
       f.set([m.roughness + dirt, m.metalness, m.roughness > 0.72 ? 0.24 : 0.035], 3 * i)
     }

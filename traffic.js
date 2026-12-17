@@ -1,3 +1,4 @@
+import { idleMotion } from './tailoring.js'
 import { packedMaterial } from './fleet.js'
 import * as T from 'three'
 import { streetZ as Z } from './drive.mjs'
@@ -48,8 +49,11 @@ const forward = new T.Vector3(),
 export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   const audio = neighborhoodAudio()
   const material = packedMaterial(false)
+  const clock = { value: 0 }
+  const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
+  const clothing = idleMotion(packedMaterial(false), clock)
   const people = places.map(({ id, pose, matrix }) => {
-    const mesh = resident(id, pose, material)
+    const mesh = resident(id, pose, clothing)
     mesh.applyMatrix4(matrix)
     mesh.updateMatrixWorld(true)
     scene.add(mesh)
@@ -148,6 +152,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   }
   // Warm one chassis at a time while approaching the street.
   function display() {
+    if (animate) clock.value = time
     const eye = camera.position
     let built = false
     for (const mesh of people) mesh.visible = eye.distanceToSquared(mesh.position) < (economy ? 324 : 784)
