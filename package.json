@@ -6,6 +6,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build --base=./ --outDir docs"
+    "build": "vite build --base=./ --outDir docs",
+    "check:views": "node check.mjs",
+    "check:mobile": "node mobile.mjs"
   }
 }

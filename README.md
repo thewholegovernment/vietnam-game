@@ -4,7 +4,7 @@ A fictional residential alley in Ho Chi Minh City built with Three.js and proced
 
 Walk with WASD, hold Shift to move faster, drag to look and press R to reset. On touchscreens, drag the left half to walk and the right half to look. The two lanes meet at a junction. Exploration is limited to the street.
 
-Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on port 5173 and Chromium installed at /usr/bin/chromium, run `node check.mjs` to capture four views. Run `npm run build` to regenerate the static Pages site under docs.
+Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on port 5173 and Chromium installed at /usr/bin/chromium, run `node check.mjs` to capture eight views. Run `npm run build` to regenerate the static Pages site under docs.
 
 Visual references include [Vietnam Coracle’s alley photographs](https://www.vietnamcoracle.com/alley-walks-saigon/) and [Gò Vấp district photography](https://en.wikipedia.org/wiki/G%C3%B2_V%E1%BA%A5p_district). No reference imagery is embedded in the scene.
 
@@ -18,3 +18,18 @@ The second pass draws on Hồ Chí Minh City photo essays from Saigoneer. The fo
 - [Shaded Saigon alleys](https://saigoneer.com/saigon-culture/6572-photos-exploring-saigon’s-sun-deprived-hẻms)
 
 GitHub Pages serves the root of the gh-pages branch, which mirrors the built docs directory.
+
+## Rendering and verification
+
+The current façades also draw on [residential listings in Gò Vấp](https://batdongsan.com.vn/ban-nha-rieng-go-vap). Photos were used for visual study only. The bike shapes are original approximations of common step-through scooters and underbones.
+
+The layout is generated in main.js. The specialist modules build the bikes, homes, merchandise, plants and sign atlases. At startup bounce.js rasterizes architectural volumes onto a 33 cm grid. It estimates skylight and a single diffuse bounce using 18 directions per free cell near the lanes. One shared reflection probe approximates the surrounding buildings. This limits the accuracy of reflections away from the probe. Small props, thin rails and moving plants do not contribute to the volume.
+
+The sun shadow map is static. Slight wind motion is disabled when the browser requests reduced motion. visibility.js culls offscreen groups and simplifies distant foliage and pipes. Touch browsers use a smaller shadow map, fewer ambient occlusion samples and a drawing buffer capped at 720,000 pixels. Sustained slow frames during touch movement reduce that cap further.
+
+Run the Vite server on localhost port 5173. The checks use Chromium at /usr/bin/chromium and write screenshots to captures/.
+
+- `npm run check:views` renders eight views, including the west lane, café, motorbike and upper floors.
+- `npm run check:mobile` emulates a 390 by 844 touch viewport, sends simultaneous walk and turn inputs, verifies reset and reports WebGL errors and render counts.
+
+Chromium software rendering can validate the scene and controls. Frame timing should be measured separately on real phones.
