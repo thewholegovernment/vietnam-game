@@ -1,0 +1,62 @@
+import * as T from 'three'
+
+// Resolve contact shadows from view-space depth, then apply a gentle highlight rolloff.
+export function lens(renderer,scene,camera){
+ const size=new T.Vector2()
+ const buffer=new T.WebGLRenderTarget(1,1,{
+   depthTexture:new T.DepthTexture(1,1),samples:matchMedia("(pointer:coarse)").matches?0:Math.min(4,renderer.capabilities.maxSamples),
+   type:renderer.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
+ })
+ const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ const material=new T.ShaderMaterial({
+ uniforms:{source:{value:buffer.texture},depth:{value:buffer.depthTexture},size:{value:size},inv:{value:camera.projectionMatrixInverse}},
+ vertexShader:`varying vec2 v;
+ void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`varying vec2 v;
+ uniform sampler2D source,depth;
+ uniform vec2 size;
+ uniform mat4 inv;
+ vec3 point(vec2 q){
+ vec4 p=inv*vec4(q*2.-1.,texture2D(depth,q).r*2.-1.,1.);
+ return p.xyz/p.w;
+ }
+ float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+ void main(){
+ vec3 p=point(v);
+ vec2 dx=vec2(1./size.x,0.),dy=vec2(0.,1./size.y);
+ vec3 a=p-point(v-dx),b=point(v+dx)-p,c=p-point(v-dy),d=point(v+dy)-p;
+ vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
+ float jitter=hash(gl_FragCoord.xy),angle=jitter*6.283;
+ vec2 dir=vec2(sin(angle),cos(angle));
+ float occ=0.;
+ vec3 col=texture2D(source,v).rgb, glow=vec3(0.);
+ float radius=clamp(.38*size.y/(-p.z),6.,100.);
+ for(int i=0;i<20;i++){
+ float t=(float(i)+jitter)/20.;
+ vec2 q=v+dir*(1.6+t*t*radius)/size;
+ vec3 delta=point(q)-p;
+ float len=length(delta);
+ occ+=max(0.,dot(n,delta)/(len+.0001)-.07)*max(0.,1.-len*1.6);
+ if(i<10)glow+=max(vec3(0.),texture2D(source,v+dir*(2.+t*40.)/size).rgb-.87);
+ dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+ }
+ col*=exp(-occ*.235);
+ col+=glow*.009;
+ col*=1.24;
+ col=col*(2.2*col+.28)/(col*(2.12*col+.82)+.18);
+ col*=1.-.33*dot(v-.5,v-.5);
+ gl_FragColor=vec4(col,1.);
+ #include <colorspace_fragment>
+ gl_FragColor.rgb+=(jitter-.5)*.021;
+ }`
+ })
+ pass.add(new T.Mesh(new T.PlaneGeometry(2,2),material))
+ return ()=>{
+ renderer.getDrawingBufferSize(size)
+ buffer.setSize(size.x,size.y)
+ renderer.setRenderTarget(buffer)
+ renderer.render(scene,camera)
+ renderer.setRenderTarget(null)
+ renderer.render(pass,eye)
+ }
+}
