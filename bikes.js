@@ -2,10 +2,25 @@ import * as T from 'three'
 
 // Sections run from tail to nose. Each tuple specifies station, height,
 // half-width and half-depth. Superellipses let the crease change per panel.
-function shell(stations, power = 0.72) {
+function shell(stations, power = 0.72, coarse = false) {
+  // Interpolate the fairing sections without changing attachment points.
+  const path = stations
+  stations = []
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[Math.max(0, i - 1)],
+      b = path[i],
+      c = path[i + 1],
+      d = path[Math.min(path.length - 1, i + 2)]
+    stations.push(
+      b,
+      b.map((v, k) => (k === 0 ? (v + c[k]) * 0.5 : (9 * (v + c[k]) - a[k] - d[k]) / 16)),
+    )
+  }
+  stations.push(path.at(-1))
+  if (coarse) stations = path
   const vertices = [],
     indices = [],
-    n = 16
+    n = coarse ? 10 : 20
   const signed = (x) => Math.sign(x) * Math.pow(Math.abs(x), power)
   stations.forEach(([z, y, w, h], j) => {
     for (let k = 0; k < n; k++) {
@@ -24,6 +39,7 @@ function shell(stations, power = 0.72) {
   g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
   g.setIndex(indices)
   g.computeVertexNormals()
+  if (!coarse) g.userData.distant = shell(path, power, true)
   return g
 }
 const seat = shell([
@@ -87,12 +103,19 @@ const trim = shell([
   [-0.58, 0.29, 0.017, 0.041],
   [-0.482, 0.253, 0.007, 0.012],
 ])
-const tyre = new T.TorusGeometry(0.221, 0.049, 12, 40)
-const rim = new T.TorusGeometry(0.177, 0.013, 6, 36)
+const tyre = new T.TorusGeometry(0.221, 0.049, 14, 52)
+const rim = new T.TorusGeometry(0.177, 0.013, 8, 44)
 const disc = new T.RingGeometry(0.051, 0.108, 32)
+tyre.userData.distant = new T.TorusGeometry(0.221, 0.049, 6, 24)
+rim.userData.distant = new T.TorusGeometry(0.177, 0.013, 4, 20)
 const brake = new T.MeshStandardMaterial({ roughness: 0.36, metalness: 0.65, side: T.DoubleSide })
 const rubber = new T.MeshStandardMaterial({ roughness: 0.93 })
 const satin = new T.MeshStandardMaterial({ roughness: 0.55 })
+const bead = new T.TorusGeometry(0.194, 0.003, 4, 36)
+const welt = new T.TorusGeometry(1, 0.046, 5, 28)
+const vinyl = new T.MeshStandardMaterial({ roughness: 0.71 })
+const lens = new T.MeshStandardMaterial({ roughness: 0.104, metalness: 0.48 })
+const casting = new T.CylinderGeometry(1, 1, 1, 14)
 const profiles = [
   // Compact step-through, spoke-wheel underbone, angular sport and tall-wheel.
   [0.61, 1, 1, 0.98, 0x961522],
@@ -100,7 +123,52 @@ const profiles = [
   [0.64, 1, 0.99, 1.035, 0x292c34],
   [0.65, 1.09, 0.93, 1.062, 0xf5ebda],
 ]
-export function motorcycles({ local, rod, put, bar, orb, sign, shadow, detail, enamel, chrome, ball }) {
+export function motorcycles({
+  local,
+  rod,
+  put,
+  bar,
+  orb,
+  sign,
+  shadow,
+  detail,
+  enamel,
+  chrome,
+  ball,
+  noise,
+}) {
+  // Sub-millimetre grain across the top of the vinyl saddle.
+  vinyl.onBeforeCompile = (s) => {
+    s.uniforms.grain = { value: noise }
+    s.vertexShader =
+      'varying vec3 saddle;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n saddle=position;')
+    s.fragmentShader =
+      'varying vec3 saddle;uniform sampler2D grain;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+    vec3 grainRGB=texture2D(grain,(saddle.xz+saddle.y*.7)*1.8).rgb-.5;
+    diffuseColor.rgb*=1.+grainRGB.x*1.35;
+    diffuseColor.rgb+=.012*smoothstep(.72,.79,saddle.y);`,
+      )
+  }
+  rubber.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec2 tread;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n tread=uv;')
+    s.fragmentShader =
+      'varying vec2 tread;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+    float band=abs(fract(tread.y+.5)-.5);
+    float groove=abs(fract(tread.x*53.+band*2.7)-.5);
+    diffuseColor.rgb*=.72+.65*smoothstep(.02,.14,groove);
+    diffuseColor.rgb+=.012*(1.-smoothstep(.06,.21,band));`,
+      )
+  }
+
   const steel = 0xbcc1c6,
     black = 0x171719,
     pi = Math.PI
@@ -157,12 +225,32 @@ export function motorcycles({ local, rod, put, bar, orb, sign, shadow, detail, e
                 if (j % 2 === 0)
                   bar(black, 0.057, 0.091 * Math.cos(a), 0.091 * Math.sin(a), 0.003, 0.009, 0.009, a)
               }
+              for (const side of [-1, 1]) {
+                put(bead, rubber, 0x35312d, 0.041 * side * radius, 0, 0, radius, radius, radius, 0, pi / 2)
+                put(casting, chrome, steel, side * 0.091, 0, 0, 0.018, 0.018, 0.018, 0, 0, pi / 2)
+              }
               bar(0x875b36, 0.065, 0.044, -0.1, 0.033, 0.077, 0.046, -0.32)
             })
             if (s > 0) panel(fender, paint, 0, 0, 0, 1, radius, radius)
           })
         }
-        panel(seat, 0x272324, 0, 0, 0, width, height, 1, satin)
+        panel(seat, 0x272324, 0, 0, 0, width, height, 1, vinyl)
+        detail(() => {
+          for (const s of [-1, 1]) {
+            const seam = [
+              [0.085, 0.794, -0.862],
+              [0.153, 0.8, -0.81],
+              [0.186, 0.787, -0.62],
+              [0.174, 0.749, -0.38],
+              [0.14, 0.734, -0.21],
+              [0.093, 0.724, -0.128],
+            ]
+            for (let j = 1; j < seam.length; j++) {
+              const xyz = ([x, y, z]) => [x * s * width, y * height, z]
+              rod(0x77635a, xyz(seam[j - 1]), xyz(seam[j]), 0.0028)
+            }
+          }
+        })
         panel(skirt, paint, 0, 0, 0, width, height, 1)
         // Belt drive case, pillion step, leg shield liner and kick lever.
         orb(0x3e3d3b, -0.126, 0.285, -0.412, 0.067, 0.088, 0.251, -0.036)
@@ -195,7 +283,50 @@ export function motorcycles({ local, rod, put, bar, orb, sign, shadow, detail, e
             )
         }
         panel(deck, black, 0, 0, 0, width, idx === 1 ? 1.31 : 1, 1, satin)
-        panel(shield, paint, 0, 0, 0, width, height, 1)
+        panel(shield, paint, 0, 0, 0, width, height, idx === 1 ? 0.93 : 1)
+        // Inner leg shield, handlebar stem, instrument nacelle and dial.
+        rod(black, [0, 0.78 * height, 0.354], [0, height, 0.342], 0.071)
+        orb(0x191b1d, 0, 1.036 * height, 0.262, 0.137, 0.057, 0.091, 0.26)
+        put(ball, lens, 0x546674, 0, 1.067 * height, 0.231, 0.108, 0.038, 0.06, 0.36)
+        for (let side of [-1, 1]) {
+          orb(
+            idx === 2 ? black : paint,
+            side * 0.173 * width,
+            0.674 * height,
+            0.381,
+            0.054,
+            0.145,
+            0.116,
+            0.27,
+            side * 0.19,
+          )
+          rod(black, [side * 0.109, 0.897 * height, 0.323], [side * 0.071, 0.962 * height, 0.311], 0.012)
+          detail(() => {
+            for (let j = 0; j < 4; j++)
+              bar(
+                0x28272a,
+                side * 0.219 * width,
+                (0.642 + j * 0.019) * height,
+                0.384,
+                0.009,
+                0.009,
+                0.075,
+                0.29,
+                side * 0.06,
+              )
+            for (let j = 0; j < 5; j++)
+              rod(
+                0x373534,
+                [side * (0.284 + j * 0.014), height, 0.314 - j * 0.006],
+                [side * (0.289 + j * 0.014), height, 0.312 - j * 0.006],
+                0.023,
+              )
+            bar(black, side * 0.231, height + 0.012, 0.334, 0.059, 0.067, 0.071, 0, 0.18 * side)
+            bar(side < 0 ? 0x8e291b : 0x867468, side * 0.23, height + 0.015, 0.296, 0.024, 0.021, 0.014)
+            orb(steel, side * 0.378, height + 0.041, 0.313, 0.013, 0.013, 0.013)
+            rod(0x262524, [side * 0.086, 0.333, 0.55], [side * 0.126, 0.712, 0.241], 0.005)
+          })
+        }
         panel(cowl, paint, 0, 0, 0, width, height, 1)
         if (idx === 1) rod(black, [0, 0.44, -0.21], [0, 0.59, 0.31], 0.064)
         else bar(black, 0, 0.303, 0, 0.326, 0.024, 0.386)
@@ -211,7 +342,20 @@ export function motorcycles({ local, rod, put, bar, orb, sign, shadow, detail, e
           rod(black, [i * 0.214, height + 0.041, 0.379], [i * 0.282, height + 0.194, 0.411], 0.008)
           rod(black, [i * 0.282, height + 0.194, 0.411], [i * 0.356, height + 0.222, 0.406], 0.009)
           orb(black, i * 0.364, height + 0.226, 0.406, 0.084, 0.049, 0.028, 0.1, -i * 0.34, i * 0.19)
-          orb(0x98b1c2, i * 0.364, height + 0.226, 0.385, 0.074, 0.039, 0.014, 0.1, -i * 0.34, i * 0.19)
+          put(
+            ball,
+            lens,
+            0xc0c7ca,
+            i * 0.364,
+            height + 0.226,
+            0.385,
+            0.074,
+            0.039,
+            0.014,
+            0.1,
+            -i * 0.34,
+            i * 0.19,
+          )
           orb(0xf99729, i * 0.127, 0.681 * height, -0.832, 0.038, 0.019, 0.032)
           orb(
             0xd5d9d4,
@@ -251,12 +395,22 @@ export function motorcycles({ local, rod, put, bar, orb, sign, shadow, detail, e
         orb(0xb51014, 0, 0.697 * height, -0.855, 0.128, 0.045, 0.043)
         const lampY = (idx === 2 ? 0.797 : 1.021) * height
         orb(0x353639, 0, lampY, 0.466, 0.144, 0.069, 0.042)
-        orb(0xe4e9e9, 0, lampY, 0.484, 0.125, 0.054, 0.044)
+        put(ball, lens, 0xe4e9e9, 0, lampY, 0.484, 0.125, 0.054, 0.044)
+        put(welt, chrome, steel, 0, lampY, 0.499, 0.124, 0.057, 0.079)
+        for (let side of [-1, 1]) {
+          orb(0xf79c29, side * 0.159 * width, 0.774 * height, 0.491, 0.024, 0.038, 0.017, -0.37, side * 0.39)
+          orb(0xd91f15, side * 0.066, 0.691 * height, -0.874, 0.053, 0.028, 0.028)
+        }
+        rod(black, [-0.236, 0.008, -0.36], [-0.275, 0.008, -0.365], 0.012)
+        shadow(-0.247, 0.001, -0.361, 0.163, 0.149)
+        bar(0x343435, 0, 0.548, -0.898, 0.193, 0.151, 0.012)
+        for (const side of [-1, 1])
+          rod(steel, [0.076 * side, 0.585, -0.904], [0.076 * side, 0.585, -0.912], 0.005)
         bar(black, 0, 0.535, -0.862, 0.192, 0.27, 0.042, -0.18)
         sign(
           0,
-          0.535,
-          -0.905,
+          0.548,
+          -0.906,
           0.18,
           0.133,
           '#ebe9da',

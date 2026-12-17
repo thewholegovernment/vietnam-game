@@ -1,3 +1,6 @@
+import { fixtures } from './fixtures.js'
+import { finishConcrete } from './surface.js'
+import { bladeMesh, leafAtlas } from './botany.js'
 import { visibility } from './visibility.js'
 import { signage } from './signage.js'
 import { bake } from './bounce.js'
@@ -17,7 +20,7 @@ renderer.shadowMap.type = T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
 scene.background = new T.Color(0xdcefff)
-scene.fog = new T.FogExp2(0xe3e9ee, 0.009)
+scene.fog = new T.FogExp2(0xe3e9ee, 0.0098)
 scene.add(new T.HemisphereLight(0xe1eeff, 0xead0af, 1.58))
 const sun = new T.DirectionalLight(0xffebcc, 5.1)
 sun.position.set(-5, 24, -17)
@@ -78,87 +81,10 @@ const erosion = canvas(1024, 1024, (c, w, h) => {
     c.drawImage(tile, 0, 0, w, h)
   }
 })
-const cracks = canvas(2048, 2048, (c, w, h) => {
-  c.fillStyle = 'white'
-  c.fillRect(0, 0, w, h)
-  function crack(x, y, angle, n, strength) {
-    c.beginPath()
-    c.moveTo(x, y)
-    for (let i = 0; i < n; i++) {
-      angle += r(-0.37, 0.37)
-      x += Math.cos(angle) * r(2, 10)
-      y += Math.sin(angle) * r(2, 10)
-      c.lineTo(x, y)
-    }
-    c.lineWidth = strength * 4
-    c.strokeStyle = '#3527152e'
-    c.stroke()
-    c.lineWidth = strength
-    c.strokeStyle = '#271f19ba'
-    c.stroke()
-  }
-  for (let j = 0; j < 20; j++) {
-    let x = r(0, w),
-      y = r(0, h),
-      a = r(0, 6.28)
-    for (let i = 0; i < 3; i++) crack(x, y, a + i * 2, r(8, 76), r(0.54, 2.14))
-  }
-  for (let j = 0; j < 6500; j++) {
-    c.fillStyle = '#3430273a'
-    c.fillRect(r(0, w), r(0, h), r(0.2, 3), r(0.2, 2))
-  }
-})
-for (const tex of [erosion, cracks]) tex.wrapS = tex.wrapT = T.MirroredRepeatWrapping
-seed = earlierSeed
+erosion.wrapS = erosion.wrapT = T.MirroredRepeatWrapping
 const plaster = new T.MeshStandardMaterial()
-plaster.onBeforeCompile = (s) => {
-  s.uniforms.erosion = { value: erosion }
-  s.uniforms.cracks = { value: cracks }
-  s.uniforms.grit = { value: noise }
-  s.vertexShader =
-    'varying vec3 wp;\n' +
-    s.vertexShader.replace(
-      '#include <project_vertex>',
-      `#include <project_vertex>
- wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
-    )
-  s.fragmentShader =
-    'varying vec3 wp; uniform sampler2D erosion,cracks,grit;\n' +
-    s.fragmentShader.replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
- vec3 face=abs(normalize(cross(dFdx(wp),dFdy(wp))));
- bool road=face.y>.9 && wp.y<.01;
- vec2 uvw=face.y>.9?wp.xz:vec2(wp.x+wp.z,wp.y);
- vec3 g=texture2D(grit,uvw*.26).rgb-.5;
- vec3 pits=texture2D(erosion,mat2(.91,.41,-.41,.91)*uvw*.157+.323).rgb;
- float scab=smoothstep(.56,.636,pits.x+g.x*.18);
- if(road){
- float drain=smoothstep(1.28,1.95,min(abs(wp.x),abs(wp.z)*1.3)+pits.b*.23);
- diffuseColor.rgb*=mix(vec3(1.),vec3(.54,.56,.45),drain);
-
- diffuseColor.rgb*=texture2D(cracks,wp.xz*.119).rrr;
- diffuseColor.rgb*=mix(vec3(.94,.91,.85),vec3(.55,.53,.49),scab);
- diffuseColor.rgb*=.72+.48*pits.y;
- float edge=min(abs(wp.z)*1.23,abs(wp.x));
- float stain=pits.z;
- float patchMix=smoothstep(.43,.58,stain+g.b*.13);
- diffuseColor.rgb*=mix(vec3(.64,.62,.55),vec3(1.17),patchMix)*(1.-.56*smoothstep(1.05,2.38,edge+g.g));
- }
- else{
- float exposed=smoothstep(.22,.6,abs(sin(wp.x*1.8+wp.z*1.6)));
- diffuseColor.rgb*=mix(vec3(1.),vec3(.31,.28,.21),smoothstep(.72,.86,texture2D(cracks,uvw*.173).r*-1.+1.)*exposed);
- float age=1.-smoothstep(.0,.68,wp.y+g.r*.43);
- float chip=smoothstep(.60,.637,pits.y+g.g*.19+age*.061);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.17,.13)*(.53+pits.z),chip*.72);
- diffuseColor.rgb*=mix(vec3(1.),vec3(.37,.40,.28),age*scab);
- }
- float streak=texture2D(erosion,vec2(uvw.x*.93+.27,wp.y*.043+.17)).r;
- float dirt=smoothstep(.49,.65,streak+g.g*.35);
- float base=road?0.:1.-smoothstep(.0,.75,wp.y+g.b*.45);
- diffuseColor.rgb*=max(.15,1.+g.r*1.05+g.b*.4-dirt*.53*(1.-face.y)*(.24+.76*smoothstep(.45,.64,pits.r))-base*.72);`,
-    )
-}
+finishConcrete(plaster, canvas, noise, erosion, r)
+seed = earlierSeed
 const metal = new T.MeshStandardMaterial({ roughness: 0.43, metalness: 0.16 })
 metal.onBeforeCompile = (s) => {
   s.uniforms.grit = { value: noise }
@@ -178,6 +104,8 @@ metal.onBeforeCompile = (s) => {
  diffuseColor.rgb*= (.65+n*.7)*(.34+.66*smoothstep(0.,.77,worldPos.y));
  float rust=smoothstep(.64,.74,n+.057*(1.-smoothstep(.1,.68,worldPos.y)));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.223,.066,.023),rust*.53);
+ float fade=smoothstep(.15,2.3,worldPos.y);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.138,.098),(.14-.11*fade)*smoothstep(.41,.66,n));
  float gate=1.-smoothstep(2.2,3.54,worldPos.y);
  diffuseColor.rgb*=1.-.53*gate*smoothstep(1.66,2.58,min(abs(worldPos.x),abs(worldPos.z)*1.25));`,
     )
@@ -185,21 +113,33 @@ metal.onBeforeCompile = (s) => {
 // Approximate the sky slot and facing façades in polished surfaces.
 const enamel = new T.MeshStandardMaterial({ roughness: 0.252, metalness: 0.21 })
 enamel.onBeforeCompile = (s) => {
-  s.fragmentShader = s.fragmentShader.replace(
-    '#include <opaque_fragment>',
-    `
+  s.uniforms.abrasion = { value: noise }
+  s.fragmentShader =
+    'uniform sampler2D abrasion;\n' +
+    s.fragmentShader
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+  float speck=texture2D(abrasion,vec2(site.x+site.z,site.y)*1.21).g;
+  float dust=(1.-smoothstep(.11,.79,site.y))*smoothstep(.32,.68,speck);
+  roughnessFactor+=.24*dust;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.17,.13),.154*dust);`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `
  vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
  float sky=smoothstep(.22,.79,ray.y-.65*abs(ray.x));
  float stripe=smoothstep(.72,.93,ray.y+.36*ray.z);
  float fresnel=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
  outgoingLight+=vec3(.79,.88,1.)*(sky*.12+stripe*.014+.01)*(.32+fresnel);
  #include <opaque_fragment>`,
-  )
+      )
 }
 const cube = new T.BoxGeometry(),
   round = new T.CylinderGeometry(1, 1, 1, 8),
   ball = new T.SphereGeometry(1, 12, 8),
-  potGeo = new T.CylinderGeometry(1, 0.7, 1, 16)
+  potGeo = new T.CylinderGeometry(1, 0.7, 1, 32, 1, true)
 let nearOnly = false
 let frame = new T.Matrix4()
 const batches = new Map(),
@@ -300,48 +240,15 @@ function sign(x, y, z, w, h, bg, fg, title, sub = '', angle = 0) {
   transform.scale(new V(w, h, 1)).setPosition(x, y, z)
   labels.add(map, transform.premultiply(frame))
 }
-// Midrib, lateral veins and rippled margin on a bowed leaf blade.
-const leafMap = canvas(128, 256, (c, w, h) => {
-  const wash = c.createLinearGradient(0, 0, w, 0)
-  for (const [x, a] of [
-    [0, '#a6aca1'],
-    [0.46, '#deddd3'],
-    [0.5, 'white'],
-    [0.53, '#bcc9ab'],
-    [1, '#eeeeda'],
-  ])
-    wash.addColorStop(x, a)
-  c.fillStyle = wash
-  c.fillRect(0, 0, w, h)
-  for (let i = 0; i < 32; i++)
-    for (let side of [-1, 1]) {
-      const y = i * 9,
-        x = 64 + side * 64
-      c.strokeStyle = i % 4 ? '#43532340' : '#fffcca96'
-      c.beginPath()
-      c.moveTo(64, y)
-      c.quadraticCurveTo(64 + side * 34, y + 19, x, y + 34)
-      c.stroke()
-    }
-  c.fillStyle = '#fffee3'
-  c.fillRect(63, 0, 2, 256)
-})
 const blade = new T.MeshStandardMaterial({
-  map: leafMap,
-  roughness: 0.52,
+  map: leafAtlas(canvas),
+  roughness: 0.65,
   side: T.DoubleSide,
-  emissive: 0x101805,
+  alphaTest: 0.39,
+  emissive: 0x070b02,
 })
-const leaf = new T.PlaneGeometry(2, 2, 2, 6)
-const pos = leaf.attributes.position
-for (let i = 0; i < pos.count; i++) {
-  const x = pos.getX(i),
-    z = pos.getY(i),
-    f = Math.pow(Math.max(0.001, 1 - z * z), 0.67)
-  pos.setXYZ(i, x * f * (1 - 0.23 * z), 0.56 - 1.6 * z * z + Math.abs(x) * f * 0.66, z)
-}
-leaf.computeVertexNormals()
-const garden = grow({ blade, leaf, put, rod, r, pick, shadow, plaster, potGeo })
+const leaf = bladeMesh(0, 6)
+const garden = grow({ blade, leaf, put, rod, r, pick, shadow, plaster, potGeo, detail })
 let MULTIPLIER = 1,
   INCREMENT = 0
 for (let i = 0; i < 406; i++) {
@@ -362,16 +269,25 @@ function detail(fn) {
   nearOnly = false
 }
 const chrome = new T.MeshStandardMaterial({ metalness: 0.83, roughness: 0.26 })
-const scooter = motorcycles({ local, rod, put, bar, orb, sign, shadow, detail, enamel, chrome, ball })
+const objects = fixtures({ put, local, rod, bar, orb, sign, shadow, cable, chrome, metal, canvas, plane })
+const scooter = motorcycles({ local, rod, put, bar, orb, sign, shadow, detail, enamel, chrome, ball, noise })
 // Deep shop bays, glass counters and scissor gates
 const tube = new T.MeshBasicMaterial({ color: new T.Color(3.4, 2.95, 2.2) })
 const glass = new T.MeshStandardMaterial({
   color: 0xbcebed,
   transparent: true,
-  opacity: 0.18,
+  opacity: 0.135,
   roughness: 0.08,
   depthWrite: false,
 })
+glass.onBeforeCompile = (s) => {
+  s.fragmentShader = s.fragmentShader.replace(
+    '#include <opaque_fragment>',
+    `
+ diffuseColor.a+=.39*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+ #include <opaque_fragment>`,
+  )
+}
 const inventory = supply({ put, bar, rod, orb, sign, chrome, cube, shadow, detail })
 function bay(w, H, id) {
   const h = H - 0.54
@@ -398,7 +314,8 @@ function bay(w, H, id) {
           const label = k % 2 ? 0xb49052 : 0x684533
           bar(label, x, y + 0.132, -2.015, 0.145, 0.264, 0.155, 0, 0.136 * Math.sin(k))
           bar(0xe4c593, x, y + 0.137, -1.928, 0.109, 0.106, 0.007)
-          bar(0x402c1f, x, y + 0.151, -1.922, 0.07, 0.029, 0.009)
+          sign(x, y + 0.138, -1.916, 0.103, 0.086, '#d7b179', '#402413', k % 2 ? 'MỘC' : 'ĐẬM', 'CÀ PHÊ')
+          bar(0x705238, x, y + 0.257, -2.015, 0.15, 0.014, 0.162)
           continue
         }
       }
@@ -440,17 +357,38 @@ function grille(w, h, color) {
     for (let y of [0.53, h * 0.53, h - 0.29])
       for (let s of [-1, 1]) bar(0xc4c9bd, x + gap / 2, y, s * 0.012, 0.025, 0.338, 0.013, 0, 0, s * 0.533)
   }
+  bar(0x877761, 0, 0.148, 0.029, w, 0.022, 0.069)
+  detail(() => {
+    for (let j = 0; j < n; j++) {
+      for (let y of [0.53, h * 0.53, h - 0.29]) {
+        const x = (j + 0.5) * gap - w / 2
+        rod(0x786952, [x, y, 0.011], [x, y, 0.027], 0.014)
+      }
+    }
+    bar(0xb3a688, 0, 1.076, 0.084, 0.173, 0.066, 0.016)
+    for (let i of [-1, 1]) {
+      const x = 0.044 * i
+      rod(steel, [x, 1.15, 0.079], [x, 1.15, 0.137], 0.009)
+      rod(steel, [x, 1.15, 0.137], [x, 1.32, 0.137], 0.011)
+      rod(steel, [x, 1.32, 0.137], [x, 1.32, 0.079], 0.009)
+    }
+    bar(0xae823f, 0, 1.027, 0.111, 0.063, 0.078, 0.036)
+  })
   for (let x of [-0.041, 0.041]) bar(color, x, h / 2 + 0.14, 0.034, 0.064, h, 0.082)
 }
 function utilities(edge, id, H) {
   const x = edge - 0.163
+  objects.doorstep(id, edge)
+  detail(() => objects.meter(x, H, id))
+  if (id % 4 !== 1) objects.drip(x, H - 0.28, 0.169, 0.21, H - 0.52)
   rod(0xcac6af, [x, 0.14, 0.248], [x, H + 0.07, 0.248], 0.045)
   for (let y of [0.32, 1.52, H - 0.25]) rod(0x696b65, [x, y, 0.248], [x, y + 0.043, 0.248], 0.053)
   if (id % 3 !== 0) {
     bar(0xa6a597, x - 0.046, 1.88, 0.251, 0.26, 0.38, 0.163)
     bar(0x393e3d, x - 0.046, 1.925, 0.337, 0.184, 0.146, 0.013)
     bar(0xe4ddca, x - 0.046, 1.936, 0.346, 0.135, 0.039, 0.013)
-    for (let i of [-1, 1]) cable([x + i * 0.061, 2.06, 0.27], [x + i * 0.091, H - 0.39, 0.31], 0.17, 0.012)
+    for (let i of [-1, 1])
+      cable([x + i * 0.061, 2.06, 0.27], [x + i * 0.091, H - 0.39, 0.258], 0.12 + 0.06 * Math.sin(id), 0.009)
     cable([x, 1.75, 0.28], [x - 0.13, 1.85, 0.29], 0.39, 0.013)
   }
   if (id % 7 === 4)
@@ -466,24 +404,30 @@ function vines(x, y, z, length) {
       Z = z + r(-0.087, 0.087),
       drop = r(0.21, length)
     for (let i = 0; i < drop * 14; i++) {
-      const Y = y - i * 0.072
-      rod(0x4a5726, [X, Y, Z], [X, Y - 0.074, Z], 0.004)
-      const s = i % 2 ? 1 : -1
+      const at = (k) => [
+        X + 0.057 * Math.sin(k * 0.46 + j),
+        y - k * 0.071,
+        Z + 0.052 * Math.sin(k * 0.69 + j * 0.82),
+      ]
+      const [u, Y, v] = at(i)
+      rod(0x515725, at(i), at(i + 1), 0.0032)
+      const angle = (i % 2 ? 1 : -1) * (0.87 + 0.67 * Math.sin(i * 1.72 + j)),
+        len = (0.092 + 0.021 * Math.sin(j + i * 2.35)) * (1 - i * 0.017)
       put(
         garden.heart,
         blade,
-        pick([0x385d21, 0x709a3a, 0x486925, 0x739133]),
-        X + s * 0.052,
-        Y,
-        Z,
-        0.058,
-        0.021,
-        0.111,
-        0.56,
-        s * 0.88,
-        0.31,
+        pick([0x395519, 0x75963a, 0x375321, 0x688938]),
+        u + Math.sin(angle) * len * 0.69,
+        Y - 0.044,
+        v + Math.cos(angle) * len * 0.59,
+        len * 0.71,
+        len * 0.21,
+        len,
+        0.49 + 0.38 * Math.cos(i + j),
+        angle,
+        0.44 * Math.sin(j + i),
       )
-      if (j % 3 === 0 && i < 6) garden.bloom(X, Y, Z + 0.06, r(0.025, 0.046))
+      if (j % 3 === 0 && i < 6) garden.bloom(u, Y, v + 0.06, r(0.025, 0.046))
     }
   }
 }
@@ -571,12 +515,23 @@ function house(w, low = false) {
   if (shop || r() < 0.46) {
     const depth = r(0.69, 1.43),
       fabric = pick([0x366c66, 0xe4ac38, 0x56777e, 0x923931])
+    for (let i of [-1, 1]) {
+      const X = i * (edge - 0.19)
+      bar(0x76706a, X, H - 1.305, 0.183, 0.092, 0.218, 0.048)
+      rod(0x474b4d, [X, H - 1.33, 0.207], [X, H - 1.33, 0.24], 0.026)
+      rod(steel, [X, H - 0.456, 0.157], [X, H - 0.613 - depth * 0.14, depth - 0.077], 0.02)
+    }
     bar(fabric, 0, H - 0.58, depth / 2, w - 0.13, 0.067, depth, 0.29)
     for (let x = -edge + 0.095; x < edge - 0.1; x += 0.103)
       bar(fabric, x, H - 0.54, depth / 2, 0.031, 0.034, depth, 0.29)
     bar(fabric, 0, H - 0.68 - depth * 0.14, depth - 0.025, w - 0.14, 0.22, 0.036)
     for (let i of [-1, 1])
-      rod(steel, [i * (edge - 0.19), H - 1.33, 0.16], [i * (edge - 0.19), H - 0.61, depth - 0.09], 0.019)
+      rod(
+        steel,
+        [i * (edge - 0.19), H - 1.33, 0.16],
+        [i * (edge - 0.19), H - 0.613 - depth * 0.14, depth - 0.077],
+        0.019,
+      )
   }
   if (shop) {
     const [title, sub, bg, fg] = business[id]
@@ -693,19 +648,28 @@ for (let i = -9; i <= 9; i++) {
   if (i % 2)
     local(-1.23 + 0.082 * Math.cos(i), 0, z + 0.49 + 0.14 * Math.sin(i), 0.04 * Math.sin(i), () => {
       box(0x827f77, 0, 0.002, 0, 0.73, 0.005, 0.87)
+      for (let a of [-1, 1]) {
+        bar(0x56514a, 0.292 * a, 0.008, 0, 0.033, 0.011, 0.828)
+        bar(0x49453e, 0, 0.008, 0.407 * a, 0.612, 0.011, 0.029)
+        for (let b of [-1, 1])
+          rod(0x685447, [0.293 * a, 0.012, b * 0.367], [0.293 * a, 0.018, b * 0.367], 0.016)
+      }
       for (let j = 0; j < 12; j++) bar(dark, 0, 0.006, -0.34 + j * 0.062, 0.49, 0.005, 0.025)
     })
 }
+const scrap = new T.OctahedronGeometry(0.58)
 for (let j = 0; j < 1300; j++) {
   const x = pick([-1, 1]) * r(1.09, 2.38)
-  bar(
+  put(
+    scrap,
+    metal,
     pick([0x776b50, 0x928457, 0x696b41, 0x62544b]),
     x,
-    0.004,
+    -0.002,
     r(-31, 31),
     r(0.008, 0.045),
-    0.006,
-    r(0.014, 0.093),
+    0.014,
+    r(0.014, 0.082),
     0,
     r(-3, 3),
   )
@@ -745,6 +709,7 @@ for (let i = -2; i <= 2; i++) {
     x = -1.63
   rod(0x938e82, [x, 0, z], [x + 0.09, 8, z], 0.115)
   for (let y of [4.6, 5.1, 7.5]) bar(dark, x, y, z, 1.04, 0.082, 0.08)
+  objects.cabinet(x + 0.16, 2.36, z)
   bar(0x77766b, x + 0.16, 2.36, z, 0.24, 0.63, 0.4)
   sign(x + 0.285, 2.39, z, 0.28, 0.24, '#f3c92b', 'black', '⚡', 'CẤM SỜ', pi / 2)
   for (let j = 0; j < 5; j++)
@@ -752,8 +717,15 @@ for (let i = -2; i <= 2; i++) {
   for (let j = 0; j < 25; j++) {
     const y = j < 4 ? 7.56 : j < 11 ? 5.15 : 4.65,
       X = x + ((j % 7) - 3) * 0.131
+    if (j % 2 === 0) rod(0x474642, [X, y - 0.085, z], [X, y + 0.053, z], 0.033)
     if (i < 2) cable([X, y, z], [X + r(-0.13, 0.14), y, z + 12], r(0.19, 0.93), r(0.008, 0.024))
-    if (j < 9) cable([X, 4.67, z], [2.67, r(3.4, 5.7), z + r(-6, 6)], r(0.16, 0.76), 0.011)
+    if (j < 9) {
+      const Y = r(3.4, 5.7),
+        Z = z + r(-6, 6)
+      cable([X, 4.67, z], [2.67, Y, Z], r(0.16, 0.76), 0.006 + j * 0.001)
+      rod(0x373432, [2.67, Y, Z], [3.29, Y + 0.039, Z], 0.023)
+      bar(0x363534, 2.67, Y, Z, 0.06, 0.113, 0.089)
+    }
   }
 }
 // Side walls along the connecting lanes
@@ -764,7 +736,32 @@ for (let t of [-1, 1])
       box(0x706963, 0, 0.23, 0.015, 7.58, 0.46, 0.08)
       box(white, 0, 3.27, 0, 7.65, 0.105, 0.51)
       for (let x of [r(-3, -1.7), r(1.3, 2.85)]) {
-        bar(dark, x, 1.89, 0.01, 1.3, 1.16, 0.06)
+        objects.drip(x, 1.214, -0.007, 1.46, 0.717)
+        objects.drip(x - 0.598, 1.224, -0.006, 0.179, 0.749)
+        objects.drip(x + 0.593, 1.224, -0.006, 0.24, 0.544)
+        objects.drip(x, 2.641, -0.007, 1.67, 0.448)
+        bar(0x302a23, x, 1.89, 0.01, 1.3, 1.16, 0.06)
+        for (let i of [-1, 1]) {
+          const X = x + i * 0.324
+          put(cube, enamel, 0x263839, X, 1.89, 0.044, 0.618, 1.134, 0.014)
+          for (let side of [-1, 1]) bar(0x857867, X + side * 0.315, 1.89, 0.056, 0.031, 1.18, 0.038)
+          for (let y of [1.328, 2.156, 2.46]) bar(0x998e7c, X, y, 0.056, 0.622, 0.032, 0.042)
+          bar(0x544d42, x + 0.663 * i, 1.89, 0.06, 0.053, 1.19, 0.069)
+          for (let y of [1.46, 2.31]) {
+            bar(steel, x + 0.68 * i, y, 0.092, 0.1, 0.036, 0.035)
+            rod(0x735445, [x + 0.71 * i, y, 0.107], [x + 0.71 * i, y, 0.12], 0.013)
+          }
+          rod(dark, [x + 0.623 * i, 2.31, 0.084], [x + 0.623 * i, 2.55, 0.427], 0.014)
+        }
+        for (let y of [1.465, 2.318]) bar(0x89887f, x, y, 0.095, 1.337, 0.024, 0.021)
+        bar(0x958576, x, 1.221, 0.067, 1.464, 0.038, 0.158)
+        bar(0x514b45, x, 1.245, 0.179, 1.493, 0.01, 0.017)
+        for (let i = -5; i <= 5; i++) {
+          bar(0x9a927b, x + i * 0.117, 1.337, 0.08, 0.031, 0.05, 0.031)
+          bar(0x766452, x + i * 0.117, 2.435, 0.08, 0.031, 0.05, 0.031)
+        }
+        for (let i = -8; i <= 8; i++) bar(0x497e7b, x + i * 0.095, 2.666, 0.18, 0.018, 0.024, 0.656, 0.27)
+
         for (let j = -5; j <= 5; j++)
           rod(steel, [x + j * 0.117, 1.26, 0.08], [x + j * 0.117, 2.51, 0.08], 0.013)
         box(white, x, 1.28, 0.071, 1.47, 0.089, 0.22)
@@ -772,13 +769,25 @@ for (let t of [-1, 1])
       }
       plant(-0.89, 0, 0.37, r(0.54, 1.92))
       plant(-0.25, 0, 0.38, 0.82)
+      objects.drip(0.34, 3.167, -0.007, 0.242, 3.032)
+      if (t < 0 && u < 0) {
+        sign(0.76, 1.58, -0.003, 0.295, 0.391, '#ede6ce', '#234983', 'DẠY KÈM', 'TOÁN • TIẾNG ANH')
+        for (let j = 0; j < 6; j++)
+          bar(0xd0c8b7, 0.647 + j * 0.046, 1.347, 0.002, 0.042, 0.084, 0.005, 0.02 * j, 0, 0.012 * j)
+      }
+      for (let y of [0.35, 1.4, 2.9]) {
+        rod(0x656159, [0.34, y, 0.099], [0.34, y + 0.031, 0.099], 0.058)
+        bar(0x847b6d, 0.34, y, 0.024, 0.166, 0.032, 0.066)
+      }
       rod(steel, [0.34, 0, 0.099], [0.34, 3.24, 0.099], 0.052)
       shadow(0, 0, 0, 12, 1.72)
     })
 // Small businesses spill onto the edge of the lane
 function stool(x, z, c) {
   shadow(x, 0, z, 0.76, 0.76)
+  for (let i of [-1, 1]) for (let j of [-1, 1]) shadow(x + i * 0.151, 0.001, z + j * 0.151, 0.152, 0.151)
   bar(c, x, 0.32, z, 0.32, 0.052, 0.32)
+  for (let i of [-1, 1]) bar(0x472628, x + i * 0.045, 0.347, z, 0.046, 0.002, 0.013)
   for (let i of [-1, 1])
     for (let j of [-1, 1])
       bar(c, x + 0.132 * i, 0.155, z + 0.132 * j, 0.041, 0.31, 0.041, j * 0.122, 0, -i * 0.122)
@@ -788,14 +797,22 @@ for (let z of [3.36, 4.52, -13.6, -14.5, 23.5])
   local(1.56, 0, z, Math.sin(z) * 0.36, () => stool(0, 0, z < 0 ? 0x2248a2 : 0xc53124))
 rod(steel, [1.61, 0, 3.98], [1.61, 0.48, 3.98], 0.044)
 put(new T.CylinderGeometry(1, 1, 1, 36), chrome, 0xe5e6e8, 1.61, 0.47, 3.98, 0.38, 0.04, 0.38)
-rod(0xb89153, [1.55, 0.49, 4], [1.55, 0.632, 4], 0.046)
-rod(0xe8edce, [1.55, 0.628, 4], [1.572, 0.718, 4], 0.005)
+objects.cafe()
+shadow(1.61, 0, 3.98, 0.92, 0.92)
+for (let s of [-1, 1])
+  for (let t of [-1, 1]) rod(steel, [1.61, 0.14, 3.98], [1.61 + s * 0.152, 0.02, 3.98 + t * 0.152], 0.014)
 for (let [x, z, title, sub, bg, fg] of [
   [1.56, 4.4, 'CÀ PHÊ', 'ĐEN ĐÁ • SỮA ĐÁ', '#fff0bc', '#9d2316'],
   [-1.58, -7, 'BÚN BÒ', 'HUẾ', '#b62113', '#ffec93'],
   [1.58, 19, 'HỚT TÓC', 'THANH TÚ', '#194973', '#ffffff'],
 ]) {
   const side = Math.sign(x)
+  rod(0x353330, [x + 0.26 * side, 2.97, z], [x + 1.12 * side, 3.263, z], 0.016)
+  bar(0x4a4741, x + 1.12 * side, 3.09, z, 0.066, 0.46, 0.089)
+  for (let i of [-1, 1]) {
+    bar(0x787272, x + i * 0.32, 2.921, z, 0.039, 0.106, 0.143)
+    rod(0x5d5652, [x + i * 0.32, 2.921, z - 0.083], [x + i * 0.32, 2.921, z + 0.083], 0.011)
+  }
   bar(dark, x + side * 0.49, 2.95, z, 1.64, 0.044, 0.055)
   bar(0x5c5143, x, 2.48, z, 0.89, 0.92, 0.13)
   for (let j of [-1, 1]) sign(x, 2.48, z + j * 0.071, 0.86, 0.89, bg, fg, title, sub, j < 0 ? pi : 0)
@@ -926,17 +943,18 @@ for (let t of [1, -1]) {
         put(
           leaf,
           blade,
-          pick([0x4c7721, 0x6a913b, 0x33551a, 0x6c8125]),
+          pick([0x426221, 0x587b39, 0x274518, 0x6c8125]),
           X,
           Y,
           Z,
-          0.089,
-          0.023,
-          0.163,
+          0.078 + 0.019 * Math.cos(X * 63),
+          0.021 + 0.01 * Math.sin(k * 2.3),
+          0.148 + 0.044 * Math.sin(Z * 19),
           r(-1, 1),
           r(0, 6),
-          0.21,
+          0.61 * Math.sin(X * 43 + Y),
         )
+        if (k % 16 === 0) garden.bloom(X, Y - 0.126, Z, 0.026 + 0.012 * Math.sin(k))
       }
     }
   })
@@ -1046,7 +1064,7 @@ for (const { geo, mat, list, nearOnly } of batches.values()) {
     })
   }
   cells.register(mesh, nearOnly)
-  mesh.castShadow = mat !== shade && !nearOnly
+  mesh.castShadow = !mat.transparent && !nearOnly
   mesh.receiveShadow = mat !== shade
   scene.add(mesh)
 }

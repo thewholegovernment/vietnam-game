@@ -4,7 +4,7 @@ A fictional residential alley in Ho Chi Minh City built with Three.js and proced
 
 Walk with WASD, hold Shift to move faster, drag to look and press R to reset. On touchscreens, drag the left half to walk and the right half to look. The two lanes meet at a junction. Exploration is limited to the street.
 
-Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on port 5173 and Chromium installed at /usr/bin/chromium, run `node check.mjs` to capture eight views. Run `npm run build` to regenerate the static Pages site under docs.
+Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on port 5173 and Chromium installed at /usr/bin/chromium, run `node check.mjs` to capture twelve views. Run `npm run build` to regenerate the static Pages site under docs.
 
 Visual references include [Vietnam Coracle’s alley photographs](https://www.vietnamcoracle.com/alley-walks-saigon/) and [Gò Vấp district photography](https://en.wikipedia.org/wiki/G%C3%B2_V%E1%BA%A5p_district). No reference imagery is embedded in the scene.
 
@@ -29,7 +29,16 @@ The sun shadow map is static. Slight wind motion is disabled when the browser re
 
 Run the Vite server on localhost port 5173. The checks use Chromium at /usr/bin/chromium and write screenshots to captures/.
 
-- `npm run check:views` renders eight views, including the west lane, café, motorbike and upper floors.
+- `npm run check:views` renders twelve views, including the west lane, café, motorbike and upper floors.
 - `npm run check:mobile` emulates a 390 by 844 touch viewport, sends simultaneous walk and turn inputs, verifies reset and reports WebGL errors and render counts.
 
 Chromium software rendering can validate the scene and controls. Frame timing should be measured separately on real phones.
+
+
+## Close-range inspection
+
+[Compare the five fixed camera positions before and after this pass](qa/comparison.jpg). The two columns show the same framing on each row. The screenshots are kept outside the published site.
+
+The procedural leaf atlas in botany.js provides silhouette, veins and insect damage. garden.js bends those surfaces and attaches them to the stems. surface.js builds separate aggregate and fracture maps. The plaster shader uses local panel dimensions to concentrate runoff at edges. fixtures.js places the marks left by specific sills and plumbing, along with street-level objects. Smaller attachments use the existing distance culling, and curved scooter panels switch to simpler sections away from the viewer.
+
+The browser checks use reduced motion for repeatable comparisons. The additional cameras inspect the canopy, a window, exposed plaster and the front of a parked scooter.

@@ -24,7 +24,7 @@ function cladding(brick) {
  vec2 q=fract(st)-.5;
  float h=fract(sin(dot(floor(st),vec2(17.16,71.34)))*4375.18);
  float edge=max(abs(q.x),abs(q.y));
- float grout=smoothstep(.48-fwidth(edge),.499,edge);
+ float grout=smoothstep(.485-min(.023,fwidth(edge)),.499,edge);
  ${
    brick
      ? `diffuseColor.rgb*=.57+.56*h+.12*sin(330.*tile.y+sin(93.*tile.x));
@@ -34,9 +34,15 @@ function cladding(brick) {
  float ring=length(q);
  float motif=(1.-smoothstep(.0,.013,abs(petals-.201)))+.48*step(ring,.065);
  diffuseColor.rgb*=.93+.07*h-.29*motif-.17*step(.427,edge);
+ diffuseColor.rgb*=1.+.096*smoothstep(.46,.484,edge)*sign(q.y-q.x);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.168,.13),grout);`
  }`,
       )
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      `#include <roughnessmap_fragment>
+    roughnessFactor=mix(roughnessFactor+.032*h,.91,grout);`,
+    )
   }
   return m
 }

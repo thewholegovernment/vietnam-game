@@ -160,7 +160,7 @@ export function bake(batches, cube, mobile) {
  vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
  vec3 vol=(site+.38*nWorld)/vec3(46.,15.,66.)+vec3(.5,0.,.5);
  vec3 bounce=texture(indirect,vol).rgb;
- irradiance*=.14+1.34*bounce;
+ irradiance*=vec3(.132,.137,.144)+1.375*bounce;
  #include <lights_fragment_end>`,
         )
       if (m.roughness < 0.5 || m.metalness > 0.35)
@@ -198,7 +198,7 @@ const penumbra =
  float z=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+axis*texel));
  gap=max(gap,shadowCoord.z-z);
  }
- float spread=clamp(.97+gap*23.,1.,3.4);
+ float spread=clamp(.93+gap*26.,1.,3.85);
  vec2 d=vec2(.31,.95);
  shadow=0.;
  for(int i=0;i<16;i++){

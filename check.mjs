@@ -17,6 +17,10 @@ await p.waitForTimeout(1400)
 await p.screenshot({ path: 'captures/view.jpg' })
 import { writeFileSync } from 'node:fs'
 for (let [name, x, z, y, pitch] of [
+  ['wall', 4.1, 0.62, -2.72, 0.025],
+  ['plaster', -5, 0.23, 0.35, -0.22],
+  ['front', 0.54, 6.54, 2.214, -0.4],
+  ['canopy', 6.3, -0.19, -1.42, 0.93],
   ['side', 0, 0, -1.57, 0.05],
   ['lane', -0.35, 6.8, -0.12, 0.13],
   ['north', 0.15, -7, 3.09, 0.12],

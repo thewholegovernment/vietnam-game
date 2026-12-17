@@ -1,23 +1,17 @@
+import { bladeMesh } from './botany.js'
 import * as T from 'three'
 
 // Keep the baked shadow silhouettes, but avoid drawing unseen side streets and
 // full curved geometry at distances where individual leaves span a few pixels.
 export function visibility(mobile, blade, round) {
   const cells = []
-  const leafLOD = new T.PlaneGeometry(2, 2, 2, 2)
-  const p = leafLOD.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      z = p.getY(i)
-    p.setXYZ(i, x * (1.16 - 0.99 * Math.abs(z)), 0.38 - z * z + 0.46 * Math.abs(x), z)
-  }
-  leafLOD.computeVertexNormals()
+  const simple = [0, 1, 2, 3].map((row) => bladeMesh(row, 2))
   const pipeLOD = new T.CylinderGeometry(1, 1, 1, 4, 1, true)
   const register = (mesh, nearOnly) => {
     mesh.computeBoundingBox()
     const vegetation = mesh.material === blade
     const hi = mesh.geometry,
-      lo = vegetation ? leafLOD : hi === round ? pipeLOD : null
+      lo = vegetation ? simple[hi.userData.row] : hi === round ? pipeLOD : hi.userData.distant
     cells.push({ mesh, nearOnly, vegetation, hi, lo, n: mesh.count, b: mesh.boundingBox })
   }
   const frustum = new T.Frustum(),
@@ -34,7 +28,7 @@ export function visibility(mobile, blade, round) {
       const d = b.distanceToPoint(pos)
       if (nearOnly && d > (mobile ? 5 : 9)) continue
       mesh.visible = true
-      if (lo) mesh.geometry = d > (mobile ? 3.5 : 9) ? lo : hi
+      if (lo) mesh.geometry = d > (mobile ? (vegetation ? 2.45 : 3.2) : 9) ? lo : hi
       if (vegetation) {
         const frac = mobile
           ? d > 16

@@ -39,27 +39,30 @@ export function lens(renderer, scene, camera, mobile) {
  float jitter=hash(gl_FragCoord.xy),angle=jitter*6.283;
  vec2 dir=vec2(sin(angle),cos(angle));
  float occ=0.;
- vec3 col=texture2D(source,v).rgb, glow=vec3(0.);
+ vec3 col=texture2D(source,v).rgb, spill=vec3(0.);
  float radius=clamp(.38*size.y/(-p.z),6.,100.);
  for(int i=0;i<KERNEL;i++){
  float t=(float(i)+jitter)/float(KERNEL);
  vec2 q=v+dir*(1.6+t*t*radius)/size;
  vec3 delta=point(q)-p;
  float len=length(delta);
- occ+=max(0.,dot(n,delta)/(len+.0001)-.07)*max(0.,1.-len*1.6);
- if(i<5)glow+=max(vec3(0.),texture2D(source,v+dir*(2.+t*40.)/size).rgb-.87);
+ float h=max(0.,dot(n,delta)/(len+.0001)-.063);
+ float weight=h*(1.-smoothstep(.02,.53,len));
+ occ+=weight;
+
+ if(i%3==0)spill+=min(vec3(.94),textureLod(source,q,1.5).rgb)*weight;
  dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
  }
- col*=exp(-occ*4.8/float(KERNEL));
- col+=glow*.009;
+ col*=exp(-occ*5.15/float(KERNEL));
+ col+=spill*(.044/float(KERNEL));
  vec3 meter=textureLod(source,vec2(.5),log2(max(size.x,size.y))-2.).rgb;
  float light=dot(meter,vec3(.2126,.7152,.0722));
- col*=mix(1.44,1.08,smoothstep(.058,.54,light));
+ col*=mix(1.38,1.105,smoothstep(.058,.54,light));
  col=col*(2.2*col+.28)/(col*(2.12*col+.82)+.18);
  col*=1.-.18*dot(v-.5,v-.5);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
- gl_FragColor.rgb+=(jitter-.5)*.021;
+ gl_FragColor.rgb+=(jitter-.5)*.012;
  }`,
   })
   pass.add(new T.Mesh(new T.PlaneGeometry(2, 2), material))
