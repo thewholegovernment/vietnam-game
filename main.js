@@ -1,3 +1,4 @@
+import { graphics } from './quality.js'
 import { fixtures } from './fixtures.js'
 import { finishConcrete } from './surface.js'
 import { bladeMesh, leafAtlas } from './botany.js'
@@ -12,7 +13,14 @@ import { lens } from './light.js'
 import * as T from 'three'
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(63, 1, 0.045, 150)
-const mobile = matchMedia('(pointer:coarse)').matches
+const params = new URLSearchParams(location.search)
+const requested = params.get('quality')
+const mode = ['Mobile', 'Balanced', 'High'].includes(requested)
+  ? requested
+  : matchMedia('(pointer:coarse)').matches
+    ? 'Mobile'
+    : 'Balanced'
+const mobile = mode === 'Mobile'
 const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
 document.body.append(renderer.domElement)
 renderer.shadowMap.enabled = true
@@ -72,11 +80,15 @@ const erosion = canvas(1024, 1024, (c, w, h) => {
     const tile = document.createElement('canvas')
     tile.width = tile.height = n
     const ctx = tile.getContext('2d')
-    for (let y = 0; y < n; y++)
-      for (let x = 0; x < n; x++) {
-        ctx.fillStyle = 'rgb(' + [r(0, 256), r(0, 256), r(0, 256)].join(',') + ')'
-        ctx.fillRect(x, y, 1, 1)
-      }
+    // Avoid parsing a CSS colour and allocating an array for each texel.
+    const image = ctx.createImageData(n, n)
+    for (let i = 0; i < image.data.length; i += 4) {
+      image.data[i] = r(0, 256)
+      image.data[i + 1] = r(0, 256)
+      image.data[i + 2] = r(0, 256)
+      image.data[i + 3] = 255
+    }
+    ctx.putImageData(image, 0, 0)
     c.globalAlpha = n === 6 ? 1 : 0.155
     c.drawImage(tile, 0, 0, w, h)
   }
@@ -632,6 +644,15 @@ for (let i = 0; i < pavement.count; i++) {
   pavement.setY(i, -0.001 - Math.min(0.009, 0.004 * x * x) + 0.0018 * Math.sin(z * 1.72 + x * 2.7))
 }
 roadSurface.computeVertexNormals()
+// Preserve the sampled crown and its normals. Pavement beneath the blocks
+// beyond both rows of houses is never exposed to either walkable corridor.
+const roadIndices = []
+for (let i = 0; i < roadSurface.index.count; i += 3) {
+  const a = roadSurface.index.getX(i)
+  if (Math.abs(pavement.getX(a)) < 7 || Math.abs(pavement.getZ(a)) < 7)
+    roadIndices.push(a, roadSurface.index.getX(i + 1), roadSurface.index.getX(i + 2))
+}
+roadSurface.setIndex(roadIndices)
 put(roadSurface, plaster, 0xb5ab9e, 0, 0, 0, 1, 1, 1)
 for (let i = -9; i <= 9; i++) {
   const z = i * 3.59
@@ -1043,41 +1064,29 @@ for (let x of [-4.3, -7.72]) {
 }
 labels.finish()
 bake(batches, cube, mobile)
-const cells = visibility(mobile, blade, round)
-for (const { geo, mat, list, nearOnly } of batches.values()) {
-  const mesh = new T.InstancedMesh(geo, mat, list.length)
-  list.forEach(([matrix, c], i) => {
-    mesh.setMatrixAt(i, matrix)
-    mesh.setColorAt(i, new T.Color(c))
-  })
-
-  if (mat === blade) {
-    // Interleave foliage so a lower instance count still covers the full plant.
-    for (let i = mesh.count - 1; i > 0; i--) {
+const cells = visibility(scene, blade, shade)
+for (const batch of batches.values()) {
+  if (batch.mat === blade) {
+    const list = batch.list
+    for (let i = list.length - 1; i > 0; i--) {
       const j = Math.floor(r(0, i + 1)),
-        temp = list[i]
+        tmp = list[i]
       list[i] = list[j]
-      list[j] = temp
+      list[j] = tmp
     }
-    list.forEach(([matrix, c], i) => {
-      mesh.setMatrixAt(i, matrix)
-      mesh.setColorAt(i, new T.Color(c))
-    })
   }
-  cells.register(mesh, nearOnly)
-  mesh.castShadow = !mat.transparent && !nearOnly
-  mesh.receiveShadow = mat !== shade
-  scene.add(mesh)
+  cells.register(batch)
 }
 batches.clear()
-const draw = lens(renderer, scene, camera, mobile)
-let first = true
+scene.matrixWorldAutoUpdate = false
+scene.updateMatrixWorld(true)
 renderer.info.autoReset = false
+export const shadowStats = cells.shadows(renderer, camera)
+const draw = lens(renderer, scene, camera, mobile)
 export function render() {
   renderer.info.reset()
-  if (!first) cells.update(camera)
+  cells.update(camera, mode)
   draw()
-  first = false
 }
 const keys = {},
   touches = new Map()
@@ -1092,11 +1101,19 @@ function reset() {
   dirty = true
 }
 reset()
-let resolution = 1
+const sample = graphics(mode, params, renderer, camera)
+let resolution = 1,
+  turning = false
+addEventListener('bike-ready', () => {
+  dirty = true
+})
 onresize = () => {
   renderer.setPixelRatio(
-    Math.min(1.5, devicePixelRatio, Math.sqrt((mobile ? 720000 : 2100000) / (innerWidth * innerHeight))) *
-      resolution,
+    Math.min(
+      1.5,
+      devicePixelRatio,
+      Math.sqrt((mobile ? 720000 : mode === 'High' ? 3200000 : 2100000) / (innerWidth * innerHeight)),
+    ) * resolution,
   )
   renderer.setSize(innerWidth, innerHeight)
   camera.aspect = innerWidth / innerHeight
@@ -1105,11 +1122,13 @@ onresize = () => {
 }
 onresize()
 onkeydown = (e) => {
+  if (e.target.closest?.('details')) return
   keys[e.code] = 1
   if (e.code === 'KeyR') reset()
 }
 onkeyup = (e) => delete keys[e.code]
 onpointerdown = (e) =>
+  !e.target.closest?.('details') &&
   touches.set(e.pointerId, {
     x: e.clientX,
     y: e.clientY,
@@ -1125,6 +1144,7 @@ onpointermove = (e) => {
     mz = dy / 44
     return
   }
+  turning = true
   camera.rotation.y -= dx * 0.004
   camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * 0.004, -1.42, 1.42)
   p.x = e.clientX
@@ -1142,7 +1162,11 @@ onblur = () => {
 }
 const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
 let lastWind = 0
-let slowFrames = 0
+const velocity = new V(),
+  up = new V(0, 1, 0)
+const ok = (x, z) =>
+  (Math.abs(x) < 0.946 && Math.abs(z) < 29.64) || (Math.abs(z) < 0.79 && Math.abs(x) < 19.8)
+
 function frameLoop(now) {
   if (animate && now - lastWind > 67 && !document.hidden) {
     lastWind = now
@@ -1152,25 +1176,27 @@ function frameLoop(now) {
 
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
-  let v = new V(mx + (keys.KeyD || 0) - (keys.KeyA || 0), 0, mz + (keys.KeyS || 0) - (keys.KeyW || 0))
+  const v = velocity.set(
+    mx + (keys.KeyD || 0) - (keys.KeyA || 0),
+    0,
+    mz + (keys.KeyS || 0) - (keys.KeyW || 0),
+  )
   if (v.lengthSq()) {
     v.clampLength(0, 1)
       .multiplyScalar(dt * (keys.ShiftLeft ? 4 : 1.88))
-      .applyAxisAngle(new V(0, 1, 0), camera.rotation.y)
+      .applyAxisAngle(up, camera.rotation.y)
     let p = camera.position
-    const ok = (x, z) =>
-      (Math.abs(x) < 0.946 && Math.abs(z) < 29.64) || (Math.abs(z) < 0.79 && Math.abs(x) < 19.8)
     if (ok(p.x + v.x, p.z)) p.x += v.x
     if (ok(p.x, p.z + v.z)) p.z += v.z
     dirty = true
   }
-  if (dirty) {
+  if (dirty && !document.hidden) {
     render()
     dirty = false
-    if (mobile && v.lengthSq()) slowFrames = dt > 0.05 ? slowFrames + 1 : Math.max(0, slowFrames - 1)
-    if (slowFrames > 6 && resolution > 0.72) {
-      slowFrames = 0
-      resolution -= 0.1
+    const next = sample(now, turning || v.lengthSq() > 0)
+    turning = false
+    if (next !== resolution) {
+      resolution = next
       onresize()
     }
   }

@@ -3,7 +3,7 @@ import * as T from 'three'
 // Height and albedo share a sample so aggregate flecks and pits catch
 // light from the same direction. Blue stores the localized repair mask.
 export function finishConcrete(material, canvas, grit, erosion, r) {
-  const flecks = canvas(1024, 1024, (c, w, h) => {
+  const fleckMap = canvas(1024, 1024, (c, w, h) => {
     const im = c.createImageData(w, h)
     for (let i = 0; i < im.data.length; i += 4) {
       const pore = r() < 0.04
@@ -28,7 +28,7 @@ export function finishConcrete(material, canvas, grit, erosion, r) {
       c.fill()
     }
   })
-  const damage = canvas(2048, 2048, (c, w, h) => {
+  const damageMap = canvas(2048, 2048, (c, w, h) => {
     c.fillStyle = '#ff0000'
     c.fillRect(0, 0, w, h)
     function split(x, y, a, len, depth) {
@@ -73,10 +73,32 @@ export function finishConcrete(material, canvas, grit, erosion, r) {
       c.fill()
     }
   })
-  for (const t of [flecks, damage]) {
+  // Both masks use exactly two channels. Keep the original texel density,
+  // anisotropy and mip chain while avoiding storage of two constant channels.
+  function pair(source, second) {
+    const c = source.image,
+      w = c.width,
+      h = c.height
+    const rgba = c.getContext('2d').getImageData(0, 0, w, h).data
+    const pixels = new Uint8Array(w * h * 2)
+    for (let y = 0; y < h; y++) {
+      let dst = 2 * w * (h - 1 - y)
+      for (let i = 4 * y * w; i < 4 * (y + 1) * w; i += 4) {
+        pixels[dst++] = rgba[i]
+        pixels[dst++] = rgba[i + second]
+      }
+    }
+    const t = new T.DataTexture(pixels, w, h, T.RGFormat)
+    t.generateMipmaps = true
+    t.minFilter = T.LinearMipmapLinearFilter
+    t.magFilter = T.LinearFilter
     t.wrapS = t.wrapT = T.RepeatWrapping
     t.anisotropy = 4
+    t.needsUpdate = true
+    return t
   }
+  const flecks = pair(fleckMap, 1),
+    damage = pair(damageMap, 2)
   material.onBeforeCompile = (s) => {
     for (const [name, value] of Object.entries({ flecks, damage, grit, erosion }))
       s.uniforms[name] = { value }
@@ -105,7 +127,7 @@ export function finishConcrete(material, canvas, grit, erosion, r) {
  vec3 patches=texture2D(erosion,mat2(.83,.55,-.55,.83)*warped*.195+phase).rgb;
  vec3 grain=texture2D(grit,p*.421+phase).rgb-.5;
  vec2 chips=texture2D(flecks,p*(road?.69:1.75)+patches.xy*.056).rg-.5;
- vec3 d=texture2D(damage,warped*.137+phase+grain.xy*.00089).rgb;
+ vec2 d=texture2D(damage,warped*.137+phase+grain.xy*.00089).rg;
  float damp=0.;
  float relief=chips.g;
  if(road){
@@ -118,7 +140,7 @@ export function finishConcrete(material, canvas, grit, erosion, r) {
  diffuseColor.rgb*=mix(vec3(1.),vec3(.54,.56,.47),damp);
  diffuseColor.rgb*=max(.29,1.+chips.r*.98+grain.r*.72+.59*(patches.b-.5));
  diffuseColor.rgb*=.22+.78*d.r;
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.261,.237)*(1.+chips.r),d.b*.45);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.261,.237)*(1.+chips.r),d.g*.45);
  relief+=.36*d.r+.18*grain.b;
  }else{
  vec3 edge=panel*.5-abs(border);
@@ -135,7 +157,7 @@ export function finishConcrete(material, canvas, grit, erosion, r) {
  float rim=smoothstep(.667,.687,strata)-peel;
  vec3 substrate=mix(vec3(.17,.145,.12),vec3(.35,.324,.29),patches.x);
  diffuseColor.rgb=mix(diffuseColor.rgb,substrate,peel*.81);
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.394,.366,.321),d.b*.33);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.394,.366,.321),d.g*.33);
  diffuseColor.rgb*=max(.17,1.+grain.r*.65+chips.r*.33+(patches.r-.5)*.51+rim*.18-.42*(1.-d.r));
  diffuseColor.rgb*=mix(vec3(1.),vec3(.29,.31,.225),damp);
  diffuseColor.rgb*=1.-under*.37*smoothstep(.5,.62,patches.r+grain.b*.32);

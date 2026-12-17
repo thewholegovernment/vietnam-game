@@ -1,51 +1,209 @@
 import { bladeMesh } from './botany.js'
 import * as T from 'three'
 
-// Keep the baked shadow silhouettes, but avoid drawing unseen side streets and
-// full curved geometry at distances where individual leaves span a few pixels.
-export function visibility(mobile, blade, round) {
-  const cells = []
-  const simple = [0, 1, 2, 3].map((row) => bladeMesh(row, 2))
-  const pipeLOD = new T.CylinderGeometry(1, 1, 1, 4, 1, true)
-  const register = (mesh, nearOnly) => {
-    mesh.computeBoundingBox()
-    const vegetation = mesh.material === blade
-    const hi = mesh.geometry,
-      lo = vegetation ? simple[hi.userData.row] : hi === round ? pipeLOD : hi.userData.distant
-    cells.push({ mesh, nearOnly, vegetation, hi, lo, n: mesh.count, b: mesh.boundingBox })
+// Share LOD meshes across all houses. Keep the original profile in reach.
+function simplified(g) {
+  const p = g.parameters
+  if (g.userData.distant) return g.userData.distant
+  if (g.userData.row != null) return bladeMesh(g.userData.row, 2)
+  if (g.type === 'TorusGeometry')
+    return new T.TorusGeometry(p.radius, p.tube, 4, Math.min(12, p.tubularSegments), p.arc)
+  if (g.type === 'SphereGeometry') return new T.SphereGeometry(p.radius, 7, 5)
+  if (g.type === 'CylinderGeometry') {
+    const thin = p.radialSegments === 8
+    return new T.CylinderGeometry(
+      p.radiusTop,
+      p.radiusBottom,
+      p.height,
+      thin ? 4 : 10,
+      1,
+      thin || p.openEnded,
+    )
   }
-  const frustum = new T.Frustum(),
-    vp = new T.Matrix4()
-  function update(camera) {
-    const pos = camera.position
-    camera.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    for (const { mesh, nearOnly, vegetation, hi, lo, n, b } of cells) {
-      mesh.visible = false
-      if (!frustum.intersectsBox(b)) continue
-      if (Math.abs(pos.z) > 3.6 && (b.min.x > 4.5 || b.max.x < -4.5)) continue
-      if (Math.abs(pos.x) > 3.6 && (b.min.z > 4.8 || b.max.z < -4.8)) continue
-      const d = b.distanceToPoint(pos)
-      if (nearOnly && d > (mobile ? 5 : 9)) continue
-      mesh.visible = true
-      if (lo) mesh.geometry = d > (mobile ? (vegetation ? 2.45 : 3.2) : 9) ? lo : hi
-      if (vegetation) {
-        const frac = mobile
-          ? d > 16
-            ? 0.14
-            : d > 8
-              ? 0.31
-              : d > 3
-                ? 0.47
-                : 0.77
-          : d > 18
-            ? 0.3
-            : d > 10
-              ? 0.61
-              : 1
-        mesh.count = Math.ceil(n * frac)
+}
+
+// Spatial chunks are independent of draw boundaries. Copy contiguous runs only
+// when their visibility/LOD changes. Static wind frames reuse the GPU buffers.
+export function visibility(scene, blade, shade) {
+  const pieces = [],
+    pools = [],
+    cache = new Map(),
+    lod = new Map()
+  const box = new T.Box3(),
+    color = new T.Color()
+  function pool(geo, mat, near) {
+    const key = geo.id + '_' + mat.id + '_' + near
+    if (cache.has(key)) return cache.get(key)
+    const p = { geo, mat, near, size: 0, count: 0, changed: false }
+    cache.set(key, p)
+    pools.push(p)
+    return p
+  }
+  function register({ geo, mat, nearOnly, list }) {
+    if (!lod.has(geo)) lod.set(geo, simplified(geo))
+    const lo = lod.get(geo),
+      leaf = mat === blade
+    const full = pool(geo, mat, nearOnly),
+      far = lo ? pool(lo, mat, nearOnly) : full
+    const chunks = new Map()
+    if (!geo.boundingBox) geo.computeBoundingBox()
+    for (const [m, c] of list) {
+      const e = m.elements
+      const key = leaf
+        ? 0
+        : Math.floor(e[12] / 2.5) * 10000 + Math.floor(e[14] / 3) * 100 + Math.floor(e[13] / 3)
+      let a = chunks.get(key)
+      if (!a) {
+        a = { full, far, leaf, b: new T.Box3(), n: 0, last: null, start: -1, num: 0, entries: [] }
+        chunks.set(key, a)
+        pieces.push(a)
       }
+      a.b.union(box.copy(geo.boundingBox).applyMatrix4(m))
+      a.entries.push(m, c)
+      a.n++
+    }
+    for (const a of chunks.values()) {
+      full.size += a.n
+      if (full !== far) far.size += a.n
+      if (leaf) a.b.expandByScalar(0.06)
     }
   }
-  return { register, update }
+  function allocate(p) {
+    const mesh = (p.mesh = new T.InstancedMesh(p.initial || p.geo, p.mat, p.size))
+    mesh.setColorAt(0, color)
+    mesh.matrixAutoUpdate = false
+    mesh.frustumCulled = false
+    mesh.receiveShadow = p.mat !== shade
+    mesh.castShadow = !p.near && !p.mat.transparent
+    scene.add(mesh)
+  }
+  function select(a, p, n) {
+    if (a.last !== p || a.start !== p.count || a.num !== n) p.changed = true
+    a.last = p
+    a.start = p.count
+    a.num = n
+    p.count += n
+  }
+  function flush() {
+    for (const p of pools) {
+      if (!p.mesh && p.count) allocate(p)
+      if (!p.mesh) continue
+      p.mesh.visible = p.count > 0
+      p.mesh.count = p.count
+      if (!p.changed || !p.count) continue
+      const m = p.mesh.instanceMatrix,
+        c = p.mesh.instanceColor
+      m.clearUpdateRanges()
+      c.clearUpdateRanges()
+      m.addUpdateRange(0, p.count * 16)
+      c.addUpdateRange(0, p.count * 3)
+      m.needsUpdate = c.needsUpdate = true
+    }
+    for (let i = 0; i < pieces.length; i++) {
+      const a = pieces[i],
+        p = a.last
+      if (!p?.changed) continue
+      const mesh = p.mesh
+      mesh.instanceMatrix.array.set(a.matrices[a.num], a.start * 16)
+      mesh.instanceColor.array.set(a.colors[a.num], a.start * 3)
+    }
+  }
+  function shadows(renderer, camera) {
+    for (const a of pieces) {
+      const m = new Float32Array(a.n * 16),
+        c = new Float32Array(a.n * 3)
+      for (let i = 0; i < a.n; i++) {
+        a.entries[2 * i].toArray(m, i * 16)
+        color.set(a.entries[2 * i + 1]).toArray(c, i * 3)
+      }
+      a.entries = null
+      a.matrices = {}
+      a.colors = {}
+      for (const f of a.leaf ? [1, 0.77, 0.47, 0.31, 0.14, 0.61, 0.3] : [1]) {
+        const n = Math.ceil(a.n * f)
+        a.matrices[n] = m.subarray(0, n * 16)
+        a.colors[n] = c.subarray(0, n * 3)
+      }
+      if (!a.full.near && !a.full.mat.transparent) select(a, a.far, a.n)
+    }
+    flush()
+    // Look away from the map for the colour pass. The light's independent
+    // frustum still sees every caster, including those behind the player.
+    const eye = camera.clone()
+    eye.position.set(0, 300, 0)
+    eye.lookAt(0, 301, 0)
+    const t = performance.now()
+    for (const p of pools) if (p.mesh) p.mesh.frustumCulled = true
+    renderer.render(scene, eye)
+    for (const p of pools) if (p.mesh) p.mesh.frustumCulled = false
+    return { ms: performance.now() - t, ...renderer.info.render }
+  }
+  const frustum = new T.Frustum(),
+    vp = new T.Matrix4(),
+    last = new T.Matrix4()
+  let previous = ''
+  addEventListener('bike-ready', () => {
+    previous = ''
+  })
+  function update(camera, mode) {
+    camera.updateMatrixWorld()
+    vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    if (previous === mode && vp.equals(last)) return
+    previous = mode
+    last.copy(vp)
+    frustum.setFromProjectionMatrix(vp)
+    const pos = camera.position,
+      mobile = mode === 'Mobile',
+      high = mode === 'High'
+    for (const p of pools) {
+      p.count = 0
+      p.changed = false
+    }
+    for (let i = 0; i < pieces.length; i++) {
+      const a = pieces[i],
+        b = a.b
+      const data = a.full.geo.userData
+      if (data.request && b.distanceToPoint(pos) < (mobile ? 9 : 15)) data.request()
+      if (
+        !frustum.intersectsBox(b) ||
+        (Math.abs(pos.z) > 3.6 && (b.min.x > 4.5 || b.max.x < -4.5)) ||
+        (Math.abs(pos.x) > 3.6 && (b.min.z > 4.8 || b.max.z < -4.8))
+      ) {
+        a.last = null
+        continue
+      }
+      const d = b.distanceToPoint(pos)
+      if (a.full.near && d > (mobile ? 5 : 9)) {
+        a.last = null
+        continue
+      }
+      const range = mobile ? (a.leaf ? 2.45 : 3.2) : high ? 9 : 6
+      if (data.detail) {
+        const g = (d <= range && data.detail()) || a.full.geo
+        if (a.full.mesh) a.full.mesh.geometry = g
+        else a.full.initial = g
+      }
+      let n = a.n
+      if (a.leaf)
+        n = Math.ceil(
+          n *
+            (mobile
+              ? d > 16
+                ? 0.14
+                : d > 8
+                  ? 0.31
+                  : d > 3
+                    ? 0.47
+                    : 0.77
+              : d > 18
+                ? 0.3
+                : d > 10
+                  ? 0.61
+                  : 1),
+        )
+      select(a, d > range ? a.far : a.full, n)
+    }
+    flush()
+  }
+  return { register, shadows, update }
 }

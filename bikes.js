@@ -1,3 +1,4 @@
+import * as T from 'three'
 import { motorcycle, pack, packedMaterial, fleet } from './fleet.js'
 
 // House numbers are stable across seeds. Yaw is relative to the outward normal.
@@ -20,13 +21,23 @@ export function motorcycles({ local, put, sign, shadow }) {
   return function bike(id, offset, depth) {
     const [name, variant, yaw, turn, lean, gear, age] = parking[id]
     const options = { variant, turn, lean, gear, age }
-    const bike = motorcycle(name, options)
-    const lo = pack(motorcycle(name, { ...options, low: true }))
+    const bike = motorcycle(name, { ...options, low: true })
+    const lo = pack(bike)
+    // Build the starting bike synchronously. Other streets use their parked
+    // silhouettes until the approach zone requests a full rig.
+    let full = id === 2 ? pack(motorcycle(name, options)) : null
+    const request = () => {
+      if (!full)
+        queueBike(id, name, options, (parts) => {
+          full = parts
+        })
+    }
     const half = fleet[name][0] / 2000
     local(offset, -0.006, depth, yaw, () => {
-      pack(bike).forEach((g, i) => {
+      lo.forEach((g, i) => {
         if (!g) return
-        g.userData.distant = lo[i]
+        g.userData.request = request
+        g.userData.detail = () => full?.[i]
         put(g, materials[i], 0xffffff, 0, 0, 0, 1, 1, 1)
       })
       shadow(0, 0.005, 0, 1.17, 2.52)
@@ -49,4 +60,38 @@ export function motorcycles({ local, put, sign, shadow }) {
       )
     })
   }
+}
+
+let worker
+const pending = new Map()
+function queueBike(id, name, options, done) {
+  if (pending.has(id)) return
+  if (!worker) {
+    worker = new Worker(new URL('./bike-worker.js', import.meta.url), { type: 'module' })
+    worker.onmessage = ({ data: { id, parts } }) => {
+      const meshes = parts.map((part) => {
+        if (!part) return null
+        const g = new T.BufferGeometry()
+        g.setIndex(new T.BufferAttribute(part.index, 1))
+        for (const k in part) if (k !== 'index') g.setAttribute(k, new T.BufferAttribute(part[k], 3))
+        return g
+      })
+      pending.get(id).done(meshes)
+      pending.delete(id)
+      if (!pending.size) {
+        worker.terminate()
+        worker = null
+      }
+      dispatchEvent(new Event('bike-ready'))
+    }
+    worker.onerror = () => {
+      worker.terminate()
+      worker = null
+      for (const job of pending.values()) job.done(pack(motorcycle(job.name, job.options)))
+      pending.clear()
+      dispatchEvent(new Event('bike-ready'))
+    }
+  }
+  pending.set(id, { name, options, done })
+  worker.postMessage({ id, name, options })
 }

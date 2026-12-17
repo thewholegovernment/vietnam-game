@@ -27,8 +27,9 @@ export function lens(renderer, scene, camera, mobile) {
  uniform vec2 size;
  uniform mat4 inv;
  vec3 point(vec2 q){
- vec4 p=inv*vec4(q*2.-1.,texture2D(depth,q).r*2.-1.,1.);
- return p.xyz/p.w;
+ // Symmetric perspective projection. Only four inverse coefficients are nonzero here.
+ float w=inv[2].w*(texture2D(depth,q).r*2.-1.)+inv[3].w;
+ return vec3((q*2.-1.)*vec2(inv[0].x,inv[1].y),-1.)/w;
  }
  float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
  void main(){
@@ -41,7 +42,7 @@ export function lens(renderer, scene, camera, mobile) {
  float occ=0.;
  vec3 col=texture2D(source,v).rgb, spill=vec3(0.);
  float radius=clamp(.38*size.y/(-p.z),6.,100.);
- for(int i=0;i<KERNEL;i++){
+ if(p.z > -149.) for(int i=0;i<KERNEL;i++){
  float t=(float(i)+jitter)/float(KERNEL);
  vec2 q=v+dir*(1.6+t*t*radius)/size;
  vec3 delta=point(q)-p;
