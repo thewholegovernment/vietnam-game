@@ -78,7 +78,7 @@ export function boulevard({
     for (const s of [-1, 1]) {
       stripe(6 + 2.36 * s, 2.55 * s, 0.22, 4.68)
       for (let x = -52; x < 53; x += 2) {
-        if (s === 1 && Math.abs(x) < 3) continue
+        if (s === 1 && (Math.abs(x) < 3 || Math.abs(Math.abs(x) - 26) < 3)) continue
         box(0xaaa79e, x, 0.057, 6.56 * s, 1.994, 0.13, 2.75)
         box(0x8f9189, x, 0.063, 5.25 * s, 1.99, 0.145, 0.18)
         stripe(x, 5.04 * s, 2, 0.22, 0x484846)
@@ -214,11 +214,13 @@ export function boulevard({
     for (const dir of [-1, 1]) {
       let edge = s === 1 ? 2.15 : 3
       while (edge < 53) {
-        const w = r(4.32, 6.13)
+        let w = r(4.32, 6.13)
+        if (s === 1 && edge < 23 && edge + w > 20) w = 23 - edge
         local(dir * (edge + w / 2), 0.122, streetZ + s * r(7.48, 7.76), s === 1 ? pi : 0, () =>
           building(id++, w, edge > 34),
         )
         edge += w
+        if (s === 1 && edge === 23) edge = 29
       }
     }
   // Opposite facades at the junctions beyond the construction barriers.
@@ -230,7 +232,7 @@ export function boulevard({
     const side = i % 3 === 0 ? 1 : -1
     local(x, 0.128, streetZ + side * 6.49, side === 1 ? pi : 0, () => scooter(60 + i, 0, 0))
   }
-  for (const [j, x] of [-32, -25, -16, -8, 3.1, 12, 21, 29].entries()) {
+  for (const [j, x] of [-32, -30, -16, -8, 3.1, 12, 21, 29].entries()) {
     const z = streetZ + (j % 2 ? 5.75 : -5.76)
     shadow(x, 0.123, z, 2.3, 2)
     rod(0x675340, [x, 0, z], [x + 0.13, 3.23, z], 0.155)

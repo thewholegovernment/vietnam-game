@@ -54,7 +54,13 @@ export function bake(batches, cube, mobile) {
       for (let x = 0; x < W; x++) {
         const idx = point(x, y, z),
           p = idx * 4
-        if ((Math.abs(x - W / 2) > 16 && Math.abs(z - originZ) > 15 && Math.abs(z - 30) > 27) || y > 36) {
+        if (
+          (Math.abs(x - W / 2) > 16 &&
+            Math.abs(z - originZ) > 15 &&
+            Math.abs(z - 30) > 27 &&
+            !(z < 192 && Math.abs(x - W / 2) > 57 && (x > W / 2 || x > 29))) ||
+          y > 36
+        ) {
           rgba.fill(230, p, p + 4)
           continue
         }

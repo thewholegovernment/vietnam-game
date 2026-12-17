@@ -32,7 +32,7 @@ vec3 wetRoad(vec3 base,vec3 p,vec3 n){
  if(abs(site.y)>.046 || dot(n,up)<.63 || -p.z>44.)return base;
  vec2 x=site.xz;
  vec2 uv=x/256.;
- float edge=x.y< -35.8?abs(x.y+41.)/5.2:min(abs(x.x)/1.72,abs(x.y)/1.55);
+ float edge=x.y< -35.8?abs(x.y+41.)/5.2:min(min(abs(abs(x.x)-25.)/1.8,abs(x.x)/1.72),abs(x.y)/1.55);
  float depression=.51*textureLod(runoff,uv*1.37,0.).r+.31*textureLod(runoff,uv*3.89,0.).g+.18*textureLod(runoff,uv*17.,0.).b;
  float pool=smoothstep(.61,.665,depression+.108*min(edge,1.)-.23*(1.-wet));
  vec2 cell=floor(x*3.);
@@ -95,7 +95,9 @@ export function showers(scene, camera, mode) {
  float h=fract(position.y-seconds*(.88+.35*position.x))*9.;
  vec2 xz=mod(position.xz*24.-cameraPosition.xz+12.,24.)-12.+cameraPosition.xz;
  xz+=vec2(-.12,.035)*h;
- bool open=abs(xz.x)<1.25||abs(xz.y)<1.23||abs(xz.y+41.)<5.25;
+ float ax=abs(xz.x);
+ bool open=(abs(ax-(24.+clamp((-xz.y-12.)*.25,0.,2.)))<1.7&&xz.y<12.)||
+ (abs(xz.x-36.)<1.62&&xz.y<0.&&xz.y> -18.)||(xz.x>25.&&xz.x<37.&&abs(xz.y+18.)<1.67)||abs(xz.x)<1.25||abs(xz.y)<1.23||abs(xz.y+41.)<5.25;
  float d=length(cameraPosition.xz-xz);
  float lengthM= .116+position.z*.154;
  vec3 pos=vec3(xz.x,h,xz.y)+end*vec3(-.12,1.,.035)*lengthM;

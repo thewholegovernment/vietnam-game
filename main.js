@@ -1,3 +1,6 @@
+import { district } from './lanes.mjs'
+import { streaming } from './streaming.js'
+import { expand } from './market.js'
 import { showers, shelter } from './rain.js'
 import { daylight, luminaires } from './evening.js'
 import { traffic } from './traffic.js'
@@ -879,7 +882,7 @@ for (let s of [-1, 1]) {
       local(t * (11.7 + j * 3.8), 0, s * r(1.72, 2.09), s === 1 ? pi : 0, () => house(3.8))
   }
   local(0, s < 0 ? 0.122 : 0, s < 0 ? streetZ - 7.6 : 31, s === 1 ? pi : 0, () => house(6))
-  local(21 * s, 0, 0, (-s * pi) / 2, () => house(5))
+  local(s < 0 ? -24 : 41, 0, s < 0 ? 13 : 0, s < 0 ? pi : -pi / 2, () => house(5))
 }
 function cable(a, b, sag, width) {
   let p = a
@@ -1263,6 +1266,30 @@ boulevard({
   home,
   scooter,
 })
+export const stream = streaming(scene, mode, batches)
+expand({
+  local,
+  box,
+  bar,
+  rod,
+  sign,
+  cable,
+  shadow,
+  lights,
+  places,
+  home,
+  plant,
+  stool,
+  cube,
+  put,
+  plane,
+  plaster,
+  metal,
+  enamel,
+  scooter,
+  stream,
+  frame: () => frame,
+})
 // Pick up fixed obstacles from the same transforms used for rendering.
 const bounds = new T.Box3()
 for (const { geo, list } of batches.values()) {
@@ -1302,6 +1329,7 @@ export const shadowStats = cells.shadows(renderer, camera)
 const draw = lens(renderer, scene, camera, mode)
 export function render() {
   renderer.info.reset()
+  stream.update(camera.position)
   showLights()
   life.display()
   cells.update(camera, mode)
@@ -1318,6 +1346,7 @@ export const ok = (x, z) =>
   (Math.abs(x) < 0.946 && z < 29.64 && z > streetZ) ||
   (Math.abs(z) < 0.79 && Math.abs(x) < 19.8) ||
   onStreet(x, z, 0.16) ||
+  district(x, z, 0.22) ||
   entrance(x, z) !== Infinity
 export const ride = riding({
   scene,

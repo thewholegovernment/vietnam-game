@@ -1,3 +1,4 @@
+import { district } from './lanes.mjs'
 // Metres, seconds and radians. Position is midway between the Dream's axles.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const streetZ = -41
@@ -15,6 +16,7 @@ export class Lane {
       !(
         (Math.abs(x) + r < 1.68 && z + r < 29.64 && z - r > streetZ) ||
         onStreet(x, z, r) ||
+        district(x, z, r) ||
         (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
       )
     )
