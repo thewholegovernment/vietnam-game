@@ -1107,20 +1107,27 @@ let resolution = 1,
 addEventListener('bike-ready', () => {
   dirty = true
 })
+// Resizing clears WebGL's drawing buffer. Commit viewport and adaptive
+// changes together, immediately before drawing the replacement frame.
+let resizePending = true
 onresize = () => {
-  renderer.setPixelRatio(
-    Math.min(
-      1.5,
-      devicePixelRatio,
-      Math.sqrt((mobile ? 720000 : mode === 'High' ? 3200000 : 2100000) / (innerWidth * innerHeight)),
-    ) * resolution,
-  )
-  renderer.setSize(innerWidth, innerHeight)
-  camera.aspect = innerWidth / innerHeight
-  camera.updateProjectionMatrix()
-  dirty = true
+  resizePending = dirty = true
 }
-onresize()
+function applySize() {
+  const width = Math.max(1, innerWidth)
+  const height = Math.max(1, innerHeight)
+  const budget = mobile ? 720000 : mode === 'High' ? 3200000 : 2100000
+  const ratio = Math.min(1.5, devicePixelRatio, Math.sqrt(budget / (width * height))) * resolution
+  const canvas = renderer.domElement
+  if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
+    renderer.setDrawingBufferSize(width, height, ratio)
+  }
+  canvas.style.width = width + 'px'
+  canvas.style.height = height + 'px'
+  camera.aspect = width / height
+  camera.updateProjectionMatrix()
+  resizePending = false
+}
 onkeydown = (e) => {
   if (e.target.closest?.('details')) return
   keys[e.code] = 1
@@ -1191,14 +1198,15 @@ function frameLoop(now) {
     dirty = true
   }
   if (dirty && !document.hidden) {
-    render()
-    dirty = false
     const next = sample(now, turning || v.lengthSq() > 0)
     turning = false
     if (next !== resolution) {
       resolution = next
-      onresize()
+      resizePending = true
     }
+    if (resizePending) applySize()
+    render()
+    dirty = false
   }
   requestAnimationFrame(frameLoop)
 }
