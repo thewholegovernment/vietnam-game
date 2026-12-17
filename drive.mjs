@@ -1,14 +1,20 @@
 // Metres, seconds and radians. Position is midway between the Dream's axles.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
+export const streetZ = -41
+export function onStreet(x, z, r = 0) {
+  return Math.abs(x) + r < 34.8 && Math.abs(z - streetZ) + r < 5.11
+}
 export class Lane {
   solids = []
   add(x, z, w, d) {
-    if (Math.min(Math.abs(x) - w, Math.abs(z) - d) < 2) this.solids.push({ x, z, w, d })
+    if (Math.min(Math.abs(x) - w, Math.abs(z) - d) < 2 || Math.abs(z - streetZ) - d < 5.3)
+      this.solids.push({ x, z, w, d })
   }
   clear(x, z, r) {
     if (
       !(
-        (Math.abs(x) + r < 1.68 && Math.abs(z) + r < 29.64) ||
+        (Math.abs(x) + r < 1.68 && z + r < 29.64 && z - r > streetZ) ||
+        onStreet(x, z, r) ||
         (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
       )
     )

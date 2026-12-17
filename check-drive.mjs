@@ -16,9 +16,9 @@ for (const obstacle of [false, true]) {
   const lane = new Lane()
   if (obstacle) lane.add(0, 1, 0.3, 0.4)
   const d = new Drive(lane, { x: 0, z: 9, yaw: Math.PI })
-  for (let i = 0; i < 100; i++) d.advance(0.1, { gas: 1, turn: 0 })
+  for (let i = 0; i < 160; i++) d.advance(0.1, { gas: 1, turn: 0 })
   assert(d.blocked && d.speed === 0)
-  assert(obstacle ? d.z > 2 : d.z < -28)
+  assert(obstacle ? d.z > 2 : d.z < -44)
   const z = d.z
   d.advance(0.5, { gas: 0, turn: 0, back: true })
   assert(d.z > z && !d.blocked)

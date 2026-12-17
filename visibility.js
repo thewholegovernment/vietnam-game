@@ -173,8 +173,11 @@ export function visibility(scene, blade, shade) {
       if (data.request && b.distanceToPoint(pos) < (mobile ? 9 : 15)) data.request()
       if (
         !frustum.intersectsBox(b) ||
-        (Math.abs(pos.z) > 3.6 && (b.min.x > 4.5 || b.max.x < -4.5)) ||
-        (Math.abs(pos.x) > 3.6 && (b.min.z > 4.8 || b.max.z < -4.8))
+        (pos.z > -23 && b.max.z < -33 && (b.min.x > 3.4 || b.max.x < -3.4)) ||
+        (Math.abs(pos.z) > 3.6 &&
+          (b.min.x > 4.5 || b.max.x < -4.5) &&
+          (b.min.z > -27 || (pos.z > -28 && (b.min.x > 8 || b.max.x < -8)))) ||
+        (Math.abs(pos.x) > 3.6 && (pos.z < -30 ? b.min.z > -27 : b.min.z > 4.8 || b.max.z < -4.8))
       ) {
         a.last = null
         continue

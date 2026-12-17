@@ -3,6 +3,25 @@ import { motorcycle, pack, packedMaterial, fleet } from './fleet.js'
 
 // House numbers are stable across seeds. Yaw is relative to the outward normal.
 const parking = {
+  ...Object.fromEntries(
+    [
+      'Vision',
+      'Wave',
+      'SHMode',
+      'Dream',
+      'AirBlade',
+      'Wave',
+      'Exciter',
+      'Vision',
+      'AirBlade',
+      'SHMode',
+      'Wave',
+      'Vision',
+    ].map((name, i) => [
+      60 + i,
+      [name, i % 3, 2.67 + 0.18 * Math.sin(i), 0.18, i % 2 ? 0.1 : 0, i % 4 === 1 ? 'helmet' : '', 0.31],
+    ]),
+  ),
   2: ['Dream', 0, 1.32, -0.19, 0.13, '', 0.52],
   6: ['AirBlade', 1, -1.48, 0.18, 0, 'phone', 0.17],
   10: ['Wave', 1, 1.96, -0.19, 0.1, '', 0.65],
@@ -54,7 +73,7 @@ export function motorcycles({ local, put, sign, shadow, register }) {
         '#ebe9da',
         '#131618',
         '59-' + String.fromCharCode(75 + (id % 9)) + '2',
-        String(231 + id * 9) + '.' + (31 + id),
+        String(231 + id * 9) + '.' + String((31 + id) % 100).padStart(2, '0'),
         Math.PI,
         -lean,
       )

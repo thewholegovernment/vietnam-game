@@ -1,4 +1,5 @@
-import { Lane } from './drive.mjs'
+import { boulevard } from './boulevard.js'
+import { Lane, streetZ, onStreet } from './drive.mjs'
 import { riding } from './riding.js'
 import { cadence } from './pacing.mjs'
 import { graphics } from './quality.js'
@@ -35,9 +36,9 @@ scene.background = new T.Color(0xdcefff)
 scene.fog = new T.FogExp2(0xe3e9ee, 0.0098)
 scene.add(new T.HemisphereLight(0xe1eeff, 0xead0af, 1.58))
 const sun = new T.DirectionalLight(0xffebcc, 5.1)
-sun.position.set(-5, 24, -17)
+sun.position.set(-10, 48, -34)
 sun.castShadow = true
-Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 0.1, far: 90 })
+Object.assign(sun.shadow.camera, { left: -54, right: 54, top: 39, bottom: -55, near: 0.1, far: 115 })
 sun.shadow.mapSize.setScalar(economy ? 2048 : mode === 'High' ? 4096 : 3072)
 sun.shadow.normalBias = 0.018
 sun.shadow.bias = -0.00013
@@ -646,8 +647,8 @@ function house(w, low = false) {
     r()
     r()
     if (id === 38) {
-      scooter(id, -0.67, 1.33)
-      scooter(39, 0.46, 1.33)
+      scooter(id, -0.67, 0.96)
+      scooter(39, 0.46, 0.96)
     } else scooter(id, 0.1 + 0.16 * Math.sin(id), 0.95)
   }
 }
@@ -730,7 +731,7 @@ for (let s of [-1, 1]) {
     for (let j = 0; j < 3; j++)
       local(t * (11.7 + j * 3.8), 0, s * r(1.72, 2.09), s === 1 ? pi : 0, () => house(3.8))
   }
-  local(0, 0, 31 * s, s === 1 ? pi : 0, () => house(6))
+  local(0, s < 0 ? 0.122 : 0, s < 0 ? streetZ - 7.6 : 31, s === 1 ? pi : 0, () => house(6))
   local(21 * s, 0, 0, (-s * pi) / 2, () => house(5))
 }
 function cable(a, b, sag, width) {
@@ -1079,6 +1080,29 @@ for (let x of [-4.3, -7.72]) {
     )
   }
 }
+boulevard({
+  r,
+  pick,
+  canvas,
+  local,
+  put,
+  box,
+  bar,
+  rod,
+  cable,
+  sign,
+  shadow,
+  glass,
+  cube,
+  plane,
+  blade,
+  leaf,
+  plant,
+  stool,
+  bay,
+  home,
+  scooter,
+})
 // Pick up fixed obstacles from the same transforms used for rendering.
 const bounds = new T.Box3()
 for (const { geo, list } of batches.values()) {
@@ -1086,7 +1110,7 @@ for (const { geo, list } of batches.values()) {
   if (!geo.boundingBox) geo.computeBoundingBox()
   for (const [m] of list) {
     const e = m.elements
-    if (e[13] > 2 || Math.min(Math.abs(e[12]), Math.abs(e[14])) > 2.6) continue
+    if (e[13] > 2 || Math.min(Math.abs(e[12]), Math.abs(e[14]), Math.abs(e[14] - streetZ) - 3) > 2.6) continue
     bounds.copy(geo.boundingBox).applyMatrix4(m)
     const a = bounds.min,
       b = bounds.max
@@ -1127,8 +1151,10 @@ let mx = 0,
   dirty = true,
   last = performance.now()
 camera.rotation.order = 'YXZ'
-const ok = (x, z) =>
-  (Math.abs(x) < 0.946 && Math.abs(z) < 29.64) || (Math.abs(z) < 0.79 && Math.abs(x) < 19.8)
+export const ok = (x, z) =>
+  (Math.abs(x) < 0.946 && z < 29.64 && z > streetZ) ||
+  (Math.abs(z) < 0.79 && Math.abs(x) < 19.8) ||
+  onStreet(x, z, 0.16)
 export const ride = riding({
   scene,
   camera,

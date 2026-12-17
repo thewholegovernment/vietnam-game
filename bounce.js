@@ -4,9 +4,10 @@ import * as T from 'three'
 // trace deterministic sky directions, then gather a single diffuse bounce.
 // No per-frame tracing or framebuffer history is required.
 export function bake(batches, cube, mobile) {
-  const W = 138,
+  const W = 240,
     H = 45,
-    D = 198,
+    D = 252,
+    originZ = 153,
     S = W * H,
     total = S * D
   const solid = new Uint32Array(total),
@@ -31,7 +32,7 @@ export function bake(batches, cube, mobile) {
       color.set(c)
       const tint =
         1 + (Math.floor(color.r * 240) << 16) + (Math.floor(color.g * 240) << 8) + Math.floor(color.b * 240)
-      for (let z = Math.max(0, Math.floor(a.z * 3 + D / 2)); z < Math.min(D, b.z * 3 + D / 2); z++)
+      for (let z = Math.max(0, Math.floor(a.z * 3 + originZ)); z < Math.min(D, b.z * 3 + originZ); z++)
         for (let y = Math.max(0, Math.floor(a.y * 3)); y < Math.min(H, b.y * 3); y++)
           for (let x = Math.max(0, Math.floor(a.x * 3 + W / 2)); x < Math.min(W, b.x * 3 + W / 2); x++)
             solid[point(x, y, z)] = tint
@@ -52,7 +53,7 @@ export function bake(batches, cube, mobile) {
       for (let x = 0; x < W; x++) {
         const idx = point(x, y, z),
           p = idx * 4
-        if ((Math.abs(x - W / 2) > 16 && Math.abs(z - D / 2) > 15) || y > 36) {
+        if ((Math.abs(x - W / 2) > 16 && Math.abs(z - originZ) > 15 && Math.abs(z - 30) > 27) || y > 36) {
           rgba.fill(230, p, p + 4)
           continue
         }
@@ -111,7 +112,7 @@ export function bake(batches, cube, mobile) {
       for (let k = 1; k < 80; k++) {
         const x = Math.floor(W / 2 + k * dx),
           y = Math.floor(3.6 + k * dy),
-          z = Math.floor(D / 2 + 30 + k * dz)
+          z = Math.floor(originZ + 30 + k * dz)
         if (y < 0) {
           col = 0x5b5149
           break
@@ -160,7 +161,7 @@ export function bake(batches, cube, mobile) {
           '#include <lights_fragment_end>',
           `
  vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
- vec3 vol=(site+.38*nWorld)/vec3(46.,15.,66.)+vec3(.5,0.,.5);
+ vec3 vol=(site+.38*nWorld)/vec3(80.,15.,84.)+vec3(.5,0.,153./252.);
  vec3 bounce=texture(indirect,vol).rgb;
  irradiance*=vec3(.132,.137,.144)+1.375*bounce;
  #include <lights_fragment_end>`,
