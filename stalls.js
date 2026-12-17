@@ -35,7 +35,7 @@ export const business = {
   43: ['CƠM TẤM', 'SƯỜN BÌ CHẢ', '#af2219', '#fff1bb'],
 }
 export function supply({ put, bar, rod, orb, sign, chrome, cube, shadow, detail }) {
-  return function inventory(id, w) {
+  return function inventory(id, w, counter) {
     const [name] = business[id]
     const x = w * 0.323
     put(jug, water, 0x2965a4, x, 0.155, -0.073, 1, 1, 1)
@@ -91,6 +91,6 @@ export function supply({ put, bar, rod, orb, sign, chrome, cube, shadow, detail 
         }
       }
     })
-    sign(-w * 0.1, 0.57, -0.204, 1.12, 0.409, '#f5de93', '#8f2919', name, 'MANG ĐI')
+    sign(-w * 0.1, 0.57, -0.204, 1.12, 0.409, '#f5de93', '#8f2919', counter || name, 'MANG ĐI')
   }
 }

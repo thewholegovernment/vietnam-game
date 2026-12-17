@@ -137,7 +137,7 @@ export function boulevard({
     for (const s of [-1, 1]) box(trim, s * (w / 2 - 0.11), H * 0.5, -1.13, 0.22, H, 2.7)
     box(wall, 0, H - 0.56, -1, w, 1.12, 2.48)
     shadow(0, 0, 1.08, w * 1.3, 3.4)
-    if (stock && !far) bay(w - 0.46, H, stock)
+    if (stock && !far) bay(w - 0.46, H, stock, title.split('  ')[0])
     else {
       box(0x383630, 0, 1.42, -1.12, w - 0.25, 2.84, 2.17)
       if (id % 3 === 0) {
@@ -149,8 +149,13 @@ export function boulevard({
         if (!far) sign(-w * 0.258, 1.72, 0.111, w * 0.32, 0.53, bg, fg, sub.split(' •')[0])
       }
     }
-    bar(steel, 0, H - 0.62, 0.3, w, 1.18, 0.24)
-    sign(0, H - 0.62, 0.431, w - 0.06, 1.13, bg, fg, title, sub, 0, 0)
+    const number = String(
+      id < 20 ? 101 + 2 * (id < 10 ? -1 - id : id - 10) : 100 + 2 * (id < 30 ? id - 30 : 39 - id),
+    )
+    const height = [1.19, 1.36, 0.96, 1.12, 1.27][id % 5]
+    const center = H - height / 2 - 0.045
+    bar(steel, 0, center, 0.3, w, height + 0.04, 0.24)
+    sign(0, center, 0.431, w - 0.04, height, bg, fg, title, sub, 0, 0, { number })
     if (id % 4 !== 1) {
       const cloth = pick([0x8a3927, 0x1d5852, 0x213855, 0xa07b48])
       for (let k = 0; k < 16; k++) {
@@ -185,22 +190,15 @@ export function boulevard({
     if (!far) {
       home.rooftop(51 + id, top, w, n > 1)
       bar(steel, w / 2 - 0.17, H * 0.5, 0.28, 0.062, H, 0.066)
-      sign(w / 2 - 0.2, 2.05, 0.337, 0.37, 0.22, '#133a83', 'white', String(61 + id * 2))
-      if (id % 3 === 1) {
+      sign(w / 2 - 0.2, 2.05, 0.337, 0.37, 0.22, '#133a83', 'white', number)
+      if (id % 3 === 1 || id === 0 || id === 30) {
+        for (const y of [1.68, 2.53]) bar(steel, -w * 0.43, y, 0.7, 0.055, 0.055, 1.15)
         bar(steel, -w * 0.43, 2.21, 1.57, 0.13, 1.58, 0.92)
         for (const s of [-1, 1])
-          sign(
-            -w * 0.43 + s * 0.07,
-            2.21,
-            1.57,
-            0.88,
-            1.53,
-            bg,
-            fg,
-            title.split(' ')[0],
-            title.split(' ').slice(1).join(' '),
-            (s * pi) / 2,
-          )
+          sign(-w * 0.43 + s * 0.07, 2.21, 1.57, 0.88, 1.53, bg, fg, title, sub, (s * pi) / 2, 0, {
+            kind: 'blade',
+            number,
+          })
       }
       if (stock && id % 2 === 0)
         for (let i = 0; i < 3; i++)

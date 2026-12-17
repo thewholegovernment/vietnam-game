@@ -1,3 +1,4 @@
+import { lettering } from './lettering.js'
 import { boulevard } from './boulevard.js'
 import { Lane, streetZ, onStreet } from './drive.mjs'
 import { riding } from './riding.js'
@@ -226,8 +227,24 @@ function shadow(x, y, z, w, d) {
   put(plane, shade, 0xffffff, x, y + 0.005, z, w, d, 1, -pi / 2)
 }
 const labels = signage(scene)
-function sign(x, y, z, w, h, bg, fg, title, sub = '', angle = 0, roll = 0.014 * Math.sin(x * 5 + y + z * 2)) {
-  const map = canvas(w < 0.45 ? 144 : 448, Math.round(((w < 0.45 ? 144 : 448) * h) / w), (c, W, H) => {
+function sign(
+  x,
+  y,
+  z,
+  w,
+  h,
+  bg,
+  fg,
+  title,
+  sub = '',
+  angle = 0,
+  roll = 0.014 * Math.sin(x * 5 + y + z * 2),
+  design,
+) {
+  if (!design && /^(47\/|\d+$)/.test(title)) design = { kind: 'plate' }
+  const size = w < 0.45 ? 144 : design?.kind === 'blade' ? 224 : design ? 640 : 448
+  const map = canvas(size, Math.round((size * h) / w), (c, W, H) => {
+    if (design) return lettering(c, W, H, title, sub, bg, fg, design)
     c.fillStyle = bg
     c.fillRect(0, 0, W, H)
     c.strokeStyle = fg
@@ -317,9 +334,9 @@ glass.onBeforeCompile = (s) => {
   )
 }
 const inventory = supply({ put, bar, rod, orb, sign, chrome, cube, shadow, detail })
-function bay(w, H, id) {
+function bay(w, H, id, counter) {
   const h = H - 0.54
-  inventory(id, w)
+  inventory(id, w, counter)
   box(0x444039, 0, 1.52, -2.36, w, 3.04, 0.18)
   box(0x787675, 0, 0.074, -1.13, w, 0.16, 2.35)
   box(0x5d584d, 0, h + 0.1, -1.17, w, 0.15, 2.43)
@@ -564,7 +581,7 @@ function house(w, low = false) {
   if (shop) {
     const [title, sub, bg, fg] = business[id]
     bar(dark, 0, H + 0.015, 0.32, w - 0.18, 0.93, 0.12)
-    sign(0, H + 0.015, 0.39, w - 0.2, 0.91, bg, fg, title, sub)
+    sign(0, H + 0.015, 0.39, w - 0.2, 0.91, bg, fg, title, sub, 0, 0, { number: '47/' + id })
   }
   const floorHeight = 3.14 + 0.24 * Math.cos(id * 3.8)
   const offset = r(-0.59, 0.135),
@@ -855,7 +872,8 @@ for (let [x, z, title, sub, bg, fg] of [
   }
   bar(dark, x + side * 0.49, 2.95, z, 1.64, 0.044, 0.055)
   bar(0x5c5143, x, 2.48, z, 0.89, 0.92, 0.13)
-  for (let j of [-1, 1]) sign(x, 2.48, z + j * 0.071, 0.86, 0.89, bg, fg, title, sub, j < 0 ? pi : 0)
+  for (let j of [-1, 1])
+    sign(x, 2.48, z + j * 0.071, 0.86, 0.89, bg, fg, title, sub, j < 0 ? pi : 0, 0, { kind: 'blade' })
 }
 for (let t of [-1, 1]) {
   for (let i = 0; i < 6; i++)
