@@ -1136,13 +1136,40 @@ onkeydown = (e) => {
   if (e.code === 'KeyR') reset()
 }
 onkeyup = (e) => delete keys[e.code]
-onpointerdown = (e) =>
-  !e.target.closest?.('details') &&
+function look(dx, dy) {
+  turning = dirty = true
+  camera.rotation.y -= dx * 0.004
+  camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * 0.004, -1.42, 1.42)
+}
+const view = renderer.domElement
+let freeLook = !view.requestPointerLock
+document.addEventListener('pointerlockerror', () => {
+  freeLook = true
+})
+document.addEventListener('pointerlockchange', () => {
+  freeLook = false
+})
+document.addEventListener('mousemove', (e) => {
+  if (document.pointerLockElement === view || (freeLook && e.target === view)) {
+    look(e.movementX, e.movementY)
+  }
+})
+onpointerdown = (e) => {
+  if (e.target.closest?.('details')) return
+  if (e.pointerType === 'mouse') {
+    if (e.target === view && e.button === 0 && !document.pointerLockElement) {
+      view.requestPointerLock?.()?.catch(() => {
+        freeLook = true
+      })
+    }
+    return
+  }
   touches.set(e.pointerId, {
     x: e.clientX,
     y: e.clientY,
     walk: e.pointerType === 'touch' && e.clientX < innerWidth / 2,
   })
+}
 onpointermove = (e) => {
   const p = touches.get(e.pointerId)
   if (!p) return
@@ -1153,12 +1180,9 @@ onpointermove = (e) => {
     mz = dy / 44
     return
   }
-  turning = true
-  camera.rotation.y -= dx * 0.004
-  camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * 0.004, -1.42, 1.42)
+  look(dx, dy)
   p.x = e.clientX
   p.y = e.clientY
-  dirty = true
 }
 onpointerup = onpointercancel = (e) => {
   if (touches.get(e.pointerId)?.walk) mx = mz = 0
