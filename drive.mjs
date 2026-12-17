@@ -76,7 +76,13 @@ export class Drive {
     const mid = this.yaw + dy / 2
     const x = this.x + ds * Math.sin(mid) + 0.605 * dy * Math.cos(mid)
     const z = this.z + ds * Math.cos(mid) - 0.605 * dy * Math.sin(mid)
-    this.blocked = !!ds && !this.lane.fits(x, z, this.yaw + dy)
+    this.blocked =
+      !!ds &&
+      (!this.lane.fits(x, z, this.yaw + dy) ||
+        (this.dynamicClear &&
+          (!this.dynamicClear(x, z, 0.33) ||
+            !this.dynamicClear(x + 0.66 * Math.sin(mid), z + 0.66 * Math.cos(mid), 0.28) ||
+            !this.dynamicClear(x - 0.66 * Math.sin(mid), z - 0.66 * Math.cos(mid), 0.28))))
     if (this.blocked) this.speed = 0
     else {
       this.x = x

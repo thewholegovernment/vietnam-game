@@ -1,3 +1,4 @@
+import { traffic } from './traffic.js'
 import { lettering } from './lettering.js'
 import { boulevard } from './boulevard.js'
 import { Lane, streetZ, onStreet } from './drive.mjs'
@@ -334,7 +335,10 @@ glass.onBeforeCompile = (s) => {
   )
 }
 const inventory = supply({ put, bar, rod, orb, sign, chrome, cube, shadow, detail })
+const places = []
 function bay(w, H, id, counter) {
+  if (!counter || id === 13 || id === 3)
+    local(0.45, 0.16, -1.26, -0.19, () => places.push({ id: id % 8, pose: 'vendor', matrix: frame.clone() }))
   const h = H - 0.54
   inventory(id, w, counter)
   box(0x444039, 0, 1.52, -2.36, w, 3.04, 0.18)
@@ -855,6 +859,14 @@ for (let z of [3.36, 4.52, -13.6, -14.5, 23.5])
 rod(steel, [1.61, 0, 3.98], [1.61, 0.48, 3.98], 0.044)
 put(new T.CylinderGeometry(1, 1, 1, 36), chrome, 0xe5e6e8, 1.61, 0.47, 3.98, 0.38, 0.04, 0.38)
 objects.cafe()
+for (const [id, z, angle] of [
+  [2, 3.36, -0.51],
+  [5, 4.52, -2.68],
+  [7, -13.6, -1.97],
+  [0, 23.5, -1.42],
+]) {
+  local(1.56, 0, z, angle, () => places.push({ id, pose: 'seated', matrix: frame.clone() }))
+}
 shadow(1.61, 0, 3.98, 0.92, 0.92)
 for (let s of [-1, 1])
   for (let t of [-1, 1]) rod(steel, [1.61, 0.14, 3.98], [1.61 + s * 0.152, 0.02, 3.98 + t * 0.152], 0.014)
@@ -1159,6 +1171,7 @@ export const shadowStats = cells.shadows(renderer, camera)
 const draw = lens(renderer, scene, camera, mode)
 export function render() {
   renderer.info.reset()
+  life.display()
   cells.update(camera, mode)
   draw()
 }
@@ -1180,13 +1193,15 @@ export const ride = riding({
   spawn,
   shade,
   keys,
-  walkable: ok,
+  walkable: (x, z) => ok(x, z) && life.clear(x, z, 0.18),
   invalidate: () => {
     resizePending = dirty = true
     mx = mz = 0
     touches.clear()
   },
 })
+export const life = traffic(scene, camera, ride, shade, places, economy, mobile)
+ride.drive.dynamicClear = life.clear
 function reset() {
   camera.position.set(0.09, 1.5, 11.72)
   camera.rotation.set(0.084, 0.014, 0)
@@ -1307,6 +1322,10 @@ function frameLoop(now) {
 
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
+  if (!document.hidden) {
+    life.update(dt)
+    if (camera.position.z < -24 || (animate && camera.position.z < -15)) dirty = true
+  }
   const v = velocity.set(
     mx + (keys.KeyD || 0) - (keys.KeyA || 0),
     0,
@@ -1319,15 +1338,15 @@ function frameLoop(now) {
       .multiplyScalar(dt * (keys.ShiftLeft ? 4 : 1.88))
       .applyAxisAngle(up, camera.rotation.y)
     let p = camera.position
-    if (ok(p.x + v.x, p.z)) p.x += v.x
-    if (ok(p.x, p.z + v.z)) p.z += v.z
+    if (ok(p.x + v.x, p.z) && life.clear(p.x + v.x, p.z, 0.18)) p.x += v.x
+    if (ok(p.x, p.z + v.z) && life.clear(p.x, p.z + v.z, 0.18)) p.z += v.z
     moving = dirty = true
   }
   if (!ride.mounted) ride.tick(0, 0, 0)
   // Input integration stays at display refresh even when a render is skipped.
   if (dirty && !document.hidden && due(now, limit.checked)) {
     if (animate) wind.value = now * 0.001
-    const next = sample(now, turning || moving)
+    const next = sample(now, turning || moving || camera.position.z < -24)
     moving = false
     turning = false
     if (next !== resolution) {
