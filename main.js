@@ -209,7 +209,7 @@ function shadow(x, y, z, w, d) {
   put(plane, shade, 0xffffff, x, y + 0.005, z, w, d, 1, -pi / 2)
 }
 const labels = signage(scene)
-function sign(x, y, z, w, h, bg, fg, title, sub = '', angle = 0) {
+function sign(x, y, z, w, h, bg, fg, title, sub = '', angle = 0, roll = 0.014 * Math.sin(x * 5 + y + z * 2)) {
   const map = canvas(w < 0.45 ? 144 : 448, Math.round(((w < 0.45 ? 144 : 448) * h) / w), (c, W, H) => {
     c.fillStyle = bg
     c.fillRect(0, 0, W, H)
@@ -234,9 +234,7 @@ function sign(x, y, z, w, h, bg, fg, title, sub = '', angle = 0) {
       c.fillText(sub, W / 2, H * 0.78, W - 50)
     }
   })
-  const transform = new T.Matrix4().makeRotationFromEuler(
-    new T.Euler(0, angle, 0.014 * Math.sin(x * 5 + y + z * 2)),
-  )
+  const transform = new T.Matrix4().makeRotationFromEuler(new T.Euler(0, angle, roll))
   transform.scale(new V(w, h, 1)).setPosition(x, y, z)
   labels.add(map, transform.premultiply(frame))
 }
@@ -270,7 +268,7 @@ function detail(fn) {
 }
 const chrome = new T.MeshStandardMaterial({ metalness: 0.83, roughness: 0.26 })
 const objects = fixtures({ put, local, rod, bar, orb, sign, shadow, cable, chrome, metal, canvas, plane })
-const scooter = motorcycles({ local, rod, put, bar, orb, sign, shadow, detail, enamel, chrome, ball, noise })
+const scooter = motorcycles({ local, put, sign, shadow })
 // Deep shop bays, glass counters and scissor gates
 const tube = new T.MeshBasicMaterial({ color: new T.Color(3.4, 2.95, 2.2) })
 const glass = new T.MeshStandardMaterial({
@@ -618,7 +616,10 @@ function house(w, low = false) {
   if (id % 4 === 2) {
     r()
     r()
-    scooter(id, 0.1, 0.91)
+    if (id === 38) {
+      scooter(id, -0.67, 1.33)
+      scooter(39, 0.46, 1.33)
+    } else scooter(id, 0.1 + 0.16 * Math.sin(id), 0.95)
   }
 }
 // A shallow crown drains out into the channels at the two sides.
