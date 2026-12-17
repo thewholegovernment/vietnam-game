@@ -1,3 +1,4 @@
+import { rainfall, wetness, rainTime, waterShader, runoff } from './rain.js'
 import * as T from 'three'
 
 // Resolve contact shadows from view-space depth, then apply a gentle highlight rolloff.
@@ -15,8 +16,19 @@ export function lens(renderer, scene, camera, mode) {
   const pass = new T.Scene(),
     eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const material = new T.ShaderMaterial({
-    defines: { KERNEL: kernel, EDGE_AA: +(mode === 'Balanced' || mode === 'Laptop') },
+    defines: {
+      STEPS: high ? 13 : mode === 'Mobile' ? 6 : 9,
+      KERNEL: kernel,
+      EDGE_AA: +(mode === 'Balanced' || mode === 'Laptop'),
+    },
     uniforms: {
+      wet: wetness,
+      rain: rainfall,
+      seconds: rainTime,
+      runoff: { value: runoff() },
+      world: { value: camera.matrixWorld },
+      proj: { value: camera.projectionMatrix },
+      skyTint: { value: scene.background },
       source: { value: buffer.texture },
       depth: { value: buffer.depthTexture },
       size: { value: size },
@@ -33,6 +45,7 @@ export function lens(renderer, scene, camera, mode) {
  float w=inv[2].w*(texture2D(depth,q).r*2.-1.)+inv[3].w;
  return vec3((q*2.-1.)*vec2(inv[0].x,inv[1].y),-1.)/w;
  }
+ ${waterShader}
  float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
  void main(){
  vec3 p=point(v);
@@ -70,6 +83,7 @@ export function lens(renderer, scene, camera, mode) {
  }
  col*=exp(-occ*5.15/float(KERNEL));
  col+=spill*(.044/float(KERNEL));
+ if(wet>0.)col=wetRoad(col,p,n);
  vec3 meter=textureLod(source,vec2(.5),log2(max(size.x,size.y))-2.).rgb;
  float light=dot(meter,vec3(.2126,.7152,.0722));
  col*=mix(1.38,1.105,smoothstep(.058,.54,light));

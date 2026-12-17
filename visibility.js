@@ -188,9 +188,11 @@ export function visibility(scene, blade, shade) {
         !frustum.intersectsBox(b) ||
         (pos.z > -23 && b.max.z < -33 && (b.min.x > 3.4 || b.max.x < -3.4)) ||
         (Math.abs(pos.z) > 3.6 &&
-          (b.min.x > 4.5 || b.max.x < -4.5) &&
+          (b.min.x > Math.max(4.5, pos.x + 3.8) || b.max.x < Math.min(-4.5, pos.x - 3.8)) &&
           (b.min.z > -27 || (pos.z > -28 && (b.min.x > 8 || b.max.x < -8)))) ||
-        (Math.abs(pos.x) > 3.6 && (pos.z < -30 ? b.min.z > -27 : b.min.z > 4.8 || b.max.z < -4.8))
+        (Math.abs(pos.x) > 3.6 &&
+          (Math.abs(pos.z) < 3 || pos.z < -30) &&
+          (pos.z < -30 ? b.min.z > -27 : b.min.z > 4.8 || b.max.z < -4.8))
       ) {
         a.last = null
         continue

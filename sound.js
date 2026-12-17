@@ -1,3 +1,4 @@
+import { rainfall, shelter } from './rain.js'
 import { dusk, late } from './evening.js'
 // One firing pulse per two revolutions of the four-stroke single.
 export function bikeAudio() {
@@ -54,6 +55,7 @@ export function neighborhoodAudio() {
   let ctx,
     master,
     bed,
+    rainBed,
     bird,
     singer,
     television,
@@ -90,6 +92,13 @@ export function neighborhoodAudio() {
       bed = ctx.createGain()
       bed.gain.value = 0
       src.connect(filter).connect(bed).connect(master)
+      const hiss = ctx.createBiquadFilter()
+      hiss.type = 'bandpass'
+      hiss.frequency.value = 3100
+      hiss.Q.value = 0.48
+      rainBed = ctx.createGain()
+      rainBed.gain.value = 0
+      src.connect(hiss).connect(rainBed).connect(master)
       src.start()
       bird = voice('sine', 4700)
       singer = voice('triangle', 840)
@@ -125,6 +134,11 @@ export function neighborhoodAudio() {
     const t = ctx.currentTime,
       eye = camera.position,
       yaw = camera.rotation.y
+    rainBed.gain.setTargetAtTime(
+      0.105 * rainfall.value * (1 - 0.73 * shelter.value) * (0.93 + 0.07 * Math.sin(time * 1.25)),
+      t,
+      0.19,
+    )
     bed.gain.setTargetAtTime(
       (1 - 0.63 * late.value) * (0.022 + 0.086 / (1 + Math.abs(eye.z + 41) * 0.13)),
       t,

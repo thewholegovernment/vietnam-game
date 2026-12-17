@@ -1,3 +1,4 @@
+import { rainfall } from './rain.js'
 import * as T from 'three'
 const riderBeam = { value: new T.Vector4() }
 export const dusk = { value: 0 }
@@ -206,6 +207,15 @@ export function daylight(scene, sun, updateShadow, redraw) {
     hemi.intensity = 0.19 + light * 0.66 + day * 0.73
     sun.color.setHex(morning ? 0xffce94 : 0xff9139).lerp(c(0xffebcc), day)
     sun.intensity = 5.1 * smooth(alt, -0.15, 1.55)
+    const storm = rainfall.value
+    sun.intensity *= 1 - 0.95 * storm
+    hemi.intensity *= 1 - 0.16 * storm
+    const cloud = c(0x25334b).lerp(c(0x9aaaba), light)
+    scene.background.lerp(cloud, storm * 0.88)
+    horizon.value.lerp(cloud, storm * 0.88)
+    zenith.value.lerp(cloud, storm * 0.89)
+    scene.fog.color.lerp(cloud, storm * 0.8)
+    scene.fog.density += 0.015 * storm
     const next = Math.round(t)
     if (sun.intensity > 0.04 && angle !== next) {
       angle = next
@@ -225,6 +235,7 @@ export function daylight(scene, sun, updateShadow, redraw) {
     play.checked = false
     set(+input.value)
   }
+  input.addEventListener('weather', () => set(minute))
   input.onchange = save
   play.onchange = save
   const query = new URLSearchParams(location.search).get('time')

@@ -1,3 +1,4 @@
+import { showers, shelter } from './rain.js'
 import { daylight, luminaires } from './evening.js'
 import { traffic } from './traffic.js'
 import { lettering } from './lettering.js'
@@ -344,6 +345,31 @@ function bay(w, H, id, counter) {
   const h = H - 0.54
   lights.shop(H)
   inventory(id, w, counter)
+  if (!counter && [3, 13, 33].includes(id)) {
+    const a = -w * 0.1
+    sign(
+      a - 0.24,
+      1.455,
+      -0.237,
+      0.345,
+      0.226,
+      '#ffdb48',
+      '#a31811',
+      id === 3 ? '20.000đ' : id === 13 ? '40.000đ' : 'MINH ANH',
+      id === 33 ? 'TẠP HÓA' : 'MANG ĐI',
+      0,
+      -0.055,
+    )
+    for (let j = 0; j < 3; j++) {
+      const x = a - 0.47 + j * 0.119
+      const c = [0x8a2013, 0xe8ae32, 0x3b2919][j]
+      rod(c, [x, 1.646, -0.56], [x, 1.837, -0.56], 0.045)
+      rod(white, [x, 1.691, -0.56], [x, 1.768, -0.56], 0.046)
+      rod(0x9f1c0a, [x, 1.837, -0.56], [x, 1.89, -0.56], 0.019)
+    }
+    for (let j = 0; j < 7; j++)
+      rod(white, [a + 0.06, 1.645 + j * 0.017, -0.48], [a + 0.06, 1.661 + j * 0.017, -0.48], 0.096)
+  }
   box(0x444039, 0, 1.52, -2.36, w, 3.04, 0.18)
   box(0x787675, 0, 0.074, -1.13, w, 0.16, 2.35)
   box(0x5d584d, 0, h + 0.1, -1.17, w, 0.15, 2.43)
@@ -501,6 +527,50 @@ const home = homes({
   stool,
   cable,
 })
+// Doorways stay in lot space, including the small yaw of each house.
+export const entries = []
+function entrance(x, z) {
+  for (const room of entries) {
+    const e = room.inverse.elements
+    const u = e[0] * x + e[8] * z + e[12],
+      d = e[2] * x + e[10] * z + e[14]
+    if (d > room.reach || d < -room.depth || Math.abs(u) > (d > 0.02 ? 0.47 : room.width)) continue
+    if (!room.shop && d < -0.76 && u < -0.13) continue
+    return d
+  }
+  return Infinity
+}
+function frontRoom(id, w) {
+  const wood = id === 4 ? 0x77402a : 0x663820,
+    brass = 0xc49146
+  for (const s of [-1, 1]) {
+    bar(wood, -0.513 + s * 0.399, 1.195, -2.148, 0.069, 2.12, 0.078)
+    bar(wood, 0.52 + s * 0.391, 1.242, -2.056, 0.053, 0.659, 0.095)
+    bar(brass, 0.52 + s * 0.343, 1.257, -2.059, 0.009, 0.58, 0.018)
+    bar(wood, 0.52 + s * 0.217, 0.513, -1.649, 0.408, 0.636, 0.04)
+    orb(brass, 0.52 + s * 0.063, 0.623, -1.609, 0.019, 0.021, 0.016)
+  }
+  bar(wood, -0.513, 2.255, -2.156, 0.901, 0.065, 0.097)
+  for (const y of [0.64, 1.65]) {
+    bar(wood, -0.513, y, -2.15, 0.691, 0.883, 0.045)
+    bar(0x552f20, -0.513, y, -2.119, 0.616, 0.805, 0.031)
+    for (let i = -2; i <= 2; i++) bar(wood, -0.513 + i * 0.119, y, -2.098, 0.114, 0.775, 0.019)
+  }
+  orb(brass, -0.252, 1.058, -2.044, 0.033, 0.034, 0.043)
+  sign(0.52, 1.315, -2.083, 0.31, 0.241, '#8c1712', '#ffcf52', id === 4 ? 'PHÚC' : 'AN', '', 0, 0)
+  for (const s of [-1, 1]) {
+    const x = 0.52 + s * 0.306
+    rod(brass, [x, 0.88, -1.77], [x, 1.12, -1.77], 0.019)
+    rod(brass, [x, 1.094, -1.77], [x, 1.128, -1.77], 0.041)
+    orb(0xe82c17, x, 1.169, -1.77, 0.035, 0.054, 0.035)
+  }
+  rod(0xe0d4ba, [0.52, 0.878, -1.842], [0.52, 1.033, -1.842], 0.082)
+  rod(0x224382, [0.52, 1.014, -1.842], [0.52, 1.025, -1.842], 0.085)
+  for (const y of [0.934, 0.961]) rod(0x224382, [0.52, y, -1.842], [0.52, y + 0.009, -1.842], 0.083)
+  sign(0.51, 1.994, -2.269, 0.282, 0.379, '#f5ead2', '#b32314', String(id), 'THÁNG 5', 0, 0.012)
+  home.tile(0xdad6c3, 0, 0.172, -1.06, w - 0.13, 0.034, 2.13)
+}
+
 let count = 0
 function house(w, low = false) {
   const id = ++count,
@@ -516,12 +586,61 @@ function house(w, low = false) {
     width = w - r(0.55, 1.1)
   const state = seed
   const open = shop || [4, 9, 11, 19, 24, 32, 37].includes(id)
+  const visit = [3, 4, 11, 13, 24, 33].includes(id)
+  const extra = visit && shop ? 1.34 : 0
+  if (visit) {
+    const matrix = frame.clone()
+    entries.push({
+      id,
+      shop,
+      matrix,
+      inverse: matrix.clone().invert(),
+      reach: Math.abs(frame.elements[12]) - 0.76,
+      depth: shop ? 1.21 : 1.31,
+      width: Math.min(shop ? 0.93 : 0.53, width * 0.29),
+    })
+    if (shop) {
+      home.tile(0xc5bca8, 0, 0.076, -0.57, width, 0.154, 1.39)
+      box(0x847965, 0, H - 0.47, -0.58, width, 0.16, 1.46)
+      for (const s of [-1, 1]) {
+        home.tile(0xcecab4, s * (width / 2 - 0.048), 0.782, -0.59, 0.084, 1.25, 1.4)
+        bar(steel, s * (width / 2 - 0.08), 1.411, -0.59, 0.035, 0.044, 1.37)
+      }
+      local(-width / 2 + 0.09, 0, -0.69, Math.PI / 2, () => {
+        bar(0x4d3525, 0, 1.94, 0, 0.725, 0.838, 0.044)
+        const menu =
+          id === 3
+            ? ['BÁNH MÌ', 'Thịt nướng  25.000', 'Xíu mại  20.000']
+            : id === 13
+              ? ['BÚN BÒ', 'Tô thường  40.000', 'Đặc biệt  55.000']
+              : ['TẠP HÓA', 'Cà phê sữa  18.000', 'Trà đá  3.000']
+        for (let j = 0; j < 3; j++)
+          sign(
+            0,
+            2.19 - 0.25 * j,
+            0.025,
+            0.67,
+            0.241,
+            j ? '#fff3cb' : '#942816',
+            j ? '#5d2312' : 'white',
+            menu[j],
+            '',
+            0,
+            0,
+          )
+      })
+      put(cube, tube, white, 0, H - 0.585, -0.76, 1.08, 0.054, 0.062)
+      lights.shop(H)
+    }
+  }
   if (open) {
-    box(wall, 0, H / 2, -D / 2 - 1.355, w, H, D - 2.25)
-    for (let i of [-1, 1]) box(wall, (i * (w + width)) / 4, H / 2, -1.32, (w - width) / 2, H, 2.29)
-    if (shop) bay(width, H, id)
+    box(wall, 0, H / 2, -D / 2 - 1.355 - extra / 2, w, H, D - 2.25 - extra)
+    for (let i of [-1, 1])
+      box(wall, (i * (w + width)) / 4, H / 2, -1.32 - extra / 2, (w - width) / 2, H, 2.29 + extra)
+    if (shop) local(0, 0, -extra, 0, () => bay(width, H, id))
     else {
       home.residence(id, width, H)
+      if (visit) detail(() => frontRoom(id, width))
       lights.house(H)
     }
   } else box(wall, 0, H / 2, -D / 2 - 0.23, w, H, D)
@@ -1198,7 +1317,8 @@ camera.rotation.order = 'YXZ'
 export const ok = (x, z) =>
   (Math.abs(x) < 0.946 && z < 29.64 && z > streetZ) ||
   (Math.abs(z) < 0.79 && Math.abs(x) < 19.8) ||
-  onStreet(x, z, 0.16)
+  onStreet(x, z, 0.16) ||
+  entrance(x, z) !== Infinity
 export const ride = riding({
   scene,
   camera,
@@ -1223,6 +1343,7 @@ const tickClock = daylight(
     dirty = true
   },
 )
+const rainTick = showers(scene, camera, mode)
 function reset() {
   camera.position.set(0.09, 1.5, 11.72)
   camera.rotation.set(0.084, 0.014, 0)
@@ -1344,6 +1465,7 @@ function frameLoop(now) {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   if (!document.hidden) {
+    if (rainTick(dt) && animate) moving = dirty = true
     tickClock(dt)
     life.update(dt)
     if (camera.position.z < -24 || (animate && camera.position.z < -15)) dirty = true
@@ -1364,7 +1486,12 @@ function frameLoop(now) {
     if (ok(p.x, p.z + v.z) && life.clear(p.x, p.z + v.z, 0.18)) p.z += v.z
     moving = dirty = true
   }
-  if (!ride.mounted) ride.tick(0, 0, 0)
+  if (!ride.mounted) {
+    ride.tick(0, 0, 0)
+    const depth = entrance(camera.position.x, camera.position.z)
+    camera.position.y = 1.5 + 0.15 * (1 - T.MathUtils.smoothstep(depth, 0.08, 0.57))
+    shelter.value = 1 - T.MathUtils.smoothstep(depth, -0.75, 0.74)
+  } else shelter.value = 0
   // Input integration stays at display refresh even when a render is skipped.
   if (dirty && !document.hidden && due(now, limit.checked)) {
     if (animate) wind.value = now * 0.001
