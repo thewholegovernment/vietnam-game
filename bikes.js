@@ -16,16 +16,16 @@ const parking = {
   39: ['SHMode', 0, 2.78, -0.15, 0.11, '', 0.12],
   42: ['Exciter', 1, -1.53, 0.19, 0, 'phone', 0.57],
 }
-export function motorcycles({ local, put, sign, shadow }) {
+export function motorcycles({ local, put, sign, shadow, register }) {
   const materials = [packedMaterial(false), packedMaterial(true)]
   return function bike(id, offset, depth) {
     const [name, variant, yaw, turn, lean, gear, age] = parking[id]
+    local(offset, 0, depth, yaw, () => register(id, materials))
+    if (id === 2) return
     const options = { variant, turn, lean, gear, age }
     const bike = motorcycle(name, { ...options, low: true })
     const lo = pack(bike)
-    // Build the starting bike synchronously. Other streets use their parked
-    // silhouettes until the approach zone requests a full rig.
-    let full = id === 2 ? pack(motorcycle(name, options)) : null
+    let full = null
     const request = () => {
       if (!full)
         queueBike(id, name, options, (parts) => {

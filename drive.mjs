@@ -1,0 +1,92 @@
+// Metres, seconds and radians. Position is midway between the Dream's axles.
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
+export class Lane {
+  solids = []
+  add(x, z, w, d) {
+    if (Math.min(Math.abs(x) - w, Math.abs(z) - d) < 2) this.solids.push({ x, z, w, d })
+  }
+  clear(x, z, r) {
+    if (
+      !(
+        (Math.abs(x) + r < 1.68 && Math.abs(z) + r < 29.64) ||
+        (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
+      )
+    )
+      return false
+    for (const o of this.solids) {
+      const dx = Math.max(0, Math.abs(x - o.x) - o.w)
+      if (dx >= r) continue
+      const dz = Math.max(0, Math.abs(z - o.z) - o.d)
+      if (dx * dx + dz * dz < r * r) return false
+    }
+    return true
+  }
+  fits(x, z, yaw) {
+    const sx = Math.sin(yaw),
+      sz = Math.cos(yaw)
+    for (let j = -2; j <= 2; j++) {
+      const t = j * 0.34
+      if (!this.clear(x + t * sx, z + t * sz, j === 1 ? 0.36 : 0.245)) return false
+    }
+    return true
+  }
+}
+export class Drive {
+  constructor(lane, pose) {
+    this.lane = lane
+    this.reset(pose)
+  }
+  reset(pose) {
+    Object.assign(this, pose, {
+      speed: 0,
+      steer: 0,
+      lean: 0,
+      heave: 0,
+      spring: 0,
+      pitch: 0,
+      travel: 0,
+      rpm: 1450,
+      gear: 1,
+      blocked: false,
+    })
+  }
+  advance(seconds, input) {
+    const steps = Math.ceil(seconds * 120)
+    for (let i = 0; i < steps; i++) this.step(seconds / steps, input)
+  }
+  step(dt, { turn, gas, brake, back }) {
+    const v = this.speed
+    const steering = (clamp(turn, -1, 1) * 0.66) / (1 + 0.045 * v * v)
+    this.steer += (steering - this.steer) * (1 - Math.exp(-10 * dt))
+    const drag = 0.38 + 0.034 * v * v
+    if (brake || (back && v > 0) || (gas && v < 0))
+      this.speed = Math.sign(v) * Math.max(0, Math.abs(v) - 6.1 * dt)
+    else if (back) this.speed = Math.max(-1.25, v - 1.7 * dt)
+    else if (gas) this.speed = Math.min(9, v + (3.55 - 0.26 * v) * gas * dt)
+    else this.speed = Math.sign(v) * Math.max(0, Math.abs(v) - drag * dt)
+    // Rear contact follows the bike heading, front contact follows the fork.
+    const ds = this.speed * dt,
+      dy = (ds * Math.tan(this.steer)) / 1.21
+    const mid = this.yaw + dy / 2
+    const x = this.x + ds * Math.sin(mid) + 0.605 * dy * Math.cos(mid)
+    const z = this.z + ds * Math.cos(mid) - 0.605 * dy * Math.sin(mid)
+    this.blocked = !!ds && !this.lane.fits(x, z, this.yaw + dy)
+    if (this.blocked) this.speed = 0
+    else {
+      this.x = x
+      this.z = z
+      this.yaw += dy
+      this.travel += ds
+    }
+    const lateral = (this.speed * this.speed * Math.tan(this.steer)) / 1.21
+    this.lean += (clamp(Math.atan(lateral / 9.81), -0.39, 0.39) - this.lean) * (1 - Math.exp(-6 * dt))
+    this.pitch += (clamp((this.speed - v) / dt, -6, 4) * 0.008 - this.pitch) * (1 - Math.exp(-7 * dt))
+    const road = 0.004 * Math.sin(this.travel * 3.8) + 0.002 * Math.sin(this.travel * 11)
+    this.spring += ((road - this.heave) * 225 - 21 * this.spring) * dt
+    this.heave += this.spring * dt
+    if (this.gear < 4 && this.speed > this.gear * 2.55 + 0.6) this.gear++
+    if (this.gear > 1 && this.speed < (this.gear - 1) * 2.55 - 0.35) this.gear--
+    const rpm = 1450 + Math.max(0, this.speed) * [0, 1160, 705, 510, 398][this.gear] + gas * 680
+    this.rpm += (rpm - this.rpm) * (1 - Math.exp(-8 * dt))
+  }
+}

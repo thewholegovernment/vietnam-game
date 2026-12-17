@@ -24,11 +24,35 @@ Body sections, colours, mirrors and accessories are hand fitted from photos. No 
 `motorcycle(name, options)` builds a fresh Group. The origin lies on the road halfway between
 axles. Local coordinates use millimetres with +Z forward, +Y up and X across the axles.
 The root converts to metres. Steering contains Fork and Front wheel. Swingarm contains Rear
-wheel. The groups provide pivots for later animation. Suspension travel and vehicle dynamics
-are outside this pass.
+wheel. The rideable Dream retains those pivots when packing the animated parts.
 
 `pack` consumes a disposable rig and merges indexed triangles into opaque and lens passes.
 Vertex attributes carry colour, roughness, metalness and grain. The alley renderer adds its
 existing indirect lighting and reflection probe. The distant rig reduces profile and wheel
 resolution and omits small fasteners, spring coils, tread and piping. Parking presets live in
 bikes.js. The game uses two examples per model.
+
+## Riding the Dream
+
+Walk up to the maroon Dream on the left by the green gate. Press E or tap Ride.
+The bike rolls clear of the curb on the first mount. Stop and press E or tap Park
+to leave it in place. The bike stays there until reset or page reload.
+
+| Action | Keyboard | Touch |
+|---|---|---|
+| Accelerate | W | Gas |
+| Steer | A / D | Left and right arrows |
+| Brake | S or Space | Brake |
+| Push backward | B | Back |
+| Horn | H | Horn |
+| Look | Mouse | Swipe the right side above the buttons |
+
+R resets the rider and Dream. The alley speed limit is 32.4 km/h. The four
+ratios shift automatically. Engine and horn audio are synthesized with Web Audio.
+The steering model uses a 1.21 m wheelbase and steps of at most 1/120 second.
+Suspension movement, clutch response and lean are approximations. Collision uses
+a chain of circles against street bounds, static fixture boxes and parked bikes.
+Mirrors use the alley reflection probe. They don't show live rear camera views.
+
+Run `node check-drive.mjs` for the motion tests. With the development server on
+port 5173, run `node check-ride.mjs` and `node check-ride.mjs --touch` in Chromium.

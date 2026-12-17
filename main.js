@@ -1,3 +1,5 @@
+import { Lane } from './drive.mjs'
+import { riding } from './riding.js'
 import { cadence } from './pacing.mjs'
 import { graphics } from './quality.js'
 import { fixtures } from './fixtures.js'
@@ -282,7 +284,20 @@ function detail(fn) {
 }
 const chrome = new T.MeshStandardMaterial({ metalness: 0.83, roughness: 0.26 })
 const objects = fixtures({ put, local, rod, bar, orb, sign, shadow, cable, chrome, metal, canvas, plane })
-const scooter = motorcycles({ local, put, sign, shadow })
+const lane = new Lane()
+let spawn
+const scooter = motorcycles({
+  local,
+  put,
+  sign,
+  shadow,
+  register(id, materials) {
+    const e = frame.elements
+    if (id === 2) spawn = { pose: { x: e[12], z: e[14], yaw: Math.atan2(e[8], e[10]) }, materials }
+    else
+      for (const t of [-0.66, -0.33, 0, 0.33, 0.66]) lane.add(e[12] + t * e[8], e[14] + t * e[10], 0.23, 0.23)
+  },
+})
 // Deep shop bays, glass counters and scissor gates
 const tube = new T.MeshBasicMaterial({ color: new T.Color(3.4, 2.95, 2.2) })
 const glass = new T.MeshStandardMaterial({
@@ -1064,6 +1079,21 @@ for (let x of [-4.3, -7.72]) {
     )
   }
 }
+// Pick up fixed obstacles from the same transforms used for rendering.
+const bounds = new T.Box3()
+for (const { geo, list } of batches.values()) {
+  if (geo !== cube && geo.type !== 'CylinderGeometry') continue
+  if (!geo.boundingBox) geo.computeBoundingBox()
+  for (const [m] of list) {
+    const e = m.elements
+    if (e[13] > 2 || Math.min(Math.abs(e[12]), Math.abs(e[14])) > 2.6) continue
+    bounds.copy(geo.boundingBox).applyMatrix4(m)
+    const a = bounds.min,
+      b = bounds.max
+    if (a.y > 1.32 || b.y < 0.19 || Math.max(b.x - a.x, b.z - a.z) < 0.125) continue
+    lane.add(e[12], e[14], (b.x - a.x) * 0.5, (b.z - a.z) * 0.5)
+  }
+}
 labels.finish()
 bake(batches, cube, mode !== 'High')
 const cells = visibility(scene, blade, shade)
@@ -1097,6 +1127,22 @@ let mx = 0,
   dirty = true,
   last = performance.now()
 camera.rotation.order = 'YXZ'
+const ok = (x, z) =>
+  (Math.abs(x) < 0.946 && Math.abs(z) < 29.64) || (Math.abs(z) < 0.79 && Math.abs(x) < 19.8)
+export const ride = riding({
+  scene,
+  camera,
+  lane,
+  spawn,
+  shade,
+  keys,
+  walkable: ok,
+  invalidate: () => {
+    resizePending = dirty = true
+    mx = mz = 0
+    touches.clear()
+  },
+})
 function reset() {
   camera.position.set(0.09, 1.5, 11.72)
   camera.rotation.set(0.084, 0.014, 0)
@@ -1127,17 +1173,24 @@ function applySize() {
   canvas.style.width = width + 'px'
   canvas.style.height = height + 'px'
   camera.aspect = width / height
+  camera.fov = ride.mounted && camera.aspect < 0.75 ? 83 : 63
   camera.updateProjectionMatrix()
   resizePending = false
 }
 onkeydown = (e) => {
   if (e.target.closest?.('details')) return
   keys[e.code] = 1
-  if (e.code === 'KeyR') reset()
+  if (e.code === 'KeyR') {
+    reset()
+    ride.reset()
+  }
+  if (e.code === 'KeyE' && !e.repeat) ride.toggle()
+  if (ride.mounted && e.code === 'Space') e.preventDefault()
 }
 onkeyup = (e) => delete keys[e.code]
 function look(dx, dy) {
   turning = dirty = true
+  if (ride.mounted) return ride.look(dx, dy)
   camera.rotation.y -= dx * 0.004
   camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * 0.004, -1.42, 1.42)
 }
@@ -1155,7 +1208,7 @@ document.addEventListener('mousemove', (e) => {
   }
 })
 onpointerdown = (e) => {
-  if (e.target.closest?.('details')) return
+  if (e.target.closest?.('details,#mount,#ride')) return
   if (e.pointerType === 'mouse') {
     if (e.target === view && e.button === 0 && !document.pointerLockElement) {
       view.requestPointerLock?.()?.catch(() => {
@@ -1201,9 +1254,6 @@ let lastWind = 0,
 
 const velocity = new V(),
   up = new V(0, 1, 0)
-const ok = (x, z) =>
-  (Math.abs(x) < 0.946 && Math.abs(z) < 29.64) || (Math.abs(z) < 0.79 && Math.abs(x) < 19.8)
-
 function frameLoop(now) {
   if (animate && now - lastWind >= 65 && !document.hidden) {
     lastWind = now
@@ -1218,7 +1268,9 @@ function frameLoop(now) {
     0,
     mz + (keys.KeyS || 0) - (keys.KeyW || 0),
   )
-  if (v.lengthSq()) {
+  if (ride.mounted) {
+    if (ride.tick(dt, mx, mz)) moving = dirty = true
+  } else if (v.lengthSq()) {
     v.clampLength(0, 1)
       .multiplyScalar(dt * (keys.ShiftLeft ? 4 : 1.88))
       .applyAxisAngle(up, camera.rotation.y)
@@ -1227,6 +1279,7 @@ function frameLoop(now) {
     if (ok(p.x, p.z + v.z)) p.z += v.z
     moving = dirty = true
   }
+  if (!ride.mounted) ride.tick(0, 0, 0)
   // Input integration stays at display refresh even when a render is skipped.
   if (dirty && !document.hidden && due(now, limit.checked)) {
     if (animate) wind.value = now * 0.001
