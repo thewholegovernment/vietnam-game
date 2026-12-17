@@ -181,6 +181,7 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
     reset,
     look,
     drive,
+    input,
     get mounted() {
       return mounted
     },

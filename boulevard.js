@@ -22,6 +22,7 @@ const shops = [
   ['NHÀ MAY', 'ÁO DÀI • VESTON', '#763751', '#fbeace'],
 ]
 export function boulevard({
+  lights,
   r,
   pick,
   canvas,
@@ -100,6 +101,7 @@ export function boulevard({
           rod(steel, [x, 6.45, s * 5.6], [x, 7.51, s * 4.65], 0.05)
           rod(steel, [x, 7.51, s * 4.65], [x, 7.68, s * 3.2], 0.047)
           bar(steel, x, 7.66, s * 3.26, 0.38, 0.13, 0.87)
+          for (const side of [-1, 1]) lights.lamp(x, 7.6, s * 3.26 + side * 0.44, 0.34, 0.055, true)
           bar(cream, x, 7.59, s * 3.26, 0.34, 0.028, 0.72)
         }
       }
@@ -174,6 +176,7 @@ export function boulevard({
       for (const s of [-1, 1]) {
         const x = s * w * 0.207
         bar(ink, x, y + 1.33, 0.026, w * 0.35, 2.19, 0.11)
+        lights.windowPane(x, y + 1.34, 0.108, w * 0.33, 2.08, id * 13 + k)
         put(cube, glass, 0x93b6c4, x, y + 1.34, 0.091, w * 0.33, 2.08, 0.028)
         bar(trim, x, y + 1.34, 0.117, 0.053, 2.11, 0.04)
         bar(trim, x, y + 2.02, 0.12, w * 0.35, 0.05, 0.05)

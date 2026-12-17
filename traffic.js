@@ -1,3 +1,4 @@
+import { litMaterial, late, bikeLights } from './evening.js'
 import { idleMotion } from './tailoring.js'
 import { packedMaterial } from './fleet.js'
 import * as T from 'three'
@@ -48,10 +49,10 @@ const forward = new T.Vector3(),
   ahead = new T.Vector3()
 export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   const audio = neighborhoodAudio()
-  const material = packedMaterial(false)
+  const material = litMaterial(packedMaterial(false))
   const clock = { value: 0 }
   const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const clothing = idleMotion(packedMaterial(false), clock)
+  const clothing = litMaterial(idleMotion(packedMaterial(false), clock))
   const people = places.map(({ id, pose, matrix }) => {
     const mesh = resident(id, pose, clothing)
     mesh.applyMatrix4(matrix)
@@ -87,12 +88,18 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       wait: 0,
     }
   })
+  const lamps = bikeLights(scene, ride, pool)
   let time = 0
   function step(dt) {
     time += dt
     const player = ride.mounted ? ride.drive : camera.position
     for (const b of pool) {
       const { p, path, length, dir, i } = b
+      b.offDuty = i >= pool.length - Math.round(late.value * pool.length * 0.5)
+      if (b.offDuty) {
+        b.speed = 0
+        continue
+      }
       path.getPointAt(((b.d + 0.14) % length) / length, ahead)
       path.getPointAt(b.d / length, forward)
       dir.subVectors(ahead, forward).normalize()
@@ -113,13 +120,15 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       }
       avoid(player.x, player.z, ride.mounted ? 1.07 : 0.84, true)
       if (!ride.mounted) avoid(ride.drive.x, ride.drive.z, 1, true)
-      for (const other of pool) if (b !== other) avoid(other.p.x, other.p.z, 0.94, false)
+      for (const other of pool) if (b !== other && !other.offDuty) avoid(other.p.x, other.p.z, 0.94, false)
       b.offset += Math.max(-dt * 1.3, Math.min(dt * 1.3, target - b.offset))
       b.wait = goal < 0.3 ? b.wait + dt : 0
       if (b.wait > 1.5) {
         audio.beep(b)
         b.wait = -7
       }
+      b.braking = goal < b.speed - 0.35 || b.wait !== 0
+      b.signal = Math.abs(p.x) > 25 ? -1 : !i && p.z > Z && Math.abs(p.x) < 6 ? (p.z > Z + 6 ? -1 : 1) : 0
       b.speed += Math.max(-6 * dt, Math.min(1.76 * dt, goal - b.speed))
       // Final clearance check also handles a sudden pedestrian crossing.
       const px = p.x,
@@ -158,7 +167,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     for (const mesh of people) mesh.visible = eye.distanceToSquared(mesh.position) < (economy ? 324 : 784)
     for (const b of pool) {
       const distance = eye.distanceTo(b.p)
-      b.group.visible = distance < 65 && (eye.z < -29 || Math.abs(b.p.x) < 3.3)
+      b.group.visible = !b.offDuty && distance < 65 && (eye.z < -29 || Math.abs(b.p.x) < 3.3)
       if (!b.group.visible) continue
       if (!b.near && (!built || distance < 9) && distance < (economy ? 13 : 19)) {
         built = true
@@ -175,10 +184,12 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       }
       b.group.updateMatrixWorld(true)
     }
+    lamps(time)
   }
   function clear(x, z, r) {
     if (z > -30) return true
     for (const b of pool) {
+      if (b.offDuty) continue
       const dx = x - b.p.x,
         dz = z - b.p.z
       const t = T.MathUtils.clamp(dx * b.dir.x + dz * b.dir.z, -0.68, 0.68)

@@ -1,3 +1,4 @@
+import { daylight, luminaires } from './evening.js'
 import { traffic } from './traffic.js'
 import { lettering } from './lettering.js'
 import { boulevard } from './boulevard.js'
@@ -151,7 +152,7 @@ enamel.onBeforeCompile = (s) => {
  float sky=smoothstep(.22,.79,ray.y-.65*abs(ray.x));
  float stripe=smoothstep(.72,.93,ray.y+.36*ray.z);
  float fresnel=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
- outgoingLight+=vec3(.79,.88,1.)*(sky*.12+stripe*.014+.01)*(.32+fresnel);
+ outgoingLight+=(1.-night*.9)*vec3(.79,.88,1.)*(sky*.12+stripe*.014+.01)*(.32+fresnel);
  #include <opaque_fragment>`,
       )
 }
@@ -161,6 +162,7 @@ const cube = new T.BoxGeometry(),
   potGeo = new T.CylinderGeometry(1, 0.7, 1, 32, 1, true)
 let nearOnly = false
 let frame = new T.Matrix4()
+const lights = luminaires(scene, () => frame)
 const batches = new Map(),
   obj = new T.Object3D()
 function local(x, y, z, a, fn) {
@@ -340,6 +342,7 @@ function bay(w, H, id, counter) {
   if (!counter || id === 13 || id === 3)
     local(0.45, 0.16, -1.26, -0.19, () => places.push({ id: id % 8, pose: 'vendor', matrix: frame.clone() }))
   const h = H - 0.54
+  lights.shop(H)
   inventory(id, w, counter)
   box(0x444039, 0, 1.52, -2.36, w, 3.04, 0.18)
   box(0x787675, 0, 0.074, -1.13, w, 0.16, 2.35)
@@ -517,7 +520,10 @@ function house(w, low = false) {
     box(wall, 0, H / 2, -D / 2 - 1.355, w, H, D - 2.25)
     for (let i of [-1, 1]) box(wall, (i * (w + width)) / 4, H / 2, -1.32, (w - width) / 2, H, 2.29)
     if (shop) bay(width, H, id)
-    else home.residence(id, width, H)
+    else {
+      home.residence(id, width, H)
+      lights.house(H)
+    }
   } else box(wall, 0, H / 2, -D / 2 - 0.23, w, H, D)
   home.front(id, w, width, H)
   home.belongings(id, edge)
@@ -624,6 +630,7 @@ function house(w, low = false) {
     bar(rail, 0, Y + 1.42, offset + 0.034, win, 2.44, 0.095)
     for (let j = 0; j < 4; j++) {
       let x = (win * (j - 1.5)) / 4
+      lights.windowPane(x, Y + 1.39, offset + 0.114, win / 4 - 0.062, 2.26, id * 11 + k)
       put(
         cube,
         enamel,
@@ -770,6 +777,9 @@ for (let i = -2; i <= 2; i++) {
     x = -1.63
   rod(0x938e82, [x, 0, z], [x + 0.09, 8, z], 0.115)
   for (let y of [4.6, 5.1, 7.5]) bar(dark, x, y, z, 1.04, 0.082, 0.08)
+  rod(steel, [x, 4.01, z], [x + 0.89, 4.19, z], 0.035)
+  bar(dark, x + 0.89, 4.18, z, 0.57, 0.12, 0.24)
+  for (const s of [-1, 1]) lights.lamp(x + 0.89, 4.14, z + s * 0.124, 0.53, 0.054)
   objects.cabinet(x + 0.16, 2.36, z)
   bar(0x77766b, x + 0.16, 2.36, z, 0.24, 0.63, 0.4)
   sign(x + 0.285, 2.39, z, 0.28, 0.24, '#f3c92b', 'black', '⚡', 'CẤM SỜ', pi / 2)
@@ -1111,6 +1121,7 @@ for (let x of [-4.3, -7.72]) {
   }
 }
 boulevard({
+  lights,
   r,
   pick,
   canvas,
@@ -1149,6 +1160,7 @@ for (const { geo, list } of batches.values()) {
   }
 }
 labels.finish()
+const showLights = lights.finish()
 bake(batches, cube, mode !== 'High')
 const cells = visibility(scene, blade, shade)
 for (const batch of batches.values()) {
@@ -1171,6 +1183,7 @@ export const shadowStats = cells.shadows(renderer, camera)
 const draw = lens(renderer, scene, camera, mode)
 export function render() {
   renderer.info.reset()
+  showLights()
   life.display()
   cells.update(camera, mode)
   draw()
@@ -1202,6 +1215,14 @@ export const ride = riding({
 })
 export const life = traffic(scene, camera, ride, shade, places, economy, mobile)
 ride.drive.dynamicClear = life.clear
+const tickClock = daylight(
+  scene,
+  sun,
+  () => cells.shadows(renderer, camera),
+  () => {
+    dirty = true
+  },
+)
 function reset() {
   camera.position.set(0.09, 1.5, 11.72)
   camera.rotation.set(0.084, 0.014, 0)
@@ -1323,6 +1344,7 @@ function frameLoop(now) {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   if (!document.hidden) {
+    tickClock(dt)
     life.update(dt)
     if (camera.position.z < -24 || (animate && camera.position.z < -15)) dirty = true
   }

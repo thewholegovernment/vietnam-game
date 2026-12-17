@@ -1,3 +1,4 @@
+import { dusk } from './evening.js'
 import * as T from 'three'
 
 // Shelf-pack labels once and draw each atlas with one instanced plane.
@@ -43,11 +44,19 @@ export function signage(scene) {
       geo.setAttribute('labelRect', uv)
       const mat = new T.MeshStandardMaterial({ map })
       mat.onBeforeCompile = (s) => {
+        s.uniforms.night = dusk
+        s.fragmentShader =
+          'uniform float night; varying float backlight;\n' +
+          s.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            'outgoingLight+=night*backlight*diffuseColor.rgb*(.86+.24*sin(vMapUv.y*167.));\n#include <opaque_fragment>',
+          )
         s.vertexShader =
-          'attribute vec4 labelRect;\n' +
+          'varying float backlight;attribute vec4 labelRect;\n' +
           s.vertexShader.replace(
             '#include <uv_vertex>',
             `#include <uv_vertex>
+ backlight=length(instanceMatrix[0].xyz)>.76?1.22:.08;
  vMapUv=labelRect.xy+vMapUv*labelRect.zw;`,
           )
       }

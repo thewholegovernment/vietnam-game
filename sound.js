@@ -1,3 +1,4 @@
+import { dusk, late } from './evening.js'
 // One firing pulse per two revolutions of the four-stroke single.
 export function bikeAudio() {
   let ctx, motor, gain, volume
@@ -54,6 +55,9 @@ export function neighborhoodAudio() {
     master,
     bed,
     bird,
+    singer,
+    television,
+    chirping = false,
     next = 0,
     last = -1,
     horn = 0
@@ -88,6 +92,8 @@ export function neighborhoodAudio() {
       src.connect(filter).connect(bed).connect(master)
       src.start()
       bird = voice('sine', 4700)
+      singer = voice('triangle', 840)
+      television = voice('sawtooth', 520)
     }
     ctx.resume().catch(() => {})
   }
@@ -119,8 +125,48 @@ export function neighborhoodAudio() {
     const t = ctx.currentTime,
       eye = camera.position,
       yaw = camera.rotation.y
-    bed.gain.setTargetAtTime(0.022 + 0.086 / (1 + Math.abs(eye.z + 41) * 0.13), t, 0.25)
-    if (t > next) {
+    bed.gain.setTargetAtTime(
+      (1 - 0.63 * late.value) * (0.022 + 0.086 / (1 + Math.abs(eye.z + 41) * 0.13)),
+      t,
+      0.25,
+    )
+    // Two muffled sources behind house fronts. Shape a sung melody
+    // and the changing syllable envelope of a TV without audio files.
+    const evening = dusk.value * (1 - late.value)
+    if (evening > 0 || singer.gain.value > 0.00001 || television.gain.value > 0.00001) {
+      const melody = [0, 2, 4, 7, 9, 7, 4, 2, 4, 2, 0, -3, 0, 0, 0, 0]
+      const beat = time * 2.2
+      for (const v of [singer, television]) {
+        const music = v === singer,
+          dx = (music ? -3.4 : 3.6) - eye.x,
+          dz = (music ? -9 : 8) - eye.z
+        const dist = Math.max(1, Math.hypot(dx, dz))
+        v.pan.setTargetAtTime((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / dist, t, 0.09)
+        const hz = music
+          ? 218 * 2 ** (melody[Math.floor(beat) % 16] / 12) + 2 * Math.sin(time * 32)
+          : 137 + 29 * Math.sin(time * 17) + 14 * Math.cos(time * 29)
+        v.osc.frequency.setTargetAtTime(hz, t, 0.049)
+        const gate = music
+          ? beat % 16 < 13
+            ? 0.72 + 0.28 * Math.sin(beat * 6.28)
+            : 0
+          : Math.max(0, Math.sin(time * 16) + 0.4 * Math.cos(time * 7))
+        v.gain.setTargetAtTime((0.019 * gate * evening) / (1 + dist * dist * 0.069), t, 0.038)
+      }
+    }
+    if (dusk.value > 0.55) {
+      bird.osc.frequency.setTargetAtTime(3870 + 92 * Math.sin(time * 28), t, 0.009)
+      bird.gain.setTargetAtTime(
+        0.0024 * Math.max(0, Math.sin(time * 25)) * Math.max(0, Math.sin(time * 2.85)),
+        t,
+        0.01,
+      )
+      next = t + 0.45
+      chirping = true
+    } else if (chirping) {
+      bird.gain.setTargetAtTime(0, t, 0.03)
+      chirping = false
+    } else if (t > next) {
       next = t + 5 + Math.random() * 11
       bird.pan.setValueAtTime(Math.random() * 1.6 - 0.8, t)
       for (const start of [t, t + 0.21]) {
@@ -131,6 +177,10 @@ export function neighborhoodAudio() {
       }
     }
     for (const b of pool) {
+      if (b.offDuty) {
+        if (b.voice) b.voice.gain.setTargetAtTime(0, t, 0.11)
+        continue
+      }
       const d = (b.distance = Math.max(0.5, b.p.distanceTo(eye)))
       if (d > 36 && !b.voice) continue
       const v = (b.voice ??= voice('sawtooth', 460))

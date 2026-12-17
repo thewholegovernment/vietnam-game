@@ -1,3 +1,4 @@
+import { spill } from './evening.js'
 import * as T from 'three'
 
 // A static, metre-scaled irradiance volume. Voxelize the architectural solids,
@@ -175,9 +176,10 @@ export function bake(batches, cube, mobile) {
  vec3 reflected=textureLod(probe,envUV,roughnessFactor*7.).rgb;
  vec3 F=mix(vec3(.042),diffuseColor.rgb,metalnessFactor);
  F+=(1.-F)*pow(1.-abs(dot(normal,normalize(vViewPosition))),5.);
- outgoingLight+=reflected*F*(.67+1.17*bounce)*pow(1.-roughnessFactor,2.);
+ outgoingLight+=(1.-.92*night)*reflected*F*(.67+1.17*bounce)*pow(1.-roughnessFactor,2.);
  #include <opaque_fragment>`,
         )
+      spill(s, true)
     }
   }
 }

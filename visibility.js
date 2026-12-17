@@ -114,7 +114,18 @@ export function visibility(scene, blade, shade) {
     }
   }
   function shadows(renderer, camera) {
+    for (const p of pools) {
+      p.count = 0
+      p.changed = false
+      p.begin = Infinity
+      p.end = 0
+    }
     for (const a of pieces) {
+      if (!a.entries) {
+        if (!a.full.near && !a.full.mat.transparent) select(a, a.far, a.n)
+        else a.last = null
+        continue
+      }
       const m = new Float32Array(a.n * 16),
         c = new Float32Array(a.n * 3)
       for (let i = 0; i < a.n; i++) {
@@ -131,6 +142,8 @@ export function visibility(scene, blade, shade) {
       }
       if (!a.full.near && !a.full.mat.transparent) select(a, a.far, a.n)
     }
+    previous = ''
+    renderer.shadowMap.needsUpdate = true
     flush()
     // Look away from the map for the colour pass. The light's independent
     // frustum still sees every caster, including those behind the player.

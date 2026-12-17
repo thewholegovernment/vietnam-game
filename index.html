@@ -68,6 +68,7 @@
     }
     details {
       right: 12px;
+      max-height:80vh;overflow:auto;
       touch-action: manipulation;
     }
     summary {
@@ -204,7 +205,9 @@
     }
   </style>
   <details>
-    <summary>Graphics</summary>
+    <summary>Time &amp; Graphics</summary>
+    <label>Local time <output id="clock">12:00</output><br><input id="hour" type="range" min="0" max="1439" value="720" step="1" style="width:100%;accent-color:#ffd689"></label>
+    <label><input type="checkbox" id="cycle"> Run clock · 6 min/sec</label>
     <label
       >Preset
       <select id="quality">
