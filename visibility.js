@@ -34,7 +34,7 @@ export function visibility(scene, blade, shade) {
   function pool(geo, mat, near) {
     const key = geo.id + '_' + mat.id + '_' + near
     if (cache.has(key)) return cache.get(key)
-    const p = { geo, mat, near, size: 0, count: 0, changed: false }
+    const p = { geo, mat, near, size: 0, count: 0, changed: false, begin: Infinity, end: 0 }
     cache.set(key, p)
     pools.push(p)
     return p
@@ -78,7 +78,12 @@ export function visibility(scene, blade, shade) {
     scene.add(mesh)
   }
   function select(a, p, n) {
-    if (a.last !== p || a.start !== p.count || a.num !== n) p.changed = true
+    a.copy = a.last !== p || a.start !== p.count || a.num !== n
+    if (a.copy) {
+      p.begin = Math.min(p.begin, p.count)
+      p.end = p.count + n
+      p.changed = true
+    }
     a.last = p
     a.start = p.count
     a.num = n
@@ -95,14 +100,14 @@ export function visibility(scene, blade, shade) {
         c = p.mesh.instanceColor
       m.clearUpdateRanges()
       c.clearUpdateRanges()
-      m.addUpdateRange(0, p.count * 16)
-      c.addUpdateRange(0, p.count * 3)
+      m.addUpdateRange(p.begin * 16, (p.end - p.begin) * 16)
+      c.addUpdateRange(p.begin * 3, (p.end - p.begin) * 3)
       m.needsUpdate = c.needsUpdate = true
     }
     for (let i = 0; i < pieces.length; i++) {
       const a = pieces[i],
         p = a.last
-      if (!p?.changed) continue
+      if (!p || !a.copy) continue
       const mesh = p.mesh
       mesh.instanceMatrix.array.set(a.matrices[a.num], a.start * 16)
       mesh.instanceColor.array.set(a.colors[a.num], a.start * 3)
@@ -153,11 +158,13 @@ export function visibility(scene, blade, shade) {
     last.copy(vp)
     frustum.setFromProjectionMatrix(vp)
     const pos = camera.position,
-      mobile = mode === 'Mobile',
+      mobile = mode === 'Mobile' || mode === 'Laptop',
       high = mode === 'High'
     for (const p of pools) {
       p.count = 0
       p.changed = false
+      p.begin = Infinity
+      p.end = 0
     }
     for (let i = 0; i < pieces.length; i++) {
       const a = pieces[i],
@@ -177,7 +184,7 @@ export function visibility(scene, blade, shade) {
         a.last = null
         continue
       }
-      const range = mobile ? (a.leaf ? 2.45 : 3.2) : high ? 9 : 6
+      const range = mode === 'Laptop' ? (a.leaf ? 3.2 : 4.5) : mobile ? (a.leaf ? 2.45 : 3.2) : high ? 9 : 6
       if (data.detail) {
         const g = (d <= range && data.detail()) || a.full.geo
         if (a.full.mesh) a.full.mesh.geometry = g

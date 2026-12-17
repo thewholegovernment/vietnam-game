@@ -17,13 +17,19 @@ try {
   })
   page.setDefaultTimeout(120000)
   await page.goto(process.argv[2] || 'http://localhost:5173')
-  for (const mode of ['Mobile', 'Balanced', 'High']) {
+  for (const mode of ['Mobile', 'Laptop', 'Balanced', 'High']) {
     if (mode !== 'Mobile') {
       await Promise.all([page.waitForURL('**/*quality=' + mode + '*'), page.selectOption('#quality', mode)])
     }
     await page.waitForSelector('canvas')
     assert.equal(await page.inputValue('#quality'), mode)
     await page.click('summary')
+    assert.equal(await page.isChecked('#limit'), mode === 'Laptop')
+    if (mode === 'Laptop') {
+      await page.uncheck('#limit')
+      assert.equal(new URL(page.url()).searchParams.get('fps'), 'auto')
+      await page.check('#limit')
+    }
     if (mode === 'Mobile') {
       assert.equal(await page.isVisible('#metrics'), false)
       await page.check('#stats')

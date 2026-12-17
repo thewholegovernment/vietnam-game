@@ -1,7 +1,19 @@
+import { controller } from './pacing.mjs'
 export function graphics(mode, params, renderer, camera) {
   const selector = document.querySelector('#quality'),
     panel = document.querySelector('#metrics'),
     toggle = document.querySelector('#stats')
+  const limit = document.querySelector('#limit')
+  limit.checked = params.has('fps') ? params.get('fps') === '30' : mode === 'Laptop'
+  limit.onchange = () => {
+    const url = new URL(location.href)
+    url.searchParams.set('fps', limit.checked ? '30' : 'auto')
+    history.replaceState(null, '', url)
+  }
+  const times = new Float32Array(120)
+  let count = 0,
+    index = 0,
+    last = 0
   selector.value = mode
   panel.hidden = !params.has('stats')
   toggle.checked = !panel.hidden
@@ -16,8 +28,18 @@ export function graphics(mode, params, renderer, camera) {
       frames && elapsed > 0
         ? ((1000 * frames) / elapsed).toFixed(1) + ' FPS · ' + (elapsed / frames).toFixed(1) + ' ms'
         : 'Idle · 0 FPS'
+    let lows = ''
+    if (count >= 10 && now - last < 1000) {
+      const sorted = times.slice(0, count).sort()
+      const tail = Math.ceil(count * 0.01)
+      let sum = 0
+      for (let i = count - tail; i < count; i++) sum += sorted[i]
+      lows =
+        '\n1% low ' + ((1000 * tail) / sum).toFixed(0) + ' FPS · max ' + sorted[count - 1].toFixed(0) + ' ms'
+    }
     panel.textContent =
       timing +
+      lows +
       '\n' +
       stats.calls +
       ' draws · ' +
@@ -51,6 +73,7 @@ export function graphics(mode, params, renderer, camera) {
   selector.onchange = () => {
     const url = new URL(location.href)
     url.searchParams.set('quality', selector.value)
+    url.searchParams.delete('fps')
     if (toggle.checked) url.searchParams.set('stats', '1')
     else url.searchParams.delete('stats')
     try {
@@ -61,35 +84,17 @@ export function graphics(mode, params, renderer, camera) {
     } catch {}
     location.replace(url)
   }
-  const target = mode === 'Mobile' ? 30 : 60
-  const floor = mode === 'High' ? 0.85 : mode === 'Balanced' ? 0.75 : 0.7
-  let prior = 0,
-    samples = 0,
-    total = 0,
-    scale = 1,
-    fast = 0
+  const adjust = controller(mode)
   return function sample(now, active) {
-    if (!panel.hidden) frames++
-    // Use consecutive interactive frames only. The stationary wind cadence
-    // and hidden tabs should never lower the rendering resolution.
-    const dt = now - prior
-    if (!active || !prior || dt > 300) {
-      prior = active ? now : 0
-      total = samples = 0
-      return scale
-    }
-    prior = now
-    total += dt
-    if (++samples >= 20) {
-      const cost = ((total / samples) * target) / 1000
-      fast = cost < 1.06 ? fast + 1 : 0
-      if (cost > 1.23) scale = Math.max(floor, scale - 0.075)
-      else if (fast >= 3) {
-        scale = Math.min(1, scale + 0.05)
-        fast = 0
+    if (!panel.hidden) {
+      frames++
+      if (active && last && now - last < 1000) {
+        times[index] = now - last
+        index = (index + 1) % times.length
+        count = Math.min(count + 1, times.length)
       }
-      samples = total = 0
     }
-    return scale
+    last = active ? now : 0
+    return adjust(now, active, limit.checked || mode === 'Mobile' ? 30 : 60)
   }
 }

@@ -141,6 +141,8 @@ export function bake(batches, cube, mobile) {
     m.customProgramCacheKey = () => key + '-bounced'
     m.onBeforeCompile = (s, r) => {
       before.call(m, s, r)
+      if (mobile)
+        s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', compactPCF)
       if (!mobile && m.roughness > 0.9)
         s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', penumbra)
       s.uniforms.indirect = { value: field }
@@ -206,5 +208,27 @@ const penumbra =
  shadow+=texture2DCompare(shadowMap,shadowCoord.xy+spread*texel*d*sqrt((float(i)+.5)/16.),shadowCoord.z);
  }
  shadow*=.0625;
+ ` +
+      shadowCode.slice(end)
+
+// Quadratic B-spline reconstruction keeps the static shadow edge continuous
+// as the camera moves, using nine depth comparisons instead of sixteen.
+const compactPCF =
+  start < 0 || end < 0
+    ? shadowCode
+    : shadowCode.slice(0, start) +
+      branch +
+      `
+ vec2 texel=1./shadowMapSize;
+ vec2 centre=floor(shadowCoord.xy*shadowMapSize)+.5;
+ vec2 f=shadowCoord.xy*shadowMapSize-centre;
+ vec2 left=.5*(.5-f)*(.5-f),right=.5*(.5+f)*(.5+f);
+ vec2 mid=1.-left-right;
+ vec3 wx=vec3(left.x,mid.x,right.x),wy=vec3(left.y,mid.y,right.y);
+ shadow=0.;
+ for(int j=0;j<3;j++)for(int i=0;i<3;i++){
+   vec2 uv=(centre+vec2(float(i)-1.,float(j)-1.))*texel;
+   shadow+=wx[i]*wy[j]*texture2DCompare(shadowMap,uv,shadowCoord.z);
+ }
  ` +
       shadowCode.slice(end)

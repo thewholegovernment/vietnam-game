@@ -96,7 +96,7 @@
     }
     @media (max-width: 520px) {
       details[open] ~ #metrics {
-        top: 158px;
+        top: 190px;
       }
     }
   </style>
@@ -106,10 +106,12 @@
       >Preset
       <select id="quality">
         <option>Mobile</option>
+        <option>Laptop</option>
         <option>Balanced</option>
         <option>High</option>
       </select></label
     >
+    <label><input type="checkbox" id="limit" /> Limit to 30 FPS</label>
     <label><input type="checkbox" id="stats" /> Performance stats</label>
   </details>
   <output id="metrics" hidden>Measuring…</output>

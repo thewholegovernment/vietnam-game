@@ -1,3 +1,4 @@
+import { cadence } from './pacing.mjs'
 import { graphics } from './quality.js'
 import { fixtures } from './fixtures.js'
 import { finishConcrete } from './surface.js'
@@ -15,12 +16,13 @@ const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(63, 1, 0.045, 150)
 const params = new URLSearchParams(location.search)
 const requested = params.get('quality')
-const mode = ['Mobile', 'Balanced', 'High'].includes(requested)
+const mode = ['Mobile', 'Laptop', 'Balanced', 'High'].includes(requested)
   ? requested
   : matchMedia('(pointer:coarse)').matches
     ? 'Mobile'
     : 'Balanced'
 const mobile = mode === 'Mobile'
+const economy = mobile || mode === 'Laptop'
 const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
 document.body.append(renderer.domElement)
 renderer.shadowMap.enabled = true
@@ -34,7 +36,7 @@ const sun = new T.DirectionalLight(0xffebcc, 5.1)
 sun.position.set(-5, 24, -17)
 sun.castShadow = true
 Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 0.1, far: 90 })
-sun.shadow.mapSize.setScalar(mobile ? 2048 : 4096)
+sun.shadow.mapSize.setScalar(economy ? 2048 : mode === 'High' ? 4096 : 3072)
 sun.shadow.normalBias = 0.018
 sun.shadow.bias = -0.00013
 scene.add(sun)
@@ -1063,7 +1065,7 @@ for (let x of [-4.3, -7.72]) {
   }
 }
 labels.finish()
-bake(batches, cube, mobile)
+bake(batches, cube, mode !== 'High')
 const cells = visibility(scene, blade, shade)
 for (const batch of batches.values()) {
   if (batch.mat === blade) {
@@ -1082,7 +1084,7 @@ scene.matrixWorldAutoUpdate = false
 scene.updateMatrixWorld(true)
 renderer.info.autoReset = false
 export const shadowStats = cells.shadows(renderer, camera)
-const draw = lens(renderer, scene, camera, mobile)
+const draw = lens(renderer, scene, camera, mode)
 export function render() {
   renderer.info.reset()
   cells.update(camera, mode)
@@ -1116,7 +1118,7 @@ onresize = () => {
 function applySize() {
   const width = Math.max(1, innerWidth)
   const height = Math.max(1, innerHeight)
-  const budget = mobile ? 720000 : mode === 'High' ? 3200000 : 2100000
+  const budget = { Mobile: 720000, Laptop: 880000, Balanced: 1480000, High: 3200000 }[mode]
   const ratio = Math.min(1.5, devicePixelRatio, Math.sqrt(budget / (width * height))) * resolution
   const canvas = renderer.domElement
   if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
@@ -1168,14 +1170,18 @@ onblur = () => {
   mx = mz = 0
 }
 const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
-let lastWind = 0
+const due = cadence()
+const limit = document.querySelector('#limit')
+let lastWind = 0,
+  moving = false
+
 const velocity = new V(),
   up = new V(0, 1, 0)
 const ok = (x, z) =>
   (Math.abs(x) < 0.946 && Math.abs(z) < 29.64) || (Math.abs(z) < 0.79 && Math.abs(x) < 19.8)
 
 function frameLoop(now) {
-  if (animate && now - lastWind > 67 && !document.hidden) {
+  if (animate && now - lastWind >= 65 && !document.hidden) {
     lastWind = now
     wind.value = now * 0.001
     dirty = true
@@ -1195,10 +1201,13 @@ function frameLoop(now) {
     let p = camera.position
     if (ok(p.x + v.x, p.z)) p.x += v.x
     if (ok(p.x, p.z + v.z)) p.z += v.z
-    dirty = true
+    moving = dirty = true
   }
-  if (dirty && !document.hidden) {
-    const next = sample(now, turning || v.lengthSq() > 0)
+  // Input integration stays at display refresh even when a render is skipped.
+  if (dirty && !document.hidden && due(now, limit.checked)) {
+    if (animate) wind.value = now * 0.001
+    const next = sample(now, turning || moving)
+    moving = false
     turning = false
     if (next !== resolution) {
       resolution = next

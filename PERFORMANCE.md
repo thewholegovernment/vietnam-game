@@ -3,20 +3,45 @@
 Open **Graphics** to choose a preset or enable **Performance stats**. The menu reloads
 the renderer when changing presets to release previous render targets, textures and
 shader programs. The URL retains the choice and session storage carries the camera
-pose through the reload. Direct links accept `?quality=Mobile&stats=1`.
+pose through the reload. Use `?quality=Laptop&stats=1` on older Retina laptops.
+**Limit to 30 FPS** can be changed without reloading via the menu. Laptop starts
+with it on. Other presets leave it off by default. Direct links can override
+the limit with `&fps=30` or `&fps=auto`.
 
 | Preset | Interactive target | Pixel budget | Linear scale floor | Full mesh range | Shadow map |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Mobile (touch default) | 30 FPS | 0.72 MP | 70% | 3.2 m, leaves 2.45 m | 2048² |
-| Balanced (desktop default) | 60 FPS | 2.1 MP | 75% | 6 m | 4096² |
+| Laptop | 30 FPS | 0.88 MP | 72% | 4.5 m, leaves 3.2 m | 2048² |
+| Balanced (desktop default) | 60 FPS | 1.48 MP | 72% | 6 m | 3072² |
 | High | 60 FPS | 3.2 MP | 85% | 9 m | 4096² |
 
 All presets cap pixel ratio at 1.5 and use the original texture resolutions.
-The controller measures successive movement and turn frames in windows of 20.
-It backs off after a slow window and raises resolution after three healthy ones.
+The controller measures successive movement and turn frames in windows of 24.
+It backs off after a slow window and raises resolution after six healthy ones.
 The overlay measures actual rendered frames and includes the lighting resolve in
 draw and triangle counts. Stationary wind redraws at most about 15 times a second.
-Reduced motion allows the image to idle completely. Targets are budgets, not guarantees.
+Reduced motion allows the image to idle completely. When active, the overlay also reports
+the slowest frame time and 1% low FPS over up to 120 movement frames. The latter
+uses the mean interval of the slowest 1%, rounded up to a whole number of frames.
+Targets depend on hardware and thermal conditions.
+
+## Laptop and frame pacing
+
+The limiter schedules frames on a 33.33 ms grid while still integrating movement
+on each animation callback. Long stalls reset the grid. Run `node check-pacing.mjs`
+for simulated displays at 59.94, 60, 90, 120 and 144 Hz, scale floors and recovery.
+Run `node check-resize.mjs` to check that both resolution transitions draw a complete frame.
+
+Balanced and Laptop use a contrast-guided edge filter in the existing lighting pass.
+High retains 4× MSAA and the wide shadow filter. Other modes use nine weighted
+shadow comparisons. Visibility changes upload only the affected span of each batch.
+
+A paired 640 × 400 Balanced run against commit 4cb6f00 under SwiftShader measured
+2439 / 1966 / 2163 ms before and 1518 / 1467 / 1383 ms after for synchronized
+start, intersection and return renders. Estimated texture and render-target allocations
+went from 203.1 to 163.4 MiB. CPU submission medians were 4.2 and 5.1 ms.
+These are short software-renderer samples. Physical laptop performance remains unmeasured.
+The tables below document the prior performance pass at fad1141.
 
 ## Measurement
 

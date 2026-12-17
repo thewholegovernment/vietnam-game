@@ -1,19 +1,21 @@
 import * as T from 'three'
 
 // Resolve contact shadows from view-space depth, then apply a gentle highlight rolloff.
-export function lens(renderer, scene, camera, mobile) {
+export function lens(renderer, scene, camera, mode) {
+  const high = mode === 'High'
+  const kernel = { Mobile: 8, Laptop: 9, Balanced: 12, High: 16 }[mode]
   const size = new T.Vector2()
   const buffer = new T.WebGLRenderTarget(1, 1, {
     depthTexture: new T.DepthTexture(1, 1),
     generateMipmaps: true,
     minFilter: T.LinearMipMapLinearFilter,
-    samples: mobile ? 0 : Math.min(4, renderer.capabilities.maxSamples),
+    samples: high ? Math.min(4, renderer.capabilities.maxSamples) : 0,
     type: renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType,
   })
   const pass = new T.Scene(),
     eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const material = new T.ShaderMaterial({
-    defines: { KERNEL: mobile ? 9 : 16 },
+    defines: { KERNEL: kernel, EDGE_AA: +(mode === 'Balanced' || mode === 'Laptop') },
     uniforms: {
       source: { value: buffer.texture },
       depth: { value: buffer.depthTexture },
@@ -41,6 +43,18 @@ export function lens(renderer, scene, camera, mobile) {
  vec2 dir=vec2(sin(angle),cos(angle));
  float occ=0.;
  vec3 col=texture2D(source,v).rgb, spill=vec3(0.);
+ #if EDGE_AA == 1
+ // Filter only high-contrast edges, in the existing resolve pass. Sample
+ // across the edge normal at subpixel offsets to soften crawling wires.
+ float luminance=dot(col,vec3(.2126,.7152,.0722));
+ vec2 slope=vec2(dFdx(luminance),dFdy(luminance));
+ float contrast=length(slope);
+ if(contrast>.075){
+   vec2 offset=.38*slope/(contrast*size);
+   vec3 pair=.5*(textureLod(source,v+offset,0.).rgb+textureLod(source,v-offset,0.).rgb);
+   col=mix(col,pair,.65*smoothstep(.075,.32,contrast));
+ }
+ #endif
  float radius=clamp(.38*size.y/(-p.z),6.,100.);
  if(p.z > -149.) for(int i=0;i<KERNEL;i++){
  float t=(float(i)+jitter)/float(KERNEL);
