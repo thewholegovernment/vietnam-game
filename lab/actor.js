@@ -98,13 +98,19 @@ function surface(i, meta) {
  tint*=1.-.17*step(.959,noiseAt(P*428.))*smoothstep(.5,.67,p.y);}
  tint*=1.+grain*.074;
  }
- diffuseColor.rgb=tint;
+ diffuseColor.rgb=fabric>3.5?P:tint;
  `,
       )
   }
   return mat
 }
-export async function actor(i) {
+const resources = new Map()
+async function load(i, level) {
+  const file = level + i
+  if (!resources.has(file)) resources.set(file, decode(file, level))
+  return resources.get(file)
+}
+async function decode(i, level) {
   const bytes = await (await fetch(new URL(`./${i}.bin`, import.meta.url))).arrayBuffer()
   const n = new DataView(bytes).getUint32(0, true)
   const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, n)))
@@ -121,17 +127,22 @@ export async function actor(i) {
   g.setIndex(new T.BufferAttribute(new Uint16Array(bytes, 4 + n + 60 * meta.count), 1))
   // Tuck the open ankle edge inside the shoe instead of leaving the instep exposed.
   const pos = g.attributes.position
-  for (let j = 0; j < pos.count; j++) {
-    const y = pos.getY(j)
-    if (y > meta.bottom + 0.1 || g.attributes.cloth.getX(j)) continue
-    const p = meta.bones[pos.getX(j) > 0 ? 'foot_l' : 'foot_r'][1]
-    const f = T.MathUtils.smoothstep(meta.bottom + 0.081 - y, 0, 0.05)
-    pos.setX(j, T.MathUtils.lerp(pos.getX(j), p[0], 0.215 * f))
-    pos.setZ(j, T.MathUtils.lerp(pos.getZ(j), p[2], 0.59 * f))
-    pos.setY(j, y - 0.021 * f)
-  }
-  expressions(g)
+  if (!level)
+    for (let j = 0; j < pos.count; j++) {
+      const y = pos.getY(j)
+      if (y > meta.bottom + 0.1 || g.attributes.cloth.getX(j)) continue
+      const p = meta.bones[pos.getX(j) > 0 ? 'foot_l' : 'foot_r'][1]
+      const f = T.MathUtils.smoothstep(meta.bottom + 0.081 - y, 0, 0.05)
+      pos.setX(j, T.MathUtils.lerp(pos.getX(j), p[0], 0.215 * f))
+      pos.setZ(j, T.MathUtils.lerp(pos.getZ(j), p[2], 0.59 * f))
+      pos.setY(j, y - 0.021 * f)
+    }
+  if (!level) expressions(g)
   g.computeVertexNormals()
+  return { g, meta }
+}
+export async function actor(i, level = '') {
+  const { g, meta } = await load(i, level)
   const mesh = new T.SkinnedMesh(g, surface(i, meta)),
     root = new T.Group(),
     bones = {},
@@ -161,248 +172,251 @@ export async function actor(i) {
     [ex, ey, ez] = meta.eye,
     S = (meta.top - ey) / 0.117
   const mat = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.73 })
-  const hair = mat(i === 2 ? 0x66625f : 0x201a18),
-    dark = mat(0x211813),
-    sole = mat(0x232222)
-  function oval(parent, m, x, y, z, a, b, c) {
-    const o = new T.Mesh(new T.SphereGeometry(1, 20, 14), m)
-    o.position.set(x, y, z)
-    o.scale.set(a, b, c)
-    parent.add(o)
-    return o
-  }
-  function line(parent, m, points, r) {
-    const curve = new T.CatmullRomCurve3(points.map((p) => V(...p)))
-    const tube = new T.Mesh(new T.TubeGeometry(curve, 14, r, 6, false), m)
-    parent.add(tube)
-    return tube
-  }
-  const female = [1, 3, 5].includes(i)
-  const helmet = i === 0
-  const crown = helmet ? mat(0x125d47) : hair
-  crown.side = T.DoubleSide
-  crown.roughness = helmet ? 0.32 : 0.72
-  const hairPoint = (a, u, offset = 0) => {
-    const f = Math.cos(a),
-      front = Math.max(0, f),
-      side = Math.sin(a)
-    const edge = helmet
-      ? 1.69 - 0.51 * f
-      : (female ? 1.74 : 1.65) -
-        0.67 * f -
-        0.11 * front +
-        0.22 * Math.exp(-((Math.abs(f) - 0.25) ** 2) / 0.02) * front +
-        (i === 2 ? -0.17 : i === 4 ? 0.09 : i === 5 ? 0.12 : 0) * front +
-        0.025 * Math.sin(a * 6 + i) * front +
-        0.083 * Math.sin(a * 2 + i) * front +
-        0.014 * Math.sin(35 * a) * front
-    const t = u * edge
-    const R = Math.sin(t) * (1 + offset) * (helmet ? 1.17 : 1) * (u > 0.94 ? 1 - (u - 0.94) * 2.95 : 1)
-    return [
-      0.083 * R * side * (female ? 1 : S) + (i === 1 ? 0.006 : 0) * side,
-      ey + S * ((helmet ? 0.15 : 0.13) * Math.cos(t) + 0.003),
-      ez + (female ? 0.109 : 0.119) * R * f - (female ? 0.068 : 0.081),
-    ]
-  }
-  const P = [],
-    F = []
-  for (let j = 0; j <= 26; j++)
-    for (let k = 0; k <= 96; k++) {
-      P.push(...hairPoint((k * pi) / 48, j / 26))
-      if (j && k) {
-        const a = j * 97 + k
-        F.push(a - 98, a - 1, a, a - 98, a, a - 97)
-      }
+  let look
+  if (!level) {
+    const hair = mat(i === 2 ? 0x66625f : 0x201a18),
+      dark = mat(0x211813),
+      sole = mat(0x232222)
+    function oval(parent, m, x, y, z, a, b, c) {
+      const o = new T.Mesh(new T.SphereGeometry(1, 20, 14), m)
+      o.position.set(x, y, z)
+      o.scale.set(a, b, c)
+      parent.add(o)
+      return o
     }
-  const cap = new T.BufferGeometry()
-  cap.setAttribute('position', new T.Float32BufferAttribute(P, 3))
-  cap.setIndex(F)
-  cap.computeVertexNormals()
-  head.add(new T.Mesh(cap, crown))
-  const gloss = mat(i === 2 ? 0x9c9994 : 0x33251e)
-  function band(u, m, r) {
-    for (let j = 0; j < 4; j++)
-      line(
-        head,
-        m,
-        Array.from({ length: 17 }, (_, k) => hairPoint((j * pi) / 2 + (k * pi) / 32, u, 0.006)),
-        r,
-      )
-  }
-  if (helmet) {
-    band(0.99, dark, 0.005)
-    band(0.87, mat(0xe1e5d5), 0.006)
-    oval(head, crown, 0, ey + 0.057, ez + 0.042, 0.087, 0.005, 0.062)
-    for (const s of [-1, 1]) {
-      line(
-        head,
-        dark,
-        [
-          [s * 0.076, ey + 0.005, ez - 0.052],
-          [s * 0.059, ey - 0.044, ez - 0.03],
-          [s * 0.037, ey - 0.115, ez - 0.009],
-          [0, ey - 0.123, ez - 0.011],
-        ],
-        0.005,
-      )
-      oval(head, sole, s * 0.094, ey + 0.006, ez - 0.06, 0.005, 0.013, 0.013)
-    }
-  } else {
-    // Tapering ribbons pick up the light along each swept lock. Roots overlap,
-    // while the tips narrow to break up the silhouette without alpha sorting.
-    const strand = (points, width, material) => {
+    function line(parent, m, points, r) {
       const curve = new T.CatmullRomCurve3(points.map((p) => V(...p)))
-      const verts = [],
-        triangles = []
-      const centre = V(0, ey, ez - 0.071)
-      for (let n = 0; n <= 16; n++) {
-        const u = n / 16
-        const p = curve.getPoint(u)
-        const normal = p.clone().sub(centre).normalize()
-        const side = curve.getTangent(u).cross(normal).normalize()
-        const w = width * (0.025 + Math.sin(Math.PI * (0.1 + 0.9 * u)) ** 0.8)
-        for (const k of [-1, 0, 1]) {
-          verts.push(
-            ...p
-              .clone()
-              .addScaledVector(side, k * w)
-              .addScaledVector(normal, k ? 0 : w * 0.35)
-              .toArray(),
+      const tube = new T.Mesh(new T.TubeGeometry(curve, 14, r, 6, false), m)
+      parent.add(tube)
+      return tube
+    }
+    const female = [1, 3, 5].includes(i)
+    const helmet = i === 0
+    const crown = helmet ? mat(0x125d47) : hair
+    crown.side = T.DoubleSide
+    crown.roughness = helmet ? 0.32 : 0.72
+    const hairPoint = (a, u, offset = 0) => {
+      const f = Math.cos(a),
+        front = Math.max(0, f),
+        side = Math.sin(a)
+      const edge = helmet
+        ? 1.69 - 0.51 * f
+        : (female ? 1.74 : 1.65) -
+          0.67 * f -
+          0.11 * front +
+          0.22 * Math.exp(-((Math.abs(f) - 0.25) ** 2) / 0.02) * front +
+          (i === 2 ? -0.17 : i === 4 ? 0.09 : i === 5 ? 0.12 : 0) * front +
+          0.025 * Math.sin(a * 6 + i) * front +
+          0.083 * Math.sin(a * 2 + i) * front +
+          0.014 * Math.sin(35 * a) * front
+      const t = u * edge
+      const R = Math.sin(t) * (1 + offset) * (helmet ? 1.17 : 1) * (u > 0.94 ? 1 - (u - 0.94) * 2.95 : 1)
+      return [
+        0.083 * R * side * (female ? 1 : S) + (i === 1 ? 0.006 : 0) * side,
+        ey + S * ((helmet ? 0.15 : 0.13) * Math.cos(t) + 0.003),
+        ez + (female ? 0.109 : 0.119) * R * f - (female ? 0.068 : 0.081),
+      ]
+    }
+    const P = [],
+      F = []
+    for (let j = 0; j <= 26; j++)
+      for (let k = 0; k <= 96; k++) {
+        P.push(...hairPoint((k * pi) / 48, j / 26))
+        if (j && k) {
+          const a = j * 97 + k
+          F.push(a - 98, a - 1, a, a - 98, a, a - 97)
+        }
+      }
+    const cap = new T.BufferGeometry()
+    cap.setAttribute('position', new T.Float32BufferAttribute(P, 3))
+    cap.setIndex(F)
+    cap.computeVertexNormals()
+    head.add(new T.Mesh(cap, crown))
+    const gloss = mat(i === 2 ? 0x9c9994 : 0x33251e)
+    function band(u, m, r) {
+      for (let j = 0; j < 4; j++)
+        line(
+          head,
+          m,
+          Array.from({ length: 17 }, (_, k) => hairPoint((j * pi) / 2 + (k * pi) / 32, u, 0.006)),
+          r,
+        )
+    }
+    if (helmet) {
+      band(0.99, dark, 0.005)
+      band(0.87, mat(0xe1e5d5), 0.006)
+      oval(head, crown, 0, ey + 0.057, ez + 0.042, 0.087, 0.005, 0.062)
+      for (const s of [-1, 1]) {
+        line(
+          head,
+          dark,
+          [
+            [s * 0.076, ey + 0.005, ez - 0.052],
+            [s * 0.059, ey - 0.044, ez - 0.03],
+            [s * 0.037, ey - 0.115, ez - 0.009],
+            [0, ey - 0.123, ez - 0.011],
+          ],
+          0.005,
+        )
+        oval(head, sole, s * 0.094, ey + 0.006, ez - 0.06, 0.005, 0.013, 0.013)
+      }
+    } else {
+      // Tapering ribbons pick up the light along each swept lock. Roots overlap,
+      // while the tips narrow to break up the silhouette without alpha sorting.
+      const strand = (points, width, material) => {
+        const curve = new T.CatmullRomCurve3(points.map((p) => V(...p)))
+        const verts = [],
+          triangles = []
+        const centre = V(0, ey, ez - 0.071)
+        for (let n = 0; n <= 16; n++) {
+          const u = n / 16
+          const p = curve.getPoint(u)
+          const normal = p.clone().sub(centre).normalize()
+          const side = curve.getTangent(u).cross(normal).normalize()
+          const w = width * (0.025 + Math.sin(Math.PI * (0.1 + 0.9 * u)) ** 0.8)
+          for (const k of [-1, 0, 1]) {
+            verts.push(
+              ...p
+                .clone()
+                .addScaledVector(side, k * w)
+                .addScaledVector(normal, k ? 0 : w * 0.35)
+                .toArray(),
+            )
+          }
+          if (n)
+            for (let k = 0; k < 2; k++) {
+              const a = 3 * n + k
+              triangles.push(a - 3, a, a - 2, a, a + 1, a - 2)
+            }
+        }
+        const geo = new T.BufferGeometry()
+        geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+        geo.setIndex(triangles)
+        geo.computeVertexNormals()
+        material.side = T.DoubleSide
+        head.add(new T.Mesh(geo, material))
+      }
+      const flow = [0, -0.59, 0.8, 0.85, -0.99, 0.34][i]
+      for (let k = 0; k < 178; k++) {
+        const a = k * 2.4
+        const t = Math.sin(k * 36.4)
+        const front = Math.max(0, Math.cos(a))
+        const length = 0.884 + 0.038 * t + 0.022 * Math.cos(k * 3)
+        const row = Array.from({ length: 10 }, (_, j) => {
+          const u = j / 9
+          const dir = a + flow * (u - 1) + 0.021 * Math.sin(k + u * 7)
+          const p = hairPoint(dir, 0.044 + u * length, 0.011 + 0.01 * t)
+          p[1] += 0.006 * front * Math.sin(u * pi)
+          if (u > 0.79) p[1] -= (u - 0.79) * front * (i === 5 ? 0.028 : i === 3 ? 0.022 : 0.013)
+          return p
+        })
+        strand(row, (0.0026 + 0.0015 * t) * S, k % 7 === 0 ? gloss : hair)
+      }
+      for (const s of [-1, 1]) {
+        for (let j = 0; j < 11; j++) {
+          const a = s * (1.04 + j * 0.035)
+          strand(
+            [
+              hairPoint(a, 0.68),
+              hairPoint(a, 0.91),
+              [s * 0.077 * S, ey + 0.014, ez - 0.025 - j * 0.003],
+              [s * 0.071 * S, ey - 0.004 - 0.008 * Math.sin(j * 0.6), ez - 0.022 - j * 0.003],
+            ],
+            0.0027,
+            j % 4 ? hair : gloss,
           )
         }
-        if (n)
-          for (let k = 0; k < 2; k++) {
-            const a = 3 * n + k
-            triangles.push(a - 3, a, a - 2, a, a + 1, a - 2)
-          }
       }
-      const geo = new T.BufferGeometry()
-      geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
-      geo.setIndex(triangles)
-      geo.computeVertexNormals()
-      material.side = T.DoubleSide
-      head.add(new T.Mesh(geo, material))
-    }
-    const flow = [0, -0.59, 0.8, 0.85, -0.99, 0.34][i]
-    for (let k = 0; k < 178; k++) {
-      const a = k * 2.4
-      const t = Math.sin(k * 36.4)
-      const front = Math.max(0, Math.cos(a))
-      const length = 0.884 + 0.038 * t + 0.022 * Math.cos(k * 3)
-      const row = Array.from({ length: 10 }, (_, j) => {
-        const u = j / 9
-        const dir = a + flow * (u - 1) + 0.021 * Math.sin(k + u * 7)
-        const p = hairPoint(dir, 0.044 + u * length, 0.011 + 0.01 * t)
-        p[1] += 0.006 * front * Math.sin(u * pi)
-        if (u > 0.79) p[1] -= (u - 0.79) * front * (i === 5 ? 0.028 : i === 3 ? 0.022 : 0.013)
-        return p
-      })
-      strand(row, (0.0026 + 0.0015 * t) * S, k % 7 === 0 ? gloss : hair)
-    }
-    for (const s of [-1, 1]) {
-      for (let j = 0; j < 11; j++) {
-        const a = s * (1.04 + j * 0.035)
-        strand(
-          [
-            hairPoint(a, 0.68),
-            hairPoint(a, 0.91),
-            [s * 0.077 * S, ey + 0.014, ez - 0.025 - j * 0.003],
-            [s * 0.071 * S, ey - 0.004 - 0.008 * Math.sin(j * 0.6), ez - 0.022 - j * 0.003],
-          ],
-          0.0027,
-          j % 4 ? hair : gloss,
-        )
-      }
-    }
-    if (i === 3 || i === 5 || i === 4) {
-      const side = i === 4 ? -1 : 1
-      for (let j = 0; j < 36; j++) {
-        const t = j / 35
-        strand(
-          [
-            hairPoint(-side * 0.42, 0.46 + t * 0.19),
-            hairPoint(-side * 0.19, 0.82 + 0.1 * t),
+      if (i === 3 || i === 5 || i === 4) {
+        const side = i === 4 ? -1 : 1
+        for (let j = 0; j < 36; j++) {
+          const t = j / 35
+          strand(
             [
-              side * 0.034,
-              ey + S * (0.089 - t * (i === 4 ? 0.019 : i === 3 ? 0.031 : 0.047)),
-              ez + 0.031 + t * 0.002,
+              hairPoint(-side * 0.42, 0.46 + t * 0.19),
+              hairPoint(-side * 0.19, 0.82 + 0.1 * t),
+              [
+                side * 0.034,
+                ey + S * (0.089 - t * (i === 4 ? 0.019 : i === 3 ? 0.031 : 0.047)),
+                ez + 0.031 + t * 0.002,
+              ],
+              [side * 0.066, ey + S * (0.054 - t * 0.04), ez + 0.006],
+              [side * 0.073, ey + S * (0.018 - t * 0.042), ez - 0.022 - t * 0.01],
             ],
-            [side * 0.066, ey + S * (0.054 - t * 0.04), ez + 0.006],
-            [side * 0.073, ey + S * (0.018 - t * 0.042), ez - 0.022 - t * 0.01],
+            0.0038,
+            j % 6 ? hair : gloss,
+          )
+        }
+      }
+    }
+    if (female) {
+      for (const s of i === 5 ? [-1, 1] : [1]) {
+        const x = i === 5 ? s * 0.041 : 0
+        oval(head, hair, x, ey + (i === 1 ? 0.064 : 0.013), ez - 0.164, 0.041, 0.04, 0.04)
+        if (i !== 1) {
+          oval(head, hair, x, ey - 0.078, ez - 0.166, 0.029, 0.108, 0.033).rotation.x = 0.28
+          oval(head, mat(i === 5 ? 0x233452 : 0x973d32), x, ey - 0.025, ez - 0.178, 0.039, 0.01, 0.04)
+        }
+      }
+    }
+
+    look = eyes(head, meta, oval)
+    for (const s of [-1, 1]) {
+      const X = s * ex
+      if (i === 2 || i === 3) {
+        const rim = new T.Mesh(new T.TorusGeometry(1, 0.041, 6, 42), dark)
+        rim.position.set(X, ey, ez + 0.032)
+        rim.scale.set(0.026, 0.019, 0.026)
+        head.add(rim)
+        line(
+          head,
+          dark,
+          [
+            [0, ey + 0.003, ez + 0.034],
+            [s * 0.006, ey + 0.003, ez + 0.032],
           ],
-          0.0038,
-          j % 6 ? hair : gloss,
+          0.0012,
+        )
+        line(
+          head,
+          dark,
+          [
+            [X + s * 0.026, ey, ez + 0.032],
+            [s * 0.068, ey, ez],
+            [s * 0.072, ey - 0.003, ez - 0.065],
+          ],
+          0.0013,
         )
       }
+      const k = s > 0 ? 'l' : 'r',
+        key = 'foot_' + k
+      shoe(i, s, rest[key], V(...meta.bones['ball_' + k][2]), meta.bottom, scale, attach(key), mat, line)
     }
-  }
-  if (female) {
-    for (const s of i === 5 ? [-1, 1] : [1]) {
-      const x = i === 5 ? s * 0.041 : 0
-      oval(head, hair, x, ey + (i === 1 ? 0.064 : 0.013), ez - 0.164, 0.041, 0.04, 0.04)
-      if (i !== 1) {
-        oval(head, hair, x, ey - 0.078, ez - 0.166, 0.029, 0.108, 0.033).rotation.x = 0.28
-        oval(head, mat(i === 5 ? 0x233452 : 0x973d32), x, ey - 0.025, ez - 0.178, 0.039, 0.01, 0.04)
+    // Merge fine strands, brows, spectacles and footwear by material and bone.
+    for (const parent of [
+      head,
+      ...Object.values(bones).flatMap((b) => b.children.filter((c) => c.isGroup && c !== head)),
+    ]) {
+      const batches = new Map()
+      for (const part of parent.children) {
+        if (!part.isMesh) continue
+        const key = part.material.type + part.material.color.getHexString()
+        if (!batches.has(key)) batches.set(key, [])
+        batches.get(key).push(part)
       }
+      for (const parts of batches.values())
+        if (parts.length > 1) {
+          const chunks = parts.map((m) => {
+            m.updateMatrix()
+            m.geometry.deleteAttribute('uv')
+            return m.geometry.applyMatrix4(m.matrix)
+          })
+          const combined = mergeGeometries(chunks)
+          parent.remove(...parts)
+          parent.add(new T.Mesh(combined, parts[0].material))
+          chunks.forEach((g) => g.dispose())
+        }
     }
-  }
-
-  const look = eyes(head, meta, oval)
-  for (const s of [-1, 1]) {
-    const X = s * ex
-    if (i === 2 || i === 3) {
-      const rim = new T.Mesh(new T.TorusGeometry(1, 0.041, 6, 42), dark)
-      rim.position.set(X, ey, ez + 0.032)
-      rim.scale.set(0.026, 0.019, 0.026)
-      head.add(rim)
-      line(
-        head,
-        dark,
-        [
-          [0, ey + 0.003, ez + 0.034],
-          [s * 0.006, ey + 0.003, ez + 0.032],
-        ],
-        0.0012,
-      )
-      line(
-        head,
-        dark,
-        [
-          [X + s * 0.026, ey, ez + 0.032],
-          [s * 0.068, ey, ez],
-          [s * 0.072, ey - 0.003, ez - 0.065],
-        ],
-        0.0013,
-      )
-    }
-    const k = s > 0 ? 'l' : 'r',
-      key = 'foot_' + k
-    shoe(i, s, rest[key], V(...meta.bones['ball_' + k][2]), meta.bottom, scale, attach(key), mat, line)
-  }
-  // Merge fine strands, brows, spectacles and footwear by material and bone.
-  for (const parent of [
-    head,
-    ...Object.values(bones).flatMap((b) => b.children.filter((c) => c.isGroup && c !== head)),
-  ]) {
-    const batches = new Map()
-    for (const part of parent.children) {
-      if (!part.isMesh) continue
-      const key = part.material.type + part.material.color.getHexString()
-      if (!batches.has(key)) batches.set(key, [])
-      batches.get(key).push(part)
-    }
-    for (const parts of batches.values())
-      if (parts.length > 1) {
-        const chunks = parts.map((m) => {
-          m.updateMatrix()
-          m.geometry.deleteAttribute('uv')
-          return m.geometry.applyMatrix4(m.matrix)
-        })
-        const combined = mergeGeometries(chunks)
-        parent.remove(...parts)
-        parent.add(new T.Mesh(combined, parts[0].material))
-        chunks.forEach((g) => g.dispose())
-      }
   }
   const aim = (name, x, y, z) => {
     const b = bones[name],
@@ -412,7 +426,8 @@ export async function actor(i) {
     const q = new T.Quaternion().setFromUnitVectors(dir, V(x, y, z).normalize())
     b.quaternion.copy(b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q))
   }
-  function pose(sit, time, mood = 'Natural') {
+  function expression(time, mood = 'Natural') {
+    if (level) return
     const phase = time + i * 0.89
     const blinkPhase = (time + 1.21 + 0.46 * i) % (4.77 - i * 0.14)
     const blink = Math.exp(-(((blinkPhase - 0.8) / 0.074) ** 2))
@@ -421,6 +436,9 @@ export async function actor(i) {
     mesh.morphTargetInfluences[0] = smile
     mesh.morphTargetInfluences[1] = blink
     look(phase, blink)
+  }
+  function pose(sit, time, mood = 'Natural') {
+    expression(time, mood)
     const wave = Math.sin(time * 1.45 + i)
     root.position.y = 0.018 - meta.bottom * scale
     bones.spine_02.rotation.x = (sit ? 0.115 : 0.014) + wave * 0.009
@@ -454,6 +472,12 @@ export async function actor(i) {
   })
   return {
     root,
+    meta,
+    bones,
+    rest,
+    scale,
+    mesh,
+    expression,
     pose,
     eyes: () => head.localToWorld(V(0, ey, ez)),
     seat: () => bones.thigh_l.getWorldPosition(V()).y - 0.087 * scale,

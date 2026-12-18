@@ -342,9 +342,9 @@ function accessory(kind) {
   }
   return new T.Mesh(cache.get(kind), propMat)
 }
-export function localModel(a, shade) {
+export function localModel(a, shade, motionOnly = false) {
   const actor = new T.Group()
-  const rig = skeleton()
+  const rig = motionOnly ? { palette: null } : skeleton()
   const u = {
     lift: { value: 0 },
     links: { value: rig.palette },
@@ -353,9 +353,9 @@ export function localModel(a, shade) {
     reachL: { value: new T.Vector3() },
     reachR: { value: new T.Vector3() },
   }
-  const mesh = new T.Mesh(body(a, true), clothes(u))
-  mesh.receiveShadow = true
-  actor.add(mesh)
+  const mesh = motionOnly ? null : new T.Mesh(body(a, true), clothes(u))
+  if (mesh) mesh.receiveShadow = true
+  if (mesh) actor.add(mesh)
   const shadow = new T.Mesh(new T.PlaneGeometry(0.83, 0.94), shade)
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.01
@@ -383,7 +383,7 @@ export function localModel(a, shade) {
     const child = a.p.age < 12,
       scale = child ? 0.73 : 0.96 + 0.043 * Math.cos(a.i * 4)
     actor.scale.setScalar(scale)
-    mesh.geometry = body(a, dist > 3.3)
+    if (mesh) mesh.geometry = body(a, dist > 3.3)
     actor.position.set(a.x, a.floor || (Math.abs(a.z + 41) < 7 ? 0.022 : 0.003), a.z)
     const blend = 1 - Math.exp(-dt * 8)
     yaw += blend * Math.atan2(Math.sin(a.yaw - yaw), Math.cos(a.yaw - yaw))
@@ -584,10 +584,11 @@ export function localModel(a, shade) {
       const item = parts[name]
       if (item?.visible) item.position.add(R).sub(right)
     }
-    rig.pose(mesh.geometry.userData.bind, L, R, a.phase, pace, sit, ride, lean, Math.sin(ride * Math.PI))
+    if (mesh)
+      rig.pose(mesh.geometry.userData.bind, L, R, a.phase, pace, sit, ride, lean, Math.sin(ride * Math.PI))
     u.gait.value.set(a.phase, pace, sit, ride)
     u.posture.value.set(idle * 0.23, turn, lean, nod)
     actor.updateMatrixWorld(true)
   }
-  return { actor, display }
+  return { actor, display, signals: u, parts }
 }

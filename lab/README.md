@@ -1,5 +1,7 @@
 # Hẻm 47 character study
 
+[Phase 2 animations and crowd measurements](PHASE2.md)
+
 [Open the standalone study](https://thewholegovernment.github.io/vietnam-game/study/lab.html?time=8). Select a resident and a pose, drag to orbit and slide the time to compare the same face in different daylight. Choose Neutral, Natural or Smile. Play animates blinks, gaze, facial expression in Natural mode, and small head and torso movements. Shoes gives a low camera angle for checking foot contact. Reset returns the camera to its starting angle.
 
 ![Standing](../review/lab/standing.jpg)

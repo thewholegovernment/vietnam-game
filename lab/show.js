@@ -1,3 +1,4 @@
+import { actions, retarget } from './motion.js'
 import * as T from 'three'
 import { courtyard } from './courtyard.js'
 import { actor } from './actor.js'
@@ -44,11 +45,16 @@ const names = [
   'An · Student',
 ]
 const cache = []
+const motion = document.querySelector('#motion')
+motion.add(new Option('Still poses', ''))
+for (const [k, v] of Object.entries(actions)) motion.add(new Option(v, k))
+let t = 0,
+  previous = -1
 let current,
   mood = 'Natural',
   mode = 'Full body',
   angle = 0.28
-function render(t = 0) {
+function render(time = t) {
   if (!current) return
   const w = capture ? innerWidth : stage.clientWidth,
     hgt = capture ? innerHeight : stage.clientHeight
@@ -61,14 +67,31 @@ function render(t = 0) {
   const sit = mode === 'Seated',
     feet = mode === 'Shoes',
     face = mode === 'Portrait'
-  current.pose(sit, t, mood)
-  stool.visible = sit
+  const activity = motion.value
+  if (activity) {
+    current.driver.update(activity, time, previous < 0 ? 1 : Math.max(0, time - previous), 2, mood)
+    previous = time
+  } else current.pose(sit, time, mood)
+  stool.visible = sit && !activity
   stool.scale.y = current.seat()
   const eye = current.eyes()
-  const h = feet ? 0.175 : face ? eye.y : sit ? 0.61 : 0.89
+  const h = activity && !face && !feet ? 0.85 : feet ? 0.175 : face ? eye.y : sit ? 0.61 : 0.89
   const d =
-    (feet ? 1.08 : face ? (+select.value === 0 ? 0.69 : 0.59) : sit ? 2.87 : 3.13) *
-    Math.max(1, 0.55 / camera.aspect)
+    (activity && !face && !feet
+      ? ['ride', 'repair', 'wash'].includes(activity)
+        ? 4.55
+        : activity === 'rally'
+          ? 4.45
+          : 3.52
+      : feet
+        ? 1.08
+        : face
+          ? +select.value === 0
+            ? 0.69
+            : 0.59
+          : sit
+            ? 2.87
+            : 3.13) * Math.max(1, 0.55 / camera.aspect)
   camera.updateProjectionMatrix()
   camera.position.set(
     d * Math.sin(angle),
@@ -98,9 +121,14 @@ async function show(i, v = mode, a = angle) {
   const ticket = ++serial,
     next = await (cache[i] ??= actor(i))
   if (ticket !== serial) return
-  if (current) scene.remove(current.root)
+  if (current) scene.remove(current.driver.group)
   current = next
-  scene.add(current.root)
+  current.driver ??= retarget(current, i)
+  previous = -1
+  if (v === 'Seated') motion.value = ''
+  scene.add(current.driver.group)
+  current.driver.source.actor.visible = !!motion.value
+  if (!motion.value) current.driver.reset()
   mode = v
   angle = a
   select.value = i
@@ -129,6 +157,12 @@ for (const label of ['Neutral', 'Natural', 'Smile']) {
   document.querySelector('#moods').append(b)
 }
 window.show = show
+if (capture)
+  window.motionFrame = (i, key, time, view) => {
+    motion.value = key
+    t = time
+    return show(i, 'Full body', view)
+  }
 
 if (!capture) {
   show(0)
@@ -136,7 +170,6 @@ if (!capture) {
   let start,
     base,
     playing = false,
-    t = 0,
     last = 0
   const play = document.querySelector('#play')
   function advance(now) {
@@ -148,6 +181,11 @@ if (!capture) {
     render(t)
     requestAnimationFrame(advance)
   }
+  motion.onchange = async () => {
+    t = 0
+    await show(+select.value, 'Full body', motion.value === 'ride' ? 1.04 : 0.34)
+    if (motion.value && !playing) play.click()
+  }
   play.onclick = () => {
     playing = !playing
     play.textContent = playing ? 'Pause' : 'Play'
@@ -156,6 +194,7 @@ if (!capture) {
   document.querySelector('#reset').onclick = () => {
     angle = 0.28
     t = 0
+    previous = -1
     render()
   }
   stage.onpointerdown = (e) => {

@@ -174,12 +174,35 @@
         padding: 6px 9px;
       }
     }
+    #motion {
+      display: block;
+      grid-column: 1/-1;
+      width: 100%;
+    }
+    a {
+      color: #efc784;
+      font-size: 14px;
+      grid-column: 1/-1;
+    }
+    @media (min-width: 761px) and (max-height: 840px) {
+      aside {
+        padding: 16px;
+        gap: 8px;
+      }
+      #people button {
+        padding: 5px 8px;
+      }
+      p {
+        display: none;
+      }
+    }
   </style>
   <aside>
     <small>Hẻm 47　/　Gò Vấp</small>
     <h1>Character study</h1>
     <select id="person" aria-label="Character"></select>
     <div id="people"></div>
+    <select id="motion" aria-label="Activity"></select>
     <div id="poses"></div>
     <div id="moods" aria-label="Expression"></div>
     <label
@@ -190,6 +213,7 @@
     ></label>
     <input hidden id="cycle" type="checkbox" />
     <div id="controls"><button id="play">Play</button><button id="reset">Reset</button></div>
+    <a href="./crowd.html">Crowd benchmark →</a>
     <p>Drag to orbit. Use the arrow keys to switch residents.</p>
   </aside>
   <main id="stage"></main>
