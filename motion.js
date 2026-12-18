@@ -1,3 +1,6 @@
+import { pack } from './fleet.js'
+import { handMesh, footwear } from './anatomy.js'
+import { tools } from './tailoring.js'
 import * as T from 'three'
 import { sound } from './feedback.js'
 export function ease(t, lo = 0, hi = 1) {
@@ -61,11 +64,36 @@ export function updateGesture(dt) {
 
 // One instanced mesh for the visible first-person silhouette. Local -Z faces forward.
 export function embodiment(scene, camera) {
-  const mesh = new T.InstancedMesh(
-    new T.SphereGeometry(1, 12, 8),
-    new T.MeshStandardMaterial({ roughness: 0.84 }),
-    36,
-  )
+  // Non-circular cloth sections taper toward cuffs. Preserve a little
+  // extra length at the overlap for a flexed knee or elbow.
+  const profile = [
+    [-1, 0.08],
+    [-0.94, 0.61],
+    [-0.76, 0.88],
+    [-0.42, 1],
+    [0.05, 0.96],
+    [0.43, 0.86],
+    [0.65, 0.79],
+    [0.74, 0.84],
+    [0.81, 0.75],
+    [0.96, 0.63],
+    [1, 0.1],
+  ]
+  const vertices = [],
+    triangles = []
+  for (const [j, [height, r]] of profile.entries())
+    for (let i = 0; i < 12; i++) {
+      const t = (i * Math.PI) / 6,
+        k = j * 12 + i,
+        l = j * 12 + ((i + 1) % 12)
+      vertices.push(r * Math.sin(t), height, r * Math.cos(t) + 0.1 * Math.sin(height * 3))
+      if (j) triangles.push(k - 12, l - 12, k, k, l - 12, l)
+    }
+  const section = new T.BufferGeometry()
+  section.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  section.setIndex(triangles)
+  section.computeVertexNormals()
+  const mesh = new T.InstancedMesh(section, new T.MeshStandardMaterial({ roughness: 0.84 }), 36)
   scene.add(mesh)
   mesh.frustumCulled = false
   const obj = new T.Object3D(),
@@ -73,7 +101,6 @@ export function embodiment(scene, camera) {
     dir = new T.Vector3(),
     color = new T.Color()
   const denim = 0x293443,
-    shoe = 0x453733,
     skin = 0xbd805d,
     jacket = 0x205647
   const wrist = new T.Vector3(),
@@ -101,6 +128,24 @@ export function embodiment(scene, camera) {
     bend.lerpVectors(elbow, wrist, 0.84)
     limb(0x143d36, bend.x, bend.y, bend.z, wrist.x, wrist.y, wrist.z, 0.048)
   }
+  // Keep articulated endpoints in the same local frame as the IK chains.
+  const tips = [-1, 1].map((side) => {
+    function bake(build) {
+      const root = new T.Group()
+      root.userData.age = 0
+      build(tools(root))
+      const part = new T.Mesh(
+        pack(root)[0],
+        new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }),
+      )
+      mesh.add(part)
+      return part
+    }
+    const foot = bake((tool) => footwear(tool, skin, -side, 3, false))
+    foot.rotation.y = Math.PI - 0.09 * side
+    const hand = bake((tool) => handMesh(tool, skin, -side, false))
+    return { foot, hand }
+  })
   let count
   function limb(c, x, y, z, X, Y, Z, r, w = r) {
     obj.position.set((x + X) / 2, (y + Y) / 2, (z + Z) / 2)
@@ -156,8 +201,9 @@ export function embodiment(scene, camera) {
         0.26 * sit
       limb(denim, side * 0.098, -0.61, -0.028, knee, ky, kz, 0.09, 0.1)
       limb(denim, knee, ky, kz, fx, fy, fz, 0.068)
-      limb(shoe, fx, fy, fz + 0.055, fx, fy - 0.016, fz - 0.16, 0.055, 0.053)
-      limb(0x1f2021, fx, fy - 0.047, fz + 0.06, fx, fy - 0.05, fz - 0.17, 0.05, 0.021)
+      const { foot, hand } = tips[side === 1 ? 1 : 0]
+      foot.position.set(fx, fy + 0.011, fz)
+      hand.visible = false
       if (seated && ride.wrists[side === 1 ? 0 : 1].parent.visible) {
         sleeve(side, ride.wrists[side === 1 ? 0 : 1])
       } else {
@@ -168,18 +214,9 @@ export function embodiment(scene, camera) {
           wz = -0.12 + 0.11 * stride - reach * (sip ? 0.19 : 0.47)
         limb(jacket, side * 0.19, -0.22, 0.05, side * 0.262, -0.5 + 0.16 * reach, -0.08, 0.077)
         limb(jacket, side * 0.262, -0.5 + 0.16 * reach, -0.08, wx, wy, wz, 0.058)
-        limb(skin, wx, wy, wz, wx, wy - 0.09 + 0.1 * reach, wz - 0.08, 0.046, 0.037)
-        for (let i = 0; i < 4; i++)
-          limb(
-            skin,
-            wx - 0.023 + i * 0.016,
-            wy - 0.08 + 0.09 * reach,
-            wz - 0.06,
-            wx - 0.023 + i * 0.016,
-            wy - 0.136 + 0.11 * reach,
-            wz - 0.119,
-            0.011,
-          )
+        hand.visible = true
+        hand.position.set(wx, wy - 0.04 + 0.04 * reach, wz - 0.042)
+        hand.rotation.set(-0.99 * (1 - reach), Math.PI, side * 0.35)
         if (reach && sip) {
           if (kind === 'bread')
             limb(0xce8c41, wx - 0.13, wy - 0.05, wz - 0.06, wx + 0.036, wy + 0.042, wz - 0.12, 0.05)

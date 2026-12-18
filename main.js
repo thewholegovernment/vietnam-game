@@ -1651,6 +1651,13 @@ let lastWind = 0,
 const velocity = new V(),
   up = new V(0, 1, 0)
 const dev = params.has('dev')
+if (dev) {
+  const link = document.createElement('a')
+  link.href = './residents.html'
+  link.textContent = 'Character studio'
+  link.style.color = 'inherit'
+  document.querySelector('details').append(link)
+}
 export const game = courier({
   look,
   ride,

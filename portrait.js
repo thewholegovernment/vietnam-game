@@ -3,6 +3,11 @@ import { packedMaterial } from './fleet.js'
 
 // Portrait coordinates are millimetres from the eye line. Paint in the
 // same space used for sculpting, independent of head width and pose.
+const seconds = {
+  get value() {
+    return performance.now() * 0.001
+  },
+}
 let atlas
 function pigment() {
   const canvas = document.createElement('canvas')
@@ -137,11 +142,22 @@ export function characterMaterial() {
    float fade=1.-smoothstep(.003,.014,length(fwidth(weave)));
    float pattern=surface.z<-.5?stripe*crossThread*.12+.11*(stripe+crossThread):.115*stripe;
    diffuseColor.rgb*=1.+fade*pattern;
+   roughnessFactor=clamp(surface.x+.035*fade*crossThread,.48,.98);
  }
  float metalnessFactor=max(0.,surface.y);
  if(painted){
-   vec3 tex=texture2D(pigment,vec2(-surface.y,surface.z)).rgb;
+   vec2 uv=vec2(-surface.y,surface.z);
+   if(uv.y>.125){
+     vec2 eye=vec2(mod(uv.x,.5)-.25,mod(uv.y-.375,.4375));
+     eye.y-=step(.21,eye.y)*.4375;
+     float mask=(1.-smoothstep(.021,.033,abs(abs(eye.x)-.06)))*(1.-smoothstep(.007,.014,abs(eye.y)));
+     float t=portraitTime+modelPhase;
+     uv.x-=.0028*mask*sin(1.87*t+.54*sin(t));
+     uv.y+=.017*mask*smoothstep(.994,.9999,cos(1.65*t+.24*sin(1.19*t)));
+   }
+   vec3 tex=texture2D(pigment,uv).rgb;
    diffuseColor.rgb*=tex;
+   if(surface.z<.125) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.17,.156),step(.93,vColor.r)*.53);
    roughnessFactor=surface.x;
  }
  `,
@@ -150,9 +166,16 @@ export function characterMaterial() {
   m.customProgramCacheKey = () => 'portrait-v1'
   m.onBeforeCompile = (s) => {
     base(s)
+    s.uniforms.portraitTime = seconds
+    s.vertexShader =
+      'varying float modelPhase;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n modelPhase=modelMatrix[3].x*2.1+modelMatrix[3].z;',
+      )
     s.uniforms.pigment = { value: (atlas ??= pigment()) }
     s.fragmentShader =
-      'uniform sampler2D pigment;\n' +
+      'uniform sampler2D pigment;uniform float portraitTime;varying float modelPhase;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -169,7 +192,7 @@ export function characterMaterial() {
 const bell = (x, w) => Math.exp((-x * x) / (w * w))
 export function visage(parent, tools, id, long, skin, low, helmet) {
   const { rings, oval, cord } = tools(parent)
-  const older = id % 5 === 4 || id % 7 === 3
+  const older = parent.userData.years ? parent.userData.years >= 53 : id % 5 === 4 || id % 7 === 3
   const w = (long ? 0.938 : 1) + 0.045 * Math.sin(id * 7.8),
     jaw = (long ? 0.91 : 1) + 0.084 * Math.cos(id * 5)
   const rows = [
@@ -197,7 +220,7 @@ export function visage(parent, tools, id, long, skin, low, helmet) {
         -27, -23, -19, -15, -11, -8, -5, -3, 0, 3, 5, 8, 11, 15, 19, 24, 39, 59, 69, 80, 91, 101, 114, 119,
       ]
   const uv = [],
-    n = low ? 24 : 40
+    n = low ? 18 : 40
   const tint = new T.Color(skin)
   const ref = new T.Color(long ? 0xdfaa86 : 0xce936d)
   tint.setRGB(tint.r / ref.r, tint.g / ref.g, tint.b / ref.b)
@@ -264,9 +287,24 @@ export function visage(parent, tools, id, long, skin, low, helmet) {
   const hair = older ? 0x393332 : 0x201a18
   for (const s of [-1, 1]) {
     const x = s * w * 0.076
-    oval(skin, x, -0.013, -0.006, 0.014, 0.029, 0.017).rotation.z = -s * 0.15
+    rings(
+      skin,
+      [
+        [-0.041, 0.003, 0.004],
+        [-0.036, 0.009, 0.009],
+        [-0.022, 0.011, 0.014],
+        [-0.003, 0.013, 0.016],
+        [0.01, 0.012, 0.015],
+        [0.015, 0.004, 0.008],
+      ],
+      low ? 6 : 12,
+      (v, a) => {
+        v.x += x + s * v.y * 0.19
+        v.z -= 0.007 + v.y * 0.27
+      },
+      0.66,
+    )
     if (!low) {
-      oval(new T.Color(skin).multiplyScalar(0.54), x + s * 0.009, -0.011, -0.005, 0.003, 0.018, 0.011)
       cord(
         skin,
         0.0028,
@@ -280,7 +318,7 @@ export function visage(parent, tools, id, long, skin, low, helmet) {
   }
   // Follow the skull section at each hairline height. Sweep the part
   // backwards in layers and taper individual locks into the temples.
-  const cols = low ? 26 : 52,
+  const cols = low ? 16 : 44,
     hairUV = []
   const style = id % 3
   const cropped = !long && (older || style === 1)
@@ -299,7 +337,7 @@ export function visage(parent, tools, id, long, skin, low, helmet) {
       0.018 * bell(f - 0.29, 0.105) +
       (older ? 0.009 : 0) +
       0.006 * Math.sin(3 * a + id) +
-      0.003 * Math.sin(13 * a + id) +
+      0.0016 * Math.sin(13 * a + id) +
       0.006 * bell(Math.sin(a) - part, 0.13)
     const y = start + (0.119 - start) * Math.sin(t * Math.PI * 0.5)
     const k = Math.max(
@@ -336,7 +374,7 @@ export function visage(parent, tools, id, long, skin, low, helmet) {
       const a = (k - 8) * 0.142 + 0.037 * Math.sin(k * 4 + id)
       const dir = long ? Math.sign(a - 0.15) : style === 1 ? -1 : 1
       const drop =
-        (long || cropped ? 0.001 : style === 0 ? 0.018 : 0.007) * (0.65 + 0.35 * Math.sin(5 * k + id))
+        (long || cropped ? 0.001 : style === 0 ? 0.012 : 0.005) * (0.65 + 0.35 * Math.sin(5 * k + id))
       const strands = []
       const lock = rings(
         older ? 0xe9dacf : 0xada399,
@@ -362,7 +400,49 @@ export function visage(parent, tools, id, long, skin, low, helmet) {
     }
   }
   if (long) {
-    oval(hair, 0, -0.037, -0.106, 0.052, 0.055, 0.054)
-    if (helmet || id % 4 === 1) oval(hair, 0, -0.116, -0.129, 0.036, 0.104, 0.032).rotation.x = 0.28
+    const loose = !helmet && id % 6 === 3
+    const tail = helmet || id % 4 === 1
+    for (let j = 0; j < (loose ? 9 : 1); j++) {
+      const at = loose ? (j - 4) * 0.32 : 0,
+        strand = []
+      const locks = rings(
+        hair,
+        loose
+          ? [
+              [-0.31, 0.01],
+              [-0.28, 0.024],
+              [-0.19, 0.03],
+              [-0.09, 0.028],
+              [-0.028, 0.034],
+              [0.04, 0.021],
+            ]
+          : tail
+            ? [
+                [-0.25, 0.009],
+                [-0.185, 0.032],
+                [-0.12, 0.038],
+                [-0.081, 0.029],
+                [-0.067, 0.023],
+                [-0.045, 0.047],
+                [0.017, 0.042],
+                [0.03, 0.01],
+              ]
+            : [
+                [-0.089, 0.012],
+                [-0.074, 0.044],
+                [-0.046, 0.056],
+                [-0.014, 0.047],
+                [0.008, 0.01],
+              ],
+        low ? 7 : 15,
+        (v, a) => {
+          v.x += Math.sin(at) * 0.081 + 0.009 * Math.sin(v.y * 23 + id)
+          v.z -= loose ? 0.096 * Math.cos(at) + 0.04 + Math.max(0, -v.y - 0.14) * 0.46 : 0.111 - 0.29 * v.y
+          strand.push(-(0.46 + 0.23 * Math.sin(a) + 0.02 * j), 0.06 + v.y * 0.15)
+        },
+      )
+      locks.geometry.userData.paint = strand
+      locks.material.color.setHex(older ? 0xded6ca : 0x9b948d)
+    }
   }
 }

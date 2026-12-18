@@ -116,7 +116,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       band = j < 0 ? -1 : j < 24 ? 0 : j < 42 ? 1 : j < 48 ? 2 : 3
     const path = band < 0 ? route(i) : routes[band],
       length = path.getLength()
-    const far = (farModels[i % 8] ??= vehicle(i % 8, true, material)).clone()
+    const variant = (j < 0 ? i : j + 8) % 8
+    const far = (farModels[variant] ??= vehicle(variant, true, material)).clone()
     const shadow = new T.Mesh(new T.PlaneGeometry(1.21, 2.65), shade)
     shadow.rotation.x = -Math.PI / 2
     const group = new T.Group()
@@ -132,6 +133,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     return {
       i,
       band,
+      variant,
       path,
       length,
       group,
@@ -182,7 +184,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         )
           goal = Math.min(goal, Math.max(0, (ahead - 9) * 1.34))
       }
-      goal *= 1 - 0.31 * rainfall.value
+      goal *= (b.profile?.speed ?? 1) * (1 - 0.31 * rainfall.value)
       let target = 0
       function avoid(x, z, r, human) {
         const dx = x - p.x,
@@ -265,6 +267,24 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         p.x = px
         p.z = pz
       }
+      // Reserve the space occupied by a crossing resident even when
+      // steering avoidance runs out of room on a bend.
+      if (
+        b.band !== 2 &&
+        neighbors.some(
+          (a) =>
+            a.visible &&
+            Math.abs(a.x - p.x) < 1.4 &&
+            Math.abs(a.z - p.z) < 1.4 &&
+            gapSquared(a.x - p.x, a.z - p.z, dir) < 0.31 &&
+            Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(a.x - px, a.z - pz),
+        )
+      ) {
+        b.speed = 0
+        b.d = d
+        p.x = px
+        p.z = pz
+      }
       b.spin += (dt * b.speed) / 0.289
       p.y = b.band === 2 ? 6.03 : (p.z < Z + 5.2 ? 0.019 : 0.004) + 0.004 * Math.sin(p.x * 3.6 + p.z * 2)
       path.getPointAt(((b.d + 0.74) % length) / length, ahead)
@@ -281,9 +301,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     let built = false
     for (const mesh of people) {
       const d = eye.distanceTo(mesh.position)
-      const shift = minute + Math.round(16 * Math.sin(mesh.position.z))
-      mesh.visible =
-        d < (economy ? 18 : 28) && shift >= (mesh.userData.pose === 'seated' ? 357 : 302) && shift < 1335
+      mesh.visible = d < (economy ? 18 : 28) && mesh.userData.worker?.action !== 'inside'
       if (mesh.visible) mesh.userData.select(d)
     }
     for (const b of pool) {
@@ -293,7 +311,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       if (!b.group.visible) continue
       if (!b.near && (!built || distance < 9) && distance < (economy ? 13 : 19)) {
         built = true
-        b.near = (closeModels[b.i % 8] ??= vehicle(b.i % 8, false, material)).clone()
+        b.near = (closeModels[b.variant] ??= vehicle(b.variant, false, material)).clone()
         b.group.add(b.near)
       }
       const near = b.near && distance < (economy ? 9 : 16)
@@ -327,7 +345,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     minute = now
     for (const b of pool) {
       const { i, p } = b
-      const local = (minute + ((i * 7) % 41) - 20 + 1440) % 1440
+      const slot = b.profile?.slot ?? i
+      const local = (minute + ((slot * 7) % 41) - 20 + 1440) % 1440
       const reduction =
         local < 300 || local >= 1320
           ? 0.82
@@ -344,7 +363,11 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         camera.position.distanceToSquared(p) > (b.band >= 0 ? 47 : 66) ** 2 ||
         (camera.position.z >= -29 && Math.abs(p.x) > 3.4)
       )
-        b.offDuty = i !== 0 && ((i * 17) % 53) / 53 < reduction
+        b.offDuty =
+          i !== 0 &&
+          (b.profile?.shift === 'night'
+            ? local >= 360 && local < 1000
+            : local < 300 || local >= 1320 || ((slot * 17) % 53) / 53 < reduction)
     }
     neighbors = locals
     const n = Math.ceil(dt / 0.025)

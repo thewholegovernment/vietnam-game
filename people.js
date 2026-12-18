@@ -23,59 +23,7 @@ function sculpt(root, far) {
 }
 const jackets = [0x147852, 0x8687aa, 0x385577, 0xeadcc2, 0x973337, 0x365858, 0xce6633, 0xead6cb]
 function person(root, id, pose, far, seat) {
-  if (!far) return tailor(root, id, pose, seat, jackets[id % jackets.length])
-  const { oval, limb } = sculpt(root, far)
-  const passenger = pose === 'passenger',
-    rides = pose === 'ride' || passenger,
-    standing = pose === 'vendor'
-  const skin = [0xb57852, 0xdca47b, 0xc78962][id % 3],
-    pants = id % 2 ? 0x303039 : 0x344051
-  const jacket = jackets[id % jackets.length],
-    helmet = [0x159457, 0xf0e6dd, 0x243354, 0xb82726, 0x373538][id % 5]
-  const z = passenger ? -0.486 : rides ? -0.112 : 0,
-    y = seat + 0.088,
-    forward = pose === 'ride' ? 0.085 : 0.033
-  const p = (x, h, d) => new T.Vector3(x, y + h, z + d)
-  oval(pants, 0, y, z, 0.164, 0.105, 0.14)
-  oval(jacket, 0, y + 0.263, z + forward * 0.5, 0.191, 0.302, 0.132).rotation.x = forward * 1.85
-  oval(jacket, 0, y + 0.433, z + forward, 0.214, 0.113, 0.123)
-  oval(skin, 0, y + 0.55, z + forward, 0.072, 0.113, 0.073)
-  const Y = y + (id % 2 ? 0.595 : 0.638),
-    Z = z + forward + 0.027
-  oval(skin, 0, Y, Z, 0.092, 0.125, 0.104)
-  oval(dark, 0, Y + 0.038, Z - 0.037, 0.102, 0.112, 0.102)
-  if (rides) {
-    oval(helmet, 0, Y + 0.065, Z - 0.012, 0.125, 0.109, 0.143, 0.3)
-    oval(helmet, 0, Y + 0.047, Z + 0.102, 0.117, 0.014, 0.082, 0.3)
-    if (id % 3 !== 2) oval(id % 2 ? 0xdde7ed : 0x9cc5c9, 0, Y - 0.046, Z + 0.075, 0.092, 0.065, 0.063)
-    if (id % 2) oval(dark, 0, Y - 0.101, Z - 0.123, 0.047, 0.114, 0.05).rotation.x = 0.4
-  } else if (id % 2) oval(dark, 0, Y, Z - 0.12, 0.068, 0.071, 0.071)
-  for (const s of [-1, 1]) {
-    const hip = p(s * 0.099, 0, 0),
-      knee = p(
-        s * (rides ? 0.204 : 0.145),
-        standing ? -0.39 : rides ? -0.159 : 0.025,
-        standing ? 0.025 : passenger ? 0.216 : 0.34,
-      )
-    const footY = rides ? (passenger ? 0.34 : 0.227) : 0.055
-    const ankle = new T.Vector3(
-      s * (rides ? 0.197 : 0.166),
-      footY,
-      z + (standing ? 0.05 * s : passenger ? 0.079 : rides ? 0.213 : 0.31 + 0.043 * s),
-    )
-    limb(pants, hip, knee, 0.094)
-    limb(pants, knee, ankle, 0.066)
-    oval(dark, ankle.x, footY, ankle.z + 0.05, 0.065, 0.05, 0.132)
-    const shoulder = p(s * 0.169, 0.432, forward)
-    const elbow = p(s * 0.249, 0.21, passenger ? 0.046 : rides ? 0.18 : 0.084)
-    const hand =
-      pose === 'ride'
-        ? new T.Vector3(s * 0.276, seat + 0.246, 0.361)
-        : p(s * 0.16, standing ? 0.176 : passenger ? 0.135 : 0.105, standing ? 0.278 : 0.31)
-    limb(jacket, shoulder, elbow, 0.071)
-    limb(jacket, elbow, hand, 0.053)
-    oval(skin, hand.x, hand.y, hand.z, 0.049, 0.044, 0.065)
-  }
+  return tailor(root, id, pose, seat, jackets[id % jackets.length], far)
 }
 function packed(root, material) {
   root.userData.age = 0

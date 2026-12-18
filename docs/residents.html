@@ -4,10 +4,10 @@
     rel="icon"
     href="data:,"
   /><title>Hẻm 47 · Residents</title>
-  <style>body{background:#222;margin:0;font:14px system-ui}nav{color:#fff;background:#142122dd;border-radius:12px;align-items:center;gap:6px;padding:10px;display:flex;position:fixed;bottom:1em;left:50%;transform:translate(-50%)}select,input{max-width:26vw;font:inherit}</style>
-  <script type="module" crossorigin src="./assets/residents-CUTDxNbl.js"></script>
+  <style>body{background:#222;margin:0;font:14px system-ui}nav{color:#fff;background:#142122dd;border-radius:12px;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;width:min(94vw,680px);padding:10px;display:flex;position:fixed;bottom:1em;left:50%;transform:translate(-50%)}select,input{max-width:26vw;font:inherit}</style>
+  <script type="module" crossorigin src="./assets/residents-CW7Zg_db.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/fleet-FpdptceK.js">
-  <link rel="modulepreload" crossorigin href="./assets/light-D4QGjS49.js">
+  <link rel="modulepreload" crossorigin href="./assets/light-wopnsFap.js">
 
   <body>
     <nav>
@@ -18,6 +18,9 @@
         <option>ride</option></select
       ><select id="who" aria-label="Resident"></select
       ><input aria-label="Angle" type="range" min="-314" max="314" value="30" />
+      <label>Distance <input type="range" id="zoom" min=".55" max="2.6" step=".05" value="1" /></label>
+      <label>Sun <input type="range" id="sun" min="6" max="18" value="12" /></label>
+      <label><input type="checkbox" id="play" />Play</label>
     </nav>
   </body>
 </html>

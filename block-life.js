@@ -1,3 +1,4 @@
+import { shifts, separate } from './population.mjs'
 import * as T from 'three'
 import { rainfall } from './rain.js'
 import { localModel } from './local-model.js'
@@ -33,6 +34,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
     aisle: position(0, -1.689),
   }
   const { step, roster, save } = community(s, diningRoom)
+  const population = shifts(s, game.shops, life.people, life.pool)
   const doors = restaurants
     .filter((r) => r.reachable)
     .map((r, i) => {
@@ -84,7 +86,9 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
     }
     const jump = previous !== undefined && Math.abs(s.time - previous) > 45
     previous = s.time
+    population.update(roster, far)
     step(elapsed, far ? { x: 999, z: 999 } : watch, rainfall.value, blocked, parked)
+    separate(roster, population.staff, blocked)
     for (const a of roster) {
       const dist = Math.hypot(a.x - camera.position.x, a.z - camera.position.z)
       a.visible = !far && a.action !== 'inside' && dist < (mobile ? 17 : 25)
@@ -95,7 +99,11 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
         a.model = localModel(a, shade)
         scene.add(a.model.actor)
       }
-      a.model.display(time, jump || entering ? 1 : elapsed, dist, watch)
+      a.elapsed = (a.elapsed || 0) + elapsed
+      if (entering || jump || dist < 8 || a.elapsed > 0.09) {
+        a.model.display(time, jump || entering ? 1 : a.elapsed, dist, watch)
+        a.elapsed = 0
+      }
       if (dist < 8 && time > voiceAt) {
         const other = a.partner !== null
         const text = a.reaction
@@ -158,5 +166,13 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
       }
     }
   }
-  return { roster, update, save }
+  return {
+    roster,
+    update,
+    population,
+    save() {
+      save()
+      population.save()
+    },
+  }
 }

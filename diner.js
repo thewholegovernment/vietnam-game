@@ -1,3 +1,4 @@
+import { handMesh } from './anatomy.js'
 import * as T from 'three'
 import { tailor } from './tailoring.js'
 import { pack } from './fleet.js'
@@ -52,10 +53,11 @@ export function diner() {
   root.add(bones)
   const hand = new T.Group(),
     f = tools(hand)
-  f.oval(skin, -0.046, 0, 0.005, 0.022, 0.043, 0.041)
-  for (let i = 0; i < 4; i++)
-    f.oval(skin, -0.015, 0.025 - 0.016 * i, 0.04, 0.041, 0.009, 0.011).rotation.y = -0.19
-  f.oval(skin, -0.016, 0.017, -0.037, 0.039, 0.013, 0.014).rotation.y = 0.28
+  const grip = new T.Group()
+  handMesh(tools(grip), skin, -1, false, true)
+  grip.position.set(-0.045, 0, 0.01)
+  grip.rotation.z = -1.38
+  hand.add(grip)
   const palm = bake(hand)
   root.add(palm)
   function prop(kind) {

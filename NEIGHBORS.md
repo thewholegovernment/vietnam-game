@@ -24,8 +24,8 @@ Appointments vary by several minutes each day.
 - `local-model.js` packs each body into one draw and uses joint labels
   from `tailoring.js` to animate gait and gestures. The two detail meshes
   are built on demand and retained, with shared accessory geometry.
-- `traffic.js` retains the larger anonymous traffic pool and background
-  staff. Its vehicles slow down in rain and yield to nearby residents.
+- `traffic.js` uses persistent staff and drivers from `population.mjs`.
+  Vehicles slow down in rain and yield to nearby residents.
   Speech uses an installed local Vietnamese voice only. Effects use Web Audio.
   No remote calls are required for behavior or audio.
 
@@ -52,8 +52,8 @@ All models and props are still procedural.
 House interiors, the school and individual transactions are abstracted.
 Only selected public seats have resident routes. Props, rain protection,
 parking and mount transitions are visual approximations. Furniture and
-traffic clearance is local, not a global crowd solver. Stock staff and
-vehicles still change shifts separately from named residents.
+traffic clearance is local. See [the character update](CHARACTERS.md)
+for saved shifts, occupancy rules and current measurements.
 
 ## Measurements
 

@@ -100,10 +100,19 @@ try {
         actions = new Set()
       let school = false,
         courier = false
+      let closest = Infinity
       const started = performance.now()
       for (let n = 0; n < 3000; n++) {
         locals.update(0.1, watcher)
         life.update(0.1, watcher, s.time, locals.roster)
+        if (n % 5 === 0) {
+          const bodies = [...locals.roster, ...locals.population.staff].filter(
+            (a) => a.action !== 'inside' && Math.hypot(a.x - watcher.x, a.z - watcher.z) < 17,
+          )
+          for (let i = 0; i < bodies.length; i++)
+            for (let j = 0; j < i; j++)
+              closest = Math.min(closest, Math.hypot(bodies[i].x - bodies[j].x, bodies[i].z - bodies[j].z))
+        }
         if (locals.roster.slice(4, 6).every((a) => a.x < -9)) school = true
         if (locals.roster[3].x > 215) courier = true
         for (const a of locals.roster)
@@ -119,11 +128,16 @@ try {
         courier,
         visits: [...visits],
         actions: [...actions],
+        closest,
+        staff: locals.population.staff.length,
+        drivers: locals.population.riders.length,
+        persisted: Object.keys(JSON.parse(localStorage.getItem('hem47.courier.1')).population).length,
         saved: Object.keys(JSON.parse(localStorage.getItem('hem47.courier.1')).residents).length,
         msPerTick: (performance.now() - started) / 3000,
       }
     })
     console.log(results)
+    assert(results.closest > 0.38 && results.persisted >= results.drivers + results.staff)
     assert(
       results.school &&
         results.courier &&

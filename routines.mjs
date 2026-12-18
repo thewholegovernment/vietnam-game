@@ -61,7 +61,7 @@ export const locals = [
     8,
     0.96,
     0x797d72,
-    '319:h:sweep 350:exercise:stretch 387:bread:buy 411:corner:phone 429:lien:buy 438:meet:chat 493:h 569:h:water 622:shop:buy 673:h 810:h:nap 845:h:laundry 865:h 985:corner:chat 1054:h 1140:h:chess 1230:h',
+    '319:h:sweep 350:exercise:stretch 387:bread:buy 411:corner:phone 429:lien:buy 438:meet:chat 493:h 569:h:water 622:shop:buy 673:h 777:h:fan 810:h:hammock 845:h:laundry 865:h 985:corner:chat 1054:h 1140:h:chess 1230:h',
   ),
   profile(
     'Cô Vân',
@@ -72,7 +72,7 @@ export const locals = [
     15,
     1.12,
     0x964650,
-    '337:h:water 373:fruit:buy 403:h:greens 426:bread:buy 447:corner:chat 487:shop:work 623:veg:buy 665:h:greens 700:h:eat 752:h 960:shop:work 1070:bread:buy 1100:h 1156:lien:buy 1198:h',
+    '337:h:water 373:fruit:buy 403:h:greens 426:bread:buy 447:corner:chat 487:shop:work 623:veg:buy 665:h:greens 700:h:eat 752:h 784:h:feed 809:h 960:shop:work 1070:bread:buy 1100:h 1156:lien:buy 1198:h',
   ),
   profile(
     'Huyền',
@@ -128,7 +128,7 @@ export const locals = [
     -5,
     1.13,
     0x405775,
-    '349:h:sweep 379:breakfast:buy 416:h:repair 536:queue:buy 571:h:work 682:noodles:eat 738:h:nap 953:h:wash 1062:h:repair 1140:corner:chat 1210:h',
+    '349:h:sweep 379:breakfast:buy 416:h:repair 536:queue:buy 571:h:work 682:noodles:eat 738:h:nap 940:h:smoke 953:h:wash 1062:h:repair 1140:corner:chat 1210:h',
   ),
   profile(
     'Dì Ba',
@@ -139,7 +139,7 @@ export const locals = [
     -13,
     1.04,
     0x7d487e,
-    '305:stove:setup 348:stove:greens 531:stove:work 673:stove:eat 758:h 954:stove:setup 1000:stove:work 1144:h',
+    '305:stove:setup 348:stove:greens 531:stove:work 673:stove:eat 758:h 813:stove:work 938:h 954:stove:setup 1000:stove:work 1144:h',
   ),
   profile(
     'Trinh',
@@ -161,7 +161,7 @@ export const locals = [
     -12,
     1.2,
     0xe0c1a8,
-    '312:stall:setup 368:stall:work 590:veg:buy 620:stall:greens 695:stall:eat 762:h 959:stall:setup 995:stall:work 1280:h',
+    '312:stall:setup 368:stall:work 590:veg:buy 620:stall:greens 695:stall:eat 762:h 949:stall:move 969:stall:setup 995:stall:work 1280:h',
   ),
   profile(
     'Chú Tư',
@@ -206,7 +206,7 @@ export const locals = [
     10,
     1.26,
     0x476360,
-    '380:h:stretch 403:tea:coffee 471:office:work 661:h:eat 734:office:work 1016:h 1124:tea:coffee 1250:h',
+    '380:h:stretch 403:tea:coffee 471:office:work 661:h:eat 734:office:work 1016:h 1076:h:carry 1110:h 1124:tea:coffee 1250:h',
   ),
   profile(
     'Bác Hai',
@@ -334,7 +334,7 @@ export function community(s, diningRoom) {
     a.dest = dest
     a.action = dist(a, dest) < 0.08 ? e.action : 'travel'
     a.yaw = Number.isFinite(a.yaw) ? a.yaw : dest.yaw
-    a.stop = 0
+    a.stop = p.bike !== null && a.action === 'travel' ? 0.72 : 0
   }
   function step(dt, player, rain, blocked = () => false, garage = []) {
     const wet = rain > 0.2,
@@ -390,6 +390,7 @@ export function community(s, diningRoom) {
       }
       a.stop = Math.max(0, a.stop - dt)
       a.moving = false
+      if (a.place === 'stove' && a.goal === 'work' && a.action !== 'travel') a.action = wet ? 'cover' : 'work'
       if (wet && a.action === 'laundry') a.action = 'collect'
       if (a.action === 'shelter' && a.shelter) continue
       if (a.action !== 'travel' && !a.shelter) {

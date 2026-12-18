@@ -20,6 +20,9 @@
       padding: 10px;
       border-radius: 12px;
       display: flex;
+      flex-wrap: wrap;
+      width: min(94vw, 680px);
+      justify-content: center;
       align-items: center;
       gap: 6px;
     }
@@ -38,6 +41,9 @@
         <option>ride</option></select
       ><select id="who" aria-label="Resident"></select
       ><input aria-label="Angle" type="range" min="-314" max="314" value="30" />
+      <label>Distance <input type="range" id="zoom" min=".55" max="2.6" step=".05" value="1" /></label>
+      <label>Sun <input type="range" id="sun" min="6" max="18" value="12" /></label>
+      <label><input type="checkbox" id="play" />Play</label>
     </nav>
     <script type="module" src="./residents.js"></script>
   </body>

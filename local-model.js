@@ -1,3 +1,4 @@
+import { skeleton } from './anatomy.js'
 import * as T from 'three'
 import { tools, tailor } from './tailoring.js'
 import { pack, motorcycle } from './fleet.js'
@@ -6,14 +7,24 @@ import { litMaterial } from './evening.js'
 
 const models = new Map()
 function body(a, low) {
-  const key = a.i + ':' + low
+  const key = a.i + ':' + low + ':' + (a.action === 'fan')
   if (!models.has(key)) {
     const group = new T.Group()
     group.userData.age = 0
+    group.userData.years = a.p.age
+    group.userData.bare = a.action === 'fan'
     tailor(group, [8, 5, 1, 6, 3, 0, 2, 7, 3, 4, 8, 2, 5, 0, 6, 7][a.i], 'local', 0.79, a.p.shirt, low)
     for (const part of group.children)
       part.traverse((m) => {
-        if (m.isMesh)
+        if (m.isMesh) {
+          const station = part === m ? m.geometry.userData.station : null
+          m.geometry.setAttribute(
+            'chain',
+            new T.Float32BufferAttribute(
+              station || new Float32Array(m.geometry.attributes.position.count).fill(3),
+              1,
+            ),
+          )
           m.geometry.setAttribute(
             'joint',
             new T.BufferAttribute(
@@ -21,8 +32,11 @@ function body(a, low) {
               1,
             ),
           )
+        }
       })
-    models.set(key, pack(group)[0])
+    const geo = pack(group)[0]
+    geo.userData.bind = group.userData.bind
+    models.set(key, geo)
   }
   return models.get(key)
 }
@@ -36,7 +50,7 @@ function clothes(u) {
     before.call(mat, s, r)
     Object.assign(s.uniforms, u)
     s.vertexShader =
-      'attribute float joint;uniform vec4 gait,posture;uniform vec3 reachL,reachR;\n' +
+      'attribute float chain,joint;uniform mat4 links[12];uniform vec4 gait,posture;uniform vec3 reachL,reachR;\n' +
       s.vertexShader.replace(
         '#include <project_vertex>',
         `
@@ -47,26 +61,20 @@ function clothes(u) {
  float scaleBody=smoothstep(.84,1.4,position.y);
  transformed.y+=pelvis+bob*scaleBody;
  transformed.z+=scaleBody*posture.z;
- if(abs(joint)==1.){
-   float leg=clamp((.875-position.y)/.79,0.,1.);
-   float knee=1.-abs(leg*2.-1.);
-   float swing=max(0.,cos(t)*side);
-   transformed.z+=pace*(leg*(.272*bend-.082*side)+knee*.13*swing);
-   transformed.y+=leg*(pace*.089*swing-pelvis+ride*.14);
-   transformed.z+=(sit+ride)*(.35*smoothstep(0.,.5,leg)-leg*.082*side);
-   transformed.y+=knee*(.108*sit+.172*ride);
-   transformed.x+=ride*.055*side;
- }else if(abs(joint)==2.){
-   // Interpolate displacement along the sleeve, with the palm rigid.
-   float wt=smoothstep(.11,.30,position.z);
-   vec3 wrist=joint<0.?reachL:reachR;
-   transformed+=wt*(wrist-vec3(.122*side,1.056+pelvis,.32));
-   transformed.y-=.102*(1.-wt)*smoothstep(1.22,1.04+0.36,2.4-position.y);
+ if(abs(joint)==1.||abs(joint)==2.){
+   int i=(joint<0.?0:6)+(abs(joint)==1.?3:0);
+   float distal=smoothstep(.72,1.28,chain);
+   mat4 frame=(1.-distal)*links[i]+distal*links[i+1];
+   if(chain>2.5)frame=links[i+2];
+   transformed=(frame*vec4(position,1.)).xyz;
+   vNormal=normalize(normalMatrix*mat3(frame)*normal);
  }else if(joint==3.){
    vec3 v=transformed-vec3(0.,1.47+pelvis,.09);
    float c=cos(posture.y),h=sin(posture.y);
    transformed.xz+=mat2(c,-h,h,c)*v.xz-v.xz;
-   transformed.y-=v.z*posture.w;
+   float pitch=posture.w*.62;
+   vec2 yz=transformed.yz-vec2(1.42+pelvis,.086+posture.z);
+   transformed.yz+=mat2(cos(pitch),sin(pitch),-sin(pitch),cos(pitch))*yz-yz;
  }
  #include <project_vertex>`,
       )
@@ -84,8 +92,89 @@ function accessory(kind) {
     const bamboo = 0xa57747,
       metal = 0x94999a,
       leaf = 0x519341
-    if (kind === 'bike0' || kind === 'bike2')
-      g.add(motorcycle(kind === 'bike0' ? 'Vision' : 'AirBlade', { low: true, variant: 1 }))
+    if (kind === 'bike0' || kind === 'bike2') {
+      const bike = motorcycle(kind === 'bike0' ? 'Vision' : 'AirBlade', { low: true, variant: 1 })
+      bike.getObjectByName('Stands')?.removeFromParent()
+      g.add(bike)
+    }
+    if (kind === 'toddler') {
+      tailor(g, 1, 'seated', 0.345, 0xd3a054, true)
+      for (const part of g.children) {
+        part.position.multiplyScalar(0.49)
+        part.scale.multiplyScalar(0.49)
+      }
+    }
+    if (kind === 'cat') {
+      const fur = 0xaa7145
+      oval(fur, 0, 0.16, 0, 0.081, 0.084, 0.165)
+      oval(fur, 0, 0.13, -0.151, 0.065, 0.061, 0.067)
+      for (const s of [-1, 1]) {
+        for (const z of [-0.086, 0.104])
+          cord(fur, 0.019, [0.046 * s, 0.012, z], [0.048 * s, 0.11, z + 0.018], [0.05 * s, 0.165, z])
+        rings(
+          fur,
+          [
+            [0.16, 0.028],
+            [0.21, 0.002],
+          ],
+          6,
+        ).position.set(0.038 * s, 0, -0.155)
+        oval(0x242019, 0.026 * s, 0.134, -0.21, 0.006, 0.008, 0.004)
+      }
+      cord(fur, 0.014, [0, 0.15, 0.098], [0.036, 0.2, 0.185], [0.052, 0.35, 0.232], [0.014, 0.38, 0.237])
+    }
+    if (kind === 'cigarette') {
+      cord(0xe9e5d7, 0.004, [0, 0, 0], [0, 0.003, 0.03], [0, 0.005, 0.062])
+      oval(0xc04d29, 0, 0.005, 0.063, 0.004, 0.004, 0.004)
+    }
+    if (kind === 'spanner') {
+      cord(0x858983, 0.009, [0, 0, 0], [0, -0.05, 0.06], [0, -0.104, 0.12])
+      for (const s of [-1, 1])
+        cord(0x868b88, 0.006, [0, -0.104, 0.12], [0.014 * s, -0.12, 0.128], [0.013 * s, -0.129, 0.145])
+    }
+    if (kind === 'table') {
+      rings(
+        0x44769a,
+        [
+          [-0.032, 0.32],
+          [0, 0.32],
+          [0, 0.001],
+        ],
+        8,
+      )
+      for (const x of [-0.15, 0.15])
+        for (const z of [-0.15, 0.15]) cord(metal, 0.013, [x, -0.39, z], [x, -0.16, z], [x, 0, z])
+    }
+    if (kind === 'chair' || kind === 'sling') {
+      const sling = kind === 'sling'
+      const geo = new T.PlaneGeometry(sling ? 0.57 : 0.43, sling ? 1.94 : 1.22, 12, 24)
+      const p = geo.attributes.position
+      for (let j = 0; j < p.count; j++) {
+        const x = p.getX(j),
+          v = p.getY(j)
+        p.setXYZ(
+          j,
+          x,
+          sling ? 0.336 + 0.5 * v * v + 1.7 * x * x : 0.337 + Math.max(0, v) * 0.964,
+          v < 0 ? -v * 0.76 : -v * 0.46,
+        )
+      }
+      geo.computeVertexNormals()
+      const fabric = new T.Mesh(geo, new T.MeshStandardMaterial({ color: sling ? 0x3c644e : 0x33516b }))
+      g.add(fabric)
+      for (const s of [-1, 1]) {
+        const x = s * (sling ? 0.28 : 0.214)
+        cord(
+          metal,
+          0.015,
+          [x, sling ? 0.94 : 0.923, sling ? -0.45 : -0.28],
+          [x, 0.35, 0],
+          [x, sling ? 0.94 : 0.34, sling ? 0.73 : 0.46],
+        )
+        cord(metal, 0.017, [x, 0.01, -0.33], [x, 0.19, 0.04], [x, 0.34, 0.39])
+        cord(metal, 0.017, [x, 0.01, 0.37], [x, 0.19, 0.04], [x, 0.46, -0.095])
+      }
+    }
     if (kind === 'helmet') {
       rings(
         0x284457,
@@ -100,15 +189,15 @@ function accessory(kind) {
       )
       oval(0x22272e, 0, 0.01, 0.107, 0.107, 0.009, 0.083)
     }
-    if (kind === 'cloth') {
+    if (kind === 'cloth' || kind === 'sheet') {
       const plane = new T.PlaneGeometry(0.38, 0.53, 12, 6)
       const v = plane.attributes.position
       for (let j = 0; j < v.count; j++) v.setZ(j, 0.017 * Math.sin(v.getX(j) * 62) + 0.06 * v.getY(j))
       plane.computeVertexNormals()
       const m = new T.Mesh(plane, new T.MeshStandardMaterial({ color: 0xd1ba97 }))
-      m.rotation.y = Math.PI
+      m.rotation.y = kind === 'sheet' ? 0 : Math.PI
       g.add(m)
-      cord(metal, 0.005, [-0.64, 0.26, 0], [0, 0.25, 0], [0.64, 0.26, 0])
+      if (kind === 'cloth') cord(metal, 0.005, [-0.64, 0.26, 0], [0, 0.25, 0], [0.64, 0.26, 0])
     }
     if (kind === 'sticks')
       for (const j of [-1, 1])
@@ -231,7 +320,9 @@ function accessory(kind) {
 }
 export function localModel(a, shade) {
   const actor = new T.Group()
+  const rig = skeleton()
   const u = {
+    links: { value: rig.palette },
     gait: { value: new T.Vector4() },
     posture: { value: new T.Vector4() },
     reachL: { value: new T.Vector3() },
@@ -249,6 +340,7 @@ export function localModel(a, shade) {
     if (!parts[k]) actor.add((parts[k] = accessory(k)))
     const m = parts[k]
     m.visible = true
+    m.scale.setScalar(1)
     m.position.set(x, y, z)
     m.rotation.set(rx, 0, rz)
     return m
@@ -265,30 +357,34 @@ export function localModel(a, shade) {
     const child = a.p.age < 12,
       scale = child ? 0.73 : 0.96 + 0.043 * Math.cos(a.i * 4)
     actor.scale.setScalar(scale)
-    mesh.geometry = body(a, dist > 4.2)
+    mesh.geometry = body(a, dist > 3.3)
     actor.position.set(a.x, a.floor || (Math.abs(a.z + 41) < 7 ? 0.022 : 0.003), a.z)
     const blend = 1 - Math.exp(-dt * 8)
     yaw += blend * Math.atan2(Math.sin(a.yaw - yaw), Math.cos(a.yaw - yaw))
     actor.rotation.y = yaw
     const k = a.action,
       t = time * (0.9 + 0.032 * (a.i % 6)) + a.i * 3.3
-    const sitDown = ['coffee', 'eat', 'nap', 'chess', 'greens'].includes(k)
+    const sitDown = ['coffee', 'eat', 'nap', 'chess', 'greens', 'hammock', 'fan', 'feed', 'repair'].includes(
+      k,
+    )
     const onBike = a.p.bike !== null && k === 'travel'
     sit += blend * (Number(sitDown) - sit)
     ride += blend * (Number(onBike) - ride)
     pace += blend * (Number(a.moving && !onBike) - pace)
     for (const m of Object.values(parts)) m.visible = false
-    if (sitDown && a.place !== 'tea' && a.place !== 'noodles') put('stool', 0, 0, 0)
+    if (k === 'nap' || k === 'hammock')
+      put(k === 'nap' ? 'chair' : 'sling', 0, 0, 0, 0, k === 'hammock' ? Math.sin(t) * 0.033 : 0)
+    else if (sitDown && a.place !== 'tea' && a.place !== 'noodles') put('stool', 0, 0, 0)
     if (a.p.bike !== null || k === 'repair' || k === 'wash') {
-      const bike = put('bike' + (a.p.bike ?? 0), -0.49 * (1 - ride), 0, 0.08)
+      const bike = put('bike' + (a.p.bike ?? 0), -0.24 * (1 - ride), 0, 0.61 * (1 - ride) + 0.025)
       bike.rotation.y = (1 - ride) * Math.PI * 0.5
     }
-    if (onBike) put('helmet', 0, 1.48 + 0.023 * Math.cos(a.i), 0.16)
+    if (onBike) put('helmet', 0, mesh.geometry.userData.bind[1][0].y + 0.236, 0.16)
     if (a.wet && onBike && !a.stop) put('poncho', 0, 0, 0)
     const swing = 0.135 * Math.sin(a.phase) * pace
     const idle = 0.025 * Math.sin(t * 1.7)
-    const left = handL.set(-0.178, 0.78 + idle, 0.145 + swing),
-      right = handR.set(0.178, 0.78 - idle, 0.145 - swing)
+    const left = handL.set(-0.199, 0.78 + idle - 0.25 * sit, 0.145 + swing + 0.122 * sit),
+      right = handR.set(0.199, 0.78 - idle - 0.25 * sit, 0.145 - swing + 0.122 * sit)
     let nod = 0,
       turn = 0.23 * Math.sin(t * 0.67),
       lean = 0.012 * Math.sin(t)
@@ -296,11 +392,46 @@ export function localModel(a, shade) {
       left.set(-0.27, 1.035, 0.36)
       right.set(0.27, 1.035, 0.36)
       lean = 0.074
-      if (a.stop > 0) {
+      if (a.wet && a.stop > 0) {
         left.set(-0.15, 1.31, 0.22)
         right.set(0.16, 1.38, 0.19)
         nod = 0.38
       }
+    } else if (k === 'feed') {
+      put('cat', 0.05, 0, 0.72, 0, 0.04 * Math.cos(t * 2))
+      put('bowl', 0.05, 0, 0.475)
+      lean = 0.17
+      nod = 0.57
+      right.set(0.067, 0.32 + 0.11 * Math.sin(t * 2), 0.42)
+    } else if (k === 'fan') {
+      const w = 0.32 + 0.067 * Math.sin(5 * t)
+      right.set(0.227, 0.78, w)
+      put('sheet', 0.227, 0.765, w, -0.44, 0.27).scale.setScalar(0.49)
+    } else if (k === 'smoke') {
+      const puff = Math.max(0, Math.sin(t * 0.8))
+      right.set(0.19 - 0.15 * puff, 1 + 0.41 * puff, 0.25 - 0.054 * puff)
+      put('cigarette', right.x, right.y, right.z)
+    } else if (k === 'carry') {
+      left.set(-0.17, 1, 0.27)
+      right.set(0.073, 1.17, 0.232)
+      put('toddler', -0.145, 0.82 + idle * 0.4, 0.24).rotation.y = 2.4
+    } else if (k === 'move' || k === 'setup') {
+      const y = 0.396 + 0.278 * Math.max(0, Math.cos(t * 0.61))
+      lean = 0.15
+      nod = 0.4
+      left.set(-0.19, y, 0.37)
+      right.set(0.19, y, 0.37)
+      if (k === 'move') put('table', 0, y, 0.47)
+      else put('stool', 0, y - 0.34, 0.4)
+    } else if (k === 'cover') {
+      left.set(-0.24, 0.91, 0.35)
+      right.set(0.24, 0.91, 0.35)
+      put('sheet', 0, 0.88, 0.43, -1.24).scale.set(1.92, 1.3, 1)
+    } else if (k === 'repair') {
+      lean = 0.11
+      nod = 0.6
+      right.set(0.105, 0.374 + 0.035 * Math.sin(t * 4), 0.39)
+      put('spanner', right.x, right.y, right.z, 0, 0.5 * Math.sin(4 * t))
     } else if (a.carry || k === 'pickup' || k === 'buy') {
       left.set(-0.238, 0.79, 0.15 + swing)
       put('bag', left.x, left.y, left.z, 0, idle * 3)
@@ -325,17 +456,18 @@ export function localModel(a, shade) {
     } else if (k === 'coffee') {
       const sip = Math.max(0, Math.sin(0.87 * t + 0.68 * Math.sin(0.41 * t))) ** 3
       left.set(-0.13 + 0.09 * sip, 0.594 + 0.28 * sip, 0.336 - 0.127 * sip)
-      put('cup', left.x, left.y - 0.056, left.z)
+      put('cup', left.x + 0.03, left.y - 0.056, left.z)
     } else if (k === 'eat' || k === 'greens') {
       left.set(-0.114, 0.59, 0.3)
       right.set(0.062, 0.671 + 0.234 * Math.max(0, Math.sin(t * 2)), 0.29)
       put('bowl', -0.025, 0.546, 0.335)
       if (k === 'eat') put('sticks', right.x, right.y, right.z, -0.81)
       nod = 0.35
-    } else if (k === 'nap') {
+    } else if (k === 'nap' || k === 'hammock') {
       nod = 0.85
       turn = 0.13
-      lean = 0.12
+      lean = -0.115
+      left.y = right.y = 0.55
     } else if (k === 'chess') {
       if (a.i === 0) put('chess', 0, 0, 0.4)
       right.set(0.063, 0.35 + 0.075 * Math.cos(t), 0.36)
@@ -351,22 +483,37 @@ export function localModel(a, shade) {
       else if (Math.cos(0.36 * t) > 0.97) right.set(0.12, 1.46, 0.155)
       turn = 0.12 * Math.sin(t * 2)
       nod = speaking ? 0 : 0.22 * Math.max(0, Math.sin(3 * t))
-    } else if (k === 'repair' || k === 'stretch' || k === 'setup') {
-      lean = 0.21 * (1 + Math.sin(t))
+    } else if (k === 'stretch') {
+      lean = 0.11 * (1 + Math.sin(t))
       nod = lean * 2
-      left.z = right.z = 0.37
+      left.z = right.z = 0.23
+      left.y = right.y = 1.55 + 0.24 * Math.sin(t)
     } else if (k === 'laundry' || k === 'collect') {
       put('cloth', 0, k === 'collect' ? 1.2 + idle : 1.45, 0.39)
       left.set(-0.2, 1.66 + idle, 0.33)
       right.set(0.21, 1.51 - idle, 0.3)
+    }
+    if (k === 'move' || k === 'setup') {
+      lean = 0.18
+      nod = 0.38
     }
     if (a.reaction || (dist < 2.8 && Math.sin(t * 0.41) > 0.76)) {
       const delta = Math.atan2(viewer.x - a.x, viewer.z - a.z) - yaw
       turn = Math.max(-0.89, Math.min(0.89, Math.atan2(Math.sin(delta), Math.cos(delta))))
       if (a.reaction && !onBike) right.set(0.22, 1.32, 0.28)
     }
+    // Keep the contact point on a hand-held prop during a pose blend.
     L.lerp(left, blend)
     R.lerp(right, blend)
+    for (const name of ['bag', 'cup', 'broom', 'hose', 'phone']) {
+      const item = parts[name]
+      if (item?.visible) item.position.add(L).sub(left)
+    }
+    for (const name of ['spanner', 'sticks', 'cigarette']) {
+      const item = parts[name]
+      if (item?.visible) item.position.add(R).sub(right)
+    }
+    rig.pose(mesh.geometry.userData.bind, L, R, a.phase, pace, sit, ride, lean, Math.sin(ride * Math.PI))
     u.gait.value.set(a.phase, pace, sit, ride)
     u.posture.value.set(idle * 0.23, turn, lean, nod)
     actor.updateMatrixWorld(true)

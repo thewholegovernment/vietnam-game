@@ -1,3 +1,4 @@
+import { dressLimb, handMesh, footwear } from './anatomy.js'
 import { visage } from './portrait.js'
 import * as T from 'three'
 
@@ -138,7 +139,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     market = pose !== 'local' && !bike && id >= 9
   const long = passenger || id % 2 === 1
   const skin = [0xb87851, 0xd29a73, 0xbf845d, 0xd69e75][id % 4],
-    pants = id % 2 ? 0x343039 : 0x303948
+    pants = [0x293448, 0x373239, 0x333733, 0x2c4054, 0x44423c][id % 5]
   const helmet = [0x159457, 0xf0e6dd, 0x243354, 0xb82726, 0x373538][id % 5]
   const origin = new V(0, seat + 0.085, passenger ? -0.489 : driver ? -0.117 : 0)
   const p = (x, y, z) => new V(x, y, z).add(origin)
@@ -156,10 +157,42 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
   const size = (long ? 0.935 : 1.015) + 0.05 * Math.cos(id * 3.6)
   const build = 1 + 0.085 * Math.sin(id * 4.2)
   const belly = 0.013 * (1 + Math.cos(id * 2.1))
-  const width = (long ? 0.94 : 1) * build
-  const h = 0.463 * size
+  const width = (long ? 0.94 : 1) * build * (root.userData.years < 12 ? 0.9 : 1)
+  const h = 0.463 * size * (root.userData.years >= 58 ? 0.962 : 1)
   const trim = new T.Color(jacket).multiplyScalar(0.58)
-  oval(pants, 0, origin.y, origin.z, 0.158, 0.094, 0.132)
+  const bare = root.userData.bare
+  if (bare) jacket = skin
+  const casual = pose === 'local' && !rig
+  const shorts = casual && [0, 8].includes(id)
+  const tee = bare || (casual && id % 3 === 2)
+  const skirt = casual && id === 3
+  const uniform = driver || rig || id === 6
+  rings(
+    pants,
+    [
+      [-0.108, 0.08, 0.067],
+      [-0.074, 0.152, 0.104],
+      [-0.008, 0.172, 0.119],
+      [0.043, 0.151, 0.106],
+      [0.047, 0.01],
+    ],
+    low ? 10 : 18,
+  ).position.copy(origin)
+  if (skirt)
+    rings(
+      jacket,
+      [
+        [-0.425, 0.245, 0.211, 0.046],
+        [-0.411, 0.245, 0.211, 0.046],
+        [-0.22, 0.201, 0.181, 0.028],
+        [-0.04, 0.19, 0.16],
+        [0.073, 0.166, 0.134],
+      ],
+      20,
+      (v, a) => {
+        v.z += 0.009 * Math.sin(a * 9)
+      },
+    ).position.copy(origin)
   const torso = rings(
     jacket,
     [
@@ -177,13 +210,13 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
       [0.469, 0.138, 0.087],
       [0.494, 0.069, 0.063],
     ],
-    24,
+    low ? 12 : 24,
     (v, a, j) => {
       const fold = 0.005 * Math.sin(a * 8 + j * 0.53 + id) + 0.002 * Math.cos(a * 13 - j)
       v.x = (v.x + fold * Math.sin(a)) * width
       // Let the shirt hem hang over the articulated trouser waistband.
-      if (pose === 'local' && j < 4) {
-        v.x *= Math.max(1.12, 1.18 / width)
+      if (j < 4) {
+        v.x *= Math.max(1.12, 1.21 / width)
         v.z *= 1.16
       }
       v.z +=
@@ -192,12 +225,19 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
         belly * Math.exp(-(((v.y - 0.15) / 0.119) ** 2)) * Math.max(0, Math.cos(a))
       v.y += 0.009 * Math.sin(2 * a + id) + 0.006 * Math.cos(a * 4 + j)
       if (j > 1 && j < 7) v.y += 0.009 * Math.sin(a * 3 + j * 0.5)
+      if (j >= 8) v.y -= Math.abs(Math.sin(a)) ** 2 * (j === 10 ? 0.038 : j === 11 ? 0.028 : 0.008)
+      if (j === 11) v.z -= 0.008 * Math.cos(a * 2)
+      if (j > 1 && j < 8) v.x *= 1 + 0.09 * Math.cos(id * 3.7)
+      if (bare && j < 6) {
+        v.x *= 0.86
+        v.z *= 0.91
+      }
       v.y *= size
     },
   )
   torso.position.copy(origin)
   torso.geometry.userData.tint = (i) => {
-    const row = Math.floor(i / 24)
+    const row = Math.floor(i / (low ? 12 : 24))
     return (
       [0.56, 0.73, 0.89, 1, 0.72, 0.94, 0.83, 0.93, 1, 0.98, 0.91, 0.83, 0.58][row] *
       (1 + 0.045 * Math.sin(i * 1.6))
@@ -211,7 +251,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
       .add(new V(0, 0, lift))
       .toArray()
   }
-  if (!low) {
+  if (!low && !tee) {
     if (!bike && id % 3 !== 0) {
       cord(trim, 0.002, shirt(8, 1), shirt(8, 2), shirt(8, 3))
       cord(trim, 0.0014, shirt(8, 1), shirt(7, 1), shirt(7, 2), shirt(7, 3), shirt(8, 3))
@@ -222,38 +262,64 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     cord(driver ? ivory : trim, 0.0025, ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((j) => shirt(j, 0)))
     if (!bike) for (const j of [5, 7, 9]) oval(ivory, ...shirt(j, 0, 0.005), 0.004, 0.004, 0.002)
   }
+  if (!low && !bare) {
+    // Twin stitching follows the trouser side seam and the shirt hem.
+    const seam = new T.Color(jacket).multiplyScalar(0.82)
+    for (let i = -10; i < 10; i += 5)
+      cord(seam, 0.0015, ...Array.from({ length: 6 }, (_, k) => shirt(1, i + k, 0.002)))
+  }
   const collar = p(0, h, lean)
-  sleeve(
-    skin,
-    collar,
-    p(0, h + 0.15, lean + 0.022),
-    [
-      [0, 0.061],
-      [0.62, 0.052],
-      [1, 0.06],
-    ],
-    12,
-  )
   rings(
-    trim,
+    skin,
     [
-      [0.023, 0.08, 0.077],
-      [0.04, 0.079, 0.075],
-      [0.071, 0.066, 0.069],
-      [0.072, 0.054, 0.058],
+      [-0.052, 0.09, 0.076],
+      [-0.019, 0.08, 0.07],
+      [0.019, 0.059, 0.062],
+      [0.07, 0.05, 0.056, 0.002],
+      [0.119, 0.061, 0.069, 0.014],
+      [0.142, 0.06, 0.069, 0.019],
     ],
-    18,
+    low ? 9 : 16,
     (v, a) => {
-      v.y -= (bike ? 0.026 : 0.033) * Math.cos(a)
+      v.z += 0.003 * Math.cos(4 * a)
     },
   ).position.copy(collar)
+  if (uniform && !bare)
+    rings(
+      trim,
+      [
+        [-0.036, 0.121, 0.081, -0.056],
+        [0.025, 0.145, 0.102, -0.053],
+        [0.064, 0.118, 0.083, -0.046],
+        [0.041, 0.094, 0.062, -0.033],
+      ],
+      16,
+      (v, a) => {
+        v.y -= 0.086 * Math.cos(a)
+      },
+    ).position.copy(collar)
+  if (!bare)
+    rings(
+      trim,
+      [
+        [0.023, 0.08, 0.077],
+        [0.04, 0.079, 0.075],
+        [0.071, 0.066, 0.069],
+        [0.072, 0.054, 0.058],
+      ],
+      18,
+      (v, a) => {
+        if (tee) v.y *= 0.32
+        v.y -= (bike ? 0.026 : 0.033) * Math.cos(a)
+      },
+    ).position.copy(collar)
   if (pose === 'vendor' && id !== 11 && id < 17) {
     const apron = market ? (id === 10 ? 0x1b574f : 0x812836) : 0x40382d
     rings(
       apron,
       [
-        [-0.16, 0.202, 0.16],
-        [0.01, 0.2, 0.171],
+        [-0.16, 0.218, 0.18],
+        [0.01, 0.214, 0.177],
         [0.17, 0.182, 0.161],
         [0.21, 0.174, 0.151],
       ],
@@ -293,8 +359,10 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
   )
   root.userData.eye = head.position.y
   root.userData.depth = head.position.z
+  head.userData.years = root.userData.years
   head.userData.simple = low
   if (rig) rig.head = head
+  if (root.userData.years && root.userData.years < 12) head.scale.setScalar(1.16)
   root.add(head)
   portrait(head, id, skin, bike && helmet, bike && id % 3 !== 2, long, low)
   if (market && (id === 9 || id === 15)) {
@@ -354,50 +422,16 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
       (bike ? (passenger ? 0.343 : 0.246) : 0.077) - origin.y,
       vendor ? 0.082 * s : passenger ? 0.073 : bike ? 0.23 : 0.348 + 0.089 * s,
     )
-    sleeve(pants, hip, knee, [
-      [-0.1, 0.055],
-      [0, 0.093],
-      [0.28, 0.098],
-      [0.68, 0.081],
-      [0.94, 0.074],
-      [1.06, 0.064],
-      [1.15, 0.026],
-      [1.16, 0.001],
-    ])
-    sleeve(pants, knee, ankle, [
-      [-0.14, 0.014],
-      [-0.08, 0.063],
-      [0.1, 0.074],
-      [0.25, 0.067],
-      [0.44, 0.069],
-      [0.77, 0.051],
-      [0.84, 0.058],
-      [0.88, 0.051],
-      [0.96, 0.057],
-      [1, 0.055],
-      [1, 0.028],
-    ])
+    dressLimb(tools(root), pants, skin, hip, knee, ankle, true, shorts, low, s)
     const shoe = new T.Group()
     shoe.position.copy(ankle)
     shoe.rotation.y = s * 0.16
     shoe.userData.simple = low
     root.add(shoe)
     const foot = tools(shoe)
-    foot.rings(
-      0x242123,
-      [
-        [-0.076, 0.05, 0.116, 0.048],
-        [-0.057, 0.055, 0.125, 0.048],
-        [-0.041, 0.054, 0.12, 0.047],
-        [-0.039, 0.001, 0.001],
-      ],
-      14,
-    )
-    foot.oval(bike || id % 4 === 0 ? 0x413e39 : skin, 0, -0.032, 0.045, 0.049, 0.034, 0.111)
-    foot.oval(bike ? hair : 0x382c25, 0, -0.024, 0.076, 0.055, 0.04, bike || id % 4 === 0 ? 0.088 : 0.042)
-    if (!low) foot.cord(trim, 0.004, [-0.05, -0.024, 0.057], [0, 0.017, 0.066], [0.05, -0.024, 0.057])
+    footwear(foot, skin, s, bike ? 3 : id % 5, low)
     const armStart = root.children.length
-    const shoulder = p(s * 0.159 * width, h - 0.063 + s * 0.009 * Math.sin(id), lean)
+    const shoulder = p(s * 0.153 * width, h - 0.08 + s * 0.009 * Math.sin(id), lean)
     if (rig && s === -1) {
       Object.assign(rig, { shoulder, skin, sleeve: tools })
       continue
@@ -442,39 +476,10 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
       if (inner) hand.copy(p(s * 0.197, 0.077, 0.299))
       else hand.copy(p(s * 0.122, 0.041, 0.244))
     }
-    const short = !rig && !bike && id % 2 === 0
-    sleeve(jacket, shoulder, elbow, [
-      [-0.28, 0.006],
-      [-0.2, 0.046],
-      [-0.04, 0.069],
-      [0.1, 0.072],
-      [0.26, 0.065],
-      [0.51, 0.061],
-      [0.56, 0.066],
-      [0.59, 0.06],
-      [short ? 0.61 : 0.98, 0.057],
-      [short ? 0.63 : 1.13, 0.042],
-      [short ? 0.63 : 1.17, 0.002],
-    ])
-    if (short)
-      sleeve(skin, shoulder, elbow, [
-        [0.52, 0.043],
-        [0.82, 0.047],
-        [1, 0.044],
-        [1.12, 0.026],
-      ])
-    sleeve(short ? skin : jacket, elbow, hand, [
-      [-0.13, 0.015],
-      [0, 0.052],
-      [0.18, 0.052],
-      [0.52, 0.043],
-      [0.72, 0.039],
-      [0.78, short ? 0.033 : 0.043],
-      [0.86, 0.034],
-      [0.9, 0.034],
-      [0.94, 0.033],
-      [0.98, 0.025],
-    ])
+    const short = !rig && !bike && id % 2 === 0 && !uniform
+    const wrist = hand.clone().add(new V(0.014 * s, driver ? 0.012 : 0, -0.036))
+    dressLimb(tools(root), jacket, skin, shoulder, elbow, wrist, false, short, low, s)
+    if (casual) (root.userData.bind ??= []).push([shoulder, elbow, wrist, hip, knee, ankle])
     const palm = new T.Group()
     palm.position.copy(hand)
     palm.rotation.set(driver ? 0.31 : 0.16, -s * 0.27, s * 0.23)
@@ -482,19 +487,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     palm.userData.simple = low
     root.add(palm)
     const fingers = tools(palm)
-    fingers.oval(skin, 0, 0.009, 0, 0.039, 0.023, 0.061)
-    if (!low)
-      for (let k = 0; k < 4; k++)
-        fingers.oval(
-          skin,
-          (k - 1.5) * 0.016,
-          -0.004,
-          0.058 + (k === 1 ? 0.005 : 0),
-          0.008,
-          0.012,
-          0.037 - 0.004 * Math.abs(k - 1),
-        ).rotation.x = driver ? 1.04 : 0.36 + k * 0.084
-    fingers.oval(skin, -s * 0.034, -0.004, 0.007, 0.014, 0.014, 0.039).rotation.y = -s * 0.38
+    handMesh(fingers, skin, s, low, bike || market || casual)
     if (pose === 'local') {
       for (let n = limbStart; n < root.children.length; n++)
         root.children[n].userData.joint = s * (n < armStart ? 1 : 2)
@@ -506,10 +499,11 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     if (m.material.color.getHex() === jacket && !bike && id % 3 !== 0)
       m.geometry.userData.weave = id % 3 === 1 ? -0.6 : -0.25
     if (m.material.color.getHex() === skin) {
-      m.material.roughness = 0.66
+      m.material.roughness = 0.69
       if (!m.geometry.userData.tint) m.geometry.userData.tint = (i) => 0.88 + 0.04 * Math.sin(i * 0.71)
     }
     if (m.material.color.getHex() === pants) {
+      m.material.roughness = id % 3 === 0 ? 0.79 : 0.93
       m.geometry.userData.tint = (i) => 0.83 + 0.09 * Math.sin(i * 0.68) + 0.08 * Math.cos(i * 0.13)
     }
   })

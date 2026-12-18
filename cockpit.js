@@ -1,3 +1,6 @@
+import { pack } from './fleet.js'
+import { tools } from './tailoring.js'
+import { handMesh } from './anatomy.js'
 import * as T from 'three'
 export function cockpit(steering, h) {
   const arms = new T.Group()
@@ -9,24 +12,23 @@ export function cockpit(steering, h) {
     arms.add(m)
     return m
   }
-  const hands = [],
-    fingers = []
-  const skin = 0xbb7951
+  const hands = []
   for (const s of [-1, 1]) {
-    const start = arms.children.length
-    const x = s * 275
-    part(skin, x, h - 27, -339, 34, 34, 90).rotation.x = -0.4
-    part(skin, x, h + 14, -270, 49, 24, 43)
-    for (let i = -2; i < 2; i++) fingers.push(part(skin, x + i * 19, h, -245, 11, 30, 14))
-    part(skin, x - s * 43, h - 4, -286, 14, 15, 39)
     const hand = new T.Group()
-    hand.add(...arms.children.slice(start))
-    for (const child of hand.children) {
-      child.position.y -= h
-      child.position.z += 270
-    }
-    hands.push(hand)
+    const pieces = new T.Group()
+    pieces.userData.age = 0
+    handMesh(tools(pieces), 0xbb7951, s, false, true)
+    const grip = new T.Mesh(
+      pack(pieces)[0],
+      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.68 }),
+    )
+    grip.scale.setScalar(1000)
+    grip.position.set(s * 275, 23, -15)
+    const wrist = new T.Object3D()
+    wrist.position.set(s * 275, 6, -67)
+    hand.add(wrist, grip)
     arms.add(hand)
+    hands.push(hand)
   }
   part(0x999993, 69, h - 21, -399, 17, 15, 7)
   const key = part(0x191919, 69, h - 21, -410, 21, 10, 8)
@@ -51,12 +53,8 @@ export function cockpit(steering, h) {
     signals.forEach((m, i) =>
       m.material.emissive.setHex(d.signal === i * 2 - 1 && performance.now() % 760 < 380 ? 0xff8300 : 0),
     )
-    fingers.forEach(
-      (f, i) =>
-        (f.rotation.x =
-          0.39 +
-          (i < 4 ? (d.braking ? 0.55 * (d.pressure || 0) : -(d.throttle || 0) * 0.2) : d.clutch ? 0.55 : 0)),
-    )
+    hands[0].children[1].rotation.x = d.braking ? 0.12 * (d.pressure || 0) : 0
+    hands[1].children[1].rotation.x = d.clutch ? 0.13 : 0
     key.visible = d.key
     key.rotation.z = d.engine ? 1.45 : 0.1
   }
