@@ -1,4 +1,5 @@
-import { rainfall } from './rain.js'
+import { atmosphere, solar } from './sky.js'
+import { rainfall, cloudCover } from './rain.js'
 import * as T from 'three'
 const riderBeam = { value: new T.Vector4() }
 export const dusk = { value: 0 }
@@ -156,22 +157,8 @@ export function daylight(scene, sun, updateShadow, redraw) {
   const hemi = scene.children.find((o) => o.isHemisphereLight)
   const horizon = { value: new T.Color() },
     zenith = { value: new T.Color() }
-  const dome = new T.Mesh(
-    new T.SphereGeometry(1, 20, 10),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthWrite: false,
-      uniforms: { horizon, zenith },
-      vertexShader: `varying float altitude;void main(){altitude=position.y;
- vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
- gl_Position=p.xyww;}`,
-      fragmentShader: `uniform vec3 horizon,zenith;varying float altitude;
- void main(){gl_FragColor=vec4(mix(horizon,zenith,smoothstep(-.03,.84,altitude)),1.);}`,
-    }),
-  )
-  dome.frustumCulled = false
-  dome.renderOrder = 1000
-  scene.add(dome)
+  const dome = atmosphere(scene, horizon, zenith)
+  const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
   const input = document.querySelector('#hour'),
     label = document.querySelector('#clock'),
     play = document.querySelector('#cycle')
@@ -179,7 +166,7 @@ export function daylight(scene, sun, updateShadow, redraw) {
   const sky = [0x172441, 0xffab7a, 0xdcefff].map(c),
     fog = [0x222a41, 0xe79e78, 0xe3e9ee].map(c)
   let minute = 720,
-    angle = 12,
+    angle = -1,
     elapsed = 0
   function set(value) {
     minute = (Math.round(value) + 1440) % 1440
@@ -199,7 +186,7 @@ export function daylight(scene, sun, updateShadow, redraw) {
     zenith.value
       .copy(c(0x08142d))
       .lerp(c(morning ? 0x83b6e3 : 0x716ca6), light)
-      .lerp(sky[2], day)
+      .lerp(c(0x508ecb), day)
     scene.fog.density = 0.0098 + 0.006 * dusk.value
     hemi.color.setHex(0x94b8ff).lerp(c(0xe1eeff), light)
     hemi.groundColor.setHex(0x82788e).lerp(c(0xead0af), light)
@@ -207,7 +194,8 @@ export function daylight(scene, sun, updateShadow, redraw) {
     hemi.intensity = 0.19 + light * 0.66 + day * 0.73
     sun.color.setHex(morning ? 0xffce94 : 0xff9139).lerp(c(0xffebcc), day)
     sun.intensity = 5.1 * smooth(alt, -0.15, 1.55)
-    const storm = rainfall.value
+    dome.set(t, light)
+    const storm = Math.max(rainfall.value, cloudCover.value ** 2)
     sun.intensity *= 1 - 0.95 * storm
     hemi.intensity *= 1 - 0.16 * storm
     const cloud = c(0x25334b).lerp(c(0x9aaaba), light)
@@ -216,11 +204,10 @@ export function daylight(scene, sun, updateShadow, redraw) {
     zenith.value.lerp(cloud, storm * 0.89)
     scene.fog.color.lerp(cloud, storm * 0.8)
     scene.fog.density += 0.015 * storm
-    const next = Math.round(t)
+    const next = Math.round(t * 2) / 2
     if (sun.intensity > 0.04 && angle !== next) {
       angle = next
-      const a = (angle - 12) * 0.22
-      sun.position.set(-10 + 47 * Math.sin(a), 48 * Math.cos(a), -34)
+      solar(angle, sun.position).multiplyScalar(60)
       sun.updateMatrixWorld(true)
       updateShadow()
     }
@@ -241,6 +228,7 @@ export function daylight(scene, sun, updateShadow, redraw) {
   const query = new URLSearchParams(location.search).get('time')
   set(query !== null && Number.isFinite(+query) && +query >= 0 && +query <= 24 ? +query * 60 : 720)
   return (dt) => {
+    if (animate) dome.advance(dt)
     if (!play.checked) return
     elapsed += dt * 6
     if (elapsed >= 1) {

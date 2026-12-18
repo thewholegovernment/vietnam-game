@@ -25,7 +25,7 @@ The current façades also draw on [residential listings in Gò Vấp](https://ba
 
 The layout is generated in main.js. The specialist modules build the bikes, homes, merchandise, plants and sign atlases. At startup bounce.js rasterizes architectural volumes onto a 33 cm grid. It estimates skylight and a single diffuse bounce using 18 directions per free cell near the lanes. One shared reflection probe approximates the surrounding buildings. This limits the accuracy of reflections away from the probe. Small props, thin rails and moving plants do not contribute to the volume.
 
-The sun shadow map is static. Slight wind motion is disabled when the browser requests reduced motion. visibility.js culls offscreen groups and simplifies distant foliage and pipes. Touch browsers use a smaller shadow map, fewer ambient occlusion samples and a drawing buffer capped at 720,000 pixels. Sustained slow frames during touch movement reduce that cap further.
+The sun follows the clock, with shadows cached in half-hour steps. Clear skies show moving clouds, twilight, stars and a moon. Use the Weather selector for dry Overcast (`?weather=overcast&time=12`), showers, downpours or clearing skies after rain. Run `node check-sky.mjs Mobile` with Vite running to capture the sky sequence. Slight wind motion is disabled when the browser requests reduced motion. visibility.js culls offscreen groups and simplifies distant foliage and pipes. Touch browsers use a smaller shadow map, fewer ambient occlusion samples and a drawing buffer capped at 720,000 pixels. Sustained slow frames during touch movement reduce that cap further.
 
 Run the Vite server on localhost port 5173. The checks use Chromium at /usr/bin/chromium and write screenshots to captures/.
 

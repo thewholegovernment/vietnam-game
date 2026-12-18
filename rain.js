@@ -4,7 +4,14 @@ export const shelter = { value: 0 }
 export const rainfall = { value: 0 },
   wetness = { value: 0 },
   rainTime = { value: 0 }
-const presets = { clear: [0, 0], shower: [0.46, 0.78], downpour: [1, 1], after: [0, 0.87] }
+export const cloudCover = { value: 0 }
+const presets = {
+  clear: [0, 0, 0],
+  overcast: [0, 0, 0.86],
+  shower: [0.46, 0.78, 0.69],
+  downpour: [1, 1, 1],
+  after: [0, 0.87, 0.36],
+}
 
 // Reuse the same tile for shallow depressions and small surface perturbations.
 export function runoff() {
@@ -114,7 +121,8 @@ export function showers(scene, camera, mode) {
   const initial = new URL(location.href).searchParams.get('weather')
   menu.value = Object.hasOwn(presets, initial) ? initial : 'clear'
   function apply() {
-    const [amount, water] = presets[menu.value]
+    const [amount, water, clouds] = presets[menu.value]
+    cloudCover.value = clouds
     rainfall.value = amount
     wetness.value = water
     drops.visible = amount > 0

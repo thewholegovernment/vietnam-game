@@ -153,6 +153,9 @@ export function visibility(scene, blade, shade) {
     const t = performance.now()
     for (const p of pools) if (p.mesh) p.mesh.frustumCulled = true
     renderer.render(scene, eye)
+    // Three r180 increments frame between colour collection and shadow uploads.
+    // Give the repacked camera instances a fresh WebGLObjects cache key.
+    renderer.info.render.frame++
     for (const p of pools) if (p.mesh) p.mesh.frustumCulled = false
     return { ms: performance.now() - t, ...renderer.info.render }
   }
