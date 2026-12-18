@@ -64,13 +64,26 @@ export class Drive {
   }
   step(dt, { turn, gas, brake, back }) {
     const v = this.speed
-    const steering = (clamp(turn, -1, 1) * 0.66) / (1 + 0.045 * v * v)
+    const m = this.spec,
+      grip = this.grip ?? 1
+    const ratio = this.manual ? this.gear : 1
+    const limit = m ? Math.min(m.max, this.manual ? this.gear * 3.3 : m.max) : 9
+    const force = m
+      ? (m.accel * m.condition * (100 / m.mass) * (1 + m.power * 0.018) * grip * (this.energy ?? 1)) /
+        (1 + 0.12 * (ratio - 1))
+      : 3.55
+    const steering = (clamp(turn, -1, 1) * (m?.turn ?? 0.66) * grip) / (1 + 0.045 * v * v)
     this.steer += (steering - this.steer) * (1 - Math.exp(-10 * dt))
     const drag = 0.38 + 0.034 * v * v
     if (brake || (back && v > 0) || (gas && v < 0))
-      this.speed = Math.sign(v) * Math.max(0, Math.abs(v) - 6.1 * dt)
+      this.speed = Math.sign(v) * Math.max(0, Math.abs(v) - (m?.brakes ?? 6.1) * grip * dt)
     else if (back) this.speed = Math.max(-1.25, v - 1.7 * dt)
-    else if (gas) this.speed = Math.min(9, v + (3.55 - 0.26 * v) * gas * dt)
+    else if (this.push && gas) this.speed = Math.min(1.4, v + gas * dt)
+    else if (gas)
+      this.speed =
+        v > limit
+          ? Math.max(limit, v - 2 * dt)
+          : Math.min(limit, v + force * (1 - (0.65 * v) / limit) * gas * dt)
     else this.speed = Math.sign(v) * Math.max(0, Math.abs(v) - drag * dt)
     // Rear contact follows the bike heading, front contact follows the fork.
     const ds = this.speed * dt,
@@ -98,9 +111,12 @@ export class Drive {
     const road = 0.004 * Math.sin(this.travel * 3.8) + 0.002 * Math.sin(this.travel * 11)
     this.spring += ((road - this.heave) * 225 - 21 * this.spring) * dt
     this.heave += this.spring * dt
-    if (this.gear < 4 && this.speed > this.gear * 2.55 + 0.6) this.gear++
-    if (this.gear > 1 && this.speed < (this.gear - 1) * 2.55 - 0.35) this.gear--
-    const rpm = 1450 + Math.max(0, this.speed) * [0, 1160, 705, 510, 398][this.gear] + gas * 680
+    if (!this.manual && this.gear < 4 && this.speed > this.gear * 2.55 + 0.6) this.gear++
+    if (!this.manual && this.gear > 1 && this.speed < (this.gear - 1) * 2.55 - 0.35) this.gear--
+    const rpm =
+      1450 +
+      Math.max(0, this.speed) * (m?.type === 'auto' ? 490 : [0, 1160, 705, 510, 398, 340, 300][this.gear]) +
+      gas * 680
     this.rpm += (rpm - this.rpm) * (1 - Math.exp(-8 * dt))
   }
 }

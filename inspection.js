@@ -1,3 +1,4 @@
+import { roadFinish } from './patina.js'
 import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { fleet, motorcycle, pack, packedMaterial } from './fleet.js'
@@ -23,14 +24,14 @@ scene.add(sun, floor)
 const [model, view] = document.querySelectorAll('select')
 for (const n in fleet) model.add(new Option(n))
 const rig = new T.Group(),
-  materials = [packedMaterial(false), packedMaterial(true)]
+  materials = [roadFinish(), packedMaterial(true)]
 scene.add(rig)
 function render(n, v) {
   if (rig.name !== n) {
     rig.children.forEach((o) => o.geometry.dispose())
     rig.clear()
     rig.name = n
-    pack(motorcycle(n)).forEach((g, i) => {
+    pack(motorcycle(n, { weathered: true, age: n === 'Dream' ? 0.97 : 0.38 })).forEach((g, i) => {
       if (!g) return
       const o = new T.Mesh(g, materials[i])
       o.castShadow = !i

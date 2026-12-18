@@ -2,7 +2,7 @@
 
 A fictional residential alley in Ho Chi Minh City built with Three.js and procedural geometry. All dimensions are estimates. Shop names and addresses are illustrative.
 
-Walk with WASD, hold Shift to move faster, drag to look and press R to reset. On touchscreens, drag the left half to walk and the right half to look. The two lanes meet at a junction. Exploration is limited to the street.
+Start in a rented room, take food orders and ride the neighborhood. [See the courier controls and save instructions](#courier-day).
 
 Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on port 5173 and Chromium installed at /usr/bin/chromium, run `node check.mjs` to capture twelve views. Run `npm run build` to regenerate the static Pages site under docs.
 
@@ -25,7 +25,7 @@ The current façades also draw on [residential listings in Gò Vấp](https://ba
 
 The layout is generated in main.js. The specialist modules build the bikes, homes, merchandise, plants and sign atlases. At startup bounce.js rasterizes architectural volumes onto a 33 cm grid. It estimates skylight and a single diffuse bounce using 18 directions per free cell near the lanes. One shared reflection probe approximates the surrounding buildings. This limits the accuracy of reflections away from the probe. Small props, thin rails and moving plants do not contribute to the volume.
 
-The sun follows the clock, with shadows cached in half-hour steps. Clear skies show moving clouds, twilight, stars and a moon. Use the Weather selector for dry Overcast (`?weather=overcast&time=12`), showers, downpours or clearing skies after rain. Run `node check-sky.mjs Mobile` with Vite running to capture the sky sequence. Slight wind motion is disabled when the browser requests reduced motion. visibility.js culls offscreen groups and simplifies distant foliage and pipes. Touch browsers use a smaller shadow map, fewer ambient occlusion samples and a drawing buffer capped at 720,000 pixels. Sustained slow frames during touch movement reduce that cap further.
+The sun follows the clock, with shadows cached in half-hour steps. Clear skies show moving clouds, twilight, stars and a moon. In developer mode use the Weather selector for dry Overcast (`?weather=overcast&time=12`), showers, downpours or clearing skies after rain. Run `node check-sky.mjs Mobile` with Vite running to capture the sky sequence. Slight wind motion is disabled when the browser requests reduced motion. visibility.js culls offscreen groups and simplifies distant foliage and pipes. Touch browsers use a smaller shadow map, fewer ambient occlusion samples and a drawing buffer capped at 720,000 pixels. Sustained slow frames during touch movement reduce that cap further.
 
 Run the Vite server on localhost port 5173. The checks use Chromium at /usr/bin/chromium and write screenshots to captures/.
 
@@ -55,3 +55,30 @@ With Vite running on port 5173, run `node check-residents.mjs` and `node check-l
 | 2 m | 38,868 | 35,476 | 27.9 ms | 27.7 ms |
 
 Both versions used six draw calls. Baseline a766085 used the same harness with the original packed material. Software timings vary with load and shader warmup. These are neither phone timings nor whole-game frame rates. A single close-up can cost more geometry than before. The shared atlas and cached pose meshes let the scene concentrate detail within 2.8 metres and retain it until 3.35 metres to avoid repeated switches.
+
+## Courier day
+
+A new save opens at 07:00 in the 4 × 4.5 m room across from the red Dream. Use **F** for the local menu and **P** for Giao Hẻm. Touch the matching prompts on a phone. Leave the room, face the red Dream and press **E** to mount. The first offer takes you to the café a few metres down the lane. Get off before talking to the staff. Pick up the bag, follow the distance arrow to the customer, then use F again for payment. The arrow indicates bearing, so follow the streets on the map around buildings.
+
+- Walk with WASD, sprint with Shift, click for mouse look and press Escape to release. Touch left to move and right to look. Phone and interaction menus pause play.
+- W accelerates, S or Space brakes, B backs up, A/D steer, H honks, T turns around at a stop, L switches lights, Z/V toggle signals. E parks at a stop. If the lane is blocked, reverse and park toward the edge. Walk near a parked bike to rest from the phone. Loan permission is enabled for all 27 bikes in this build.
+- Switch from Assisted to Realistic on the phone. Press I to insert the key, then I to start or stop. Q and X shift down and up on the Dream, Wave and Exciter. Toggle C to disengage the Exciter clutch before starting or shifting, then toggle again to drive. Automatic scooters handle shifting. Hold W with the engine off to push. Park by the purple map dot east of the alley entrance on the north side of the main road. Pay the attendant in đồng or fill the tank. Fuel uses actual distance, throttle and engine time.
+- The three bars show fullness, hydration and energy. Buy food at restaurants, coffee by the café table, and bread or water near 47/3. Rest at the café or at home. The brown marker is home at 47/24. Sleep from the room menu to settle the day. Confirming cancels unfinished deliveries. Rent is payable from the phone every fourteen days. There is no quota. Try talking to Minh on day one.
+- A 24-hour cycle takes 40 minutes of active play. The clock continues after midnight. Sleeping advances the workday. Use `?dev=1` for manual clock and weather controls. Browser local storage holds one save per origin. Clear the key `hem47.courier.1` to start over.
+
+### Implementation and checks
+
+`day.mjs` coordinates the daily lifecycle with `economy.mjs`, `inventory.mjs`, `needs.mjs` and `world-time.mjs`. `missions.mjs` builds offers, street paths and destinations. `neighborhood.js` supplies the customer and petrol scenes. `rental.js` renders the independent home interior. `garage.mjs` defines drivetrains, permissions and fuel. `riding.js` connects the shared Drive controller to input and the assembled bike. `courier.js` coordinates the phone and interactions with `language.mjs` and `save.mjs`.
+
+Run `node check-drive.mjs` and `node check-simulation.mjs` for simulation checks. With Vite at localhost port 5173 run `node check-day.mjs` for mobile emulation, `node check-shift.mjs` for desktop and `node check-shift-perf.mjs` for two fixed street views. The mobile integration test places the player at shops and customers between interaction tests, advances preparation time and moves a bike to the pump. It does not test continuous navigation between every pair of stops.
+
+[Courier screenshots](qa/courier.jpg) · [Bike wear comparison](qa/bike-wear.jpg)
+
+Run `node check-wear.mjs` to inspect the six models. Shared procedural textures in `patina.js` add paint wear, dirt and oxidation to the parked fleet, riding models and inspection scene. The old Dream gets the heaviest wear. Passing traffic retains its simpler materials.
+
+Chromium SwiftShader, Mobile preset at 460 × 310, median of five synchronized renders after three warmups, compared with 306adbb. These software timings include pixel readback and cannot predict device FPS.
+
+| View | Draw calls | Triangles | Median ms |
+| --- | --- | --- | --- |
+| Alley | 94 → 87 | 406,946 → 372,452 | 968.1 → 966.8 |
+| Main street | 65 → 70 | 167,526 → 167,438 | 450.3 → 439.0 |

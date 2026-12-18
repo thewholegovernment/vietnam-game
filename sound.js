@@ -34,11 +34,11 @@ export function bikeAudio() {
     }
     ctx.resume().catch(() => {})
   }
-  function update(rpm, load, honk) {
+  function update(rpm, load, honk, running = true) {
     if (!ctx) return
     const t = ctx.currentTime
     motor.frequency.setTargetAtTime(rpm / 120, t, 0.032)
-    gain.gain.setTargetAtTime(0.11 + 0.08 * load, t, 0.06)
+    gain.gain.setTargetAtTime(running ? 0.11 + 0.08 * load : 0, t, 0.06)
     volume.gain.setTargetAtTime(honk ? 0.045 : 0, t, 0.009)
   }
   function stop() {

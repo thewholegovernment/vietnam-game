@@ -54,7 +54,10 @@ export const fleet = {
 }
 const pi = Math.PI,
   V = T.Vector3
-export function motorcycle(name, { variant = 0, low = false, turn = 0, lean = 0, gear = '', age = 0 } = {}) {
+export function motorcycle(
+  name,
+  { variant = 0, low = false, turn = 0, lean = 0, gear = '', age = 0, weathered = false } = {},
+) {
   const [base, H, front, rear, colors] = fleet[name],
     A = base / 2
   const dream = name === 'Dream',
@@ -893,6 +896,34 @@ export function motorcycle(name, { variant = 0, low = false, turn = 0, lean = 0,
         const [z, y, w] = tail[2]
         line(body, steel, 0.86, [s * w, y + 9 * i, z], [s * (w - 1), y + 10 * i + 2, z + 12 + 6 * i])
       }
+  if (weathered) {
+    // Bake rest coordinates once, before the worker packs the static rig
+    // or the controller detaches and animates its steering and wheels.
+    root.rotation.z = steer.rotation.y = 0
+    root.updateMatrixWorld(true)
+    root.traverse((o) => {
+      if (!o.isMesh || o.material.transparent) return
+      const m = o.material,
+        g = o.geometry
+      const kind =
+        m === paint
+          ? 1
+          : m === ivory
+            ? 2
+            : [alloy, chrome, steel].includes(m)
+              ? 3
+              : m === seat
+                ? 4
+                : [black, tyre].includes(m)
+                  ? 5
+                  : 6
+      g.userData.wear = kind + Math.min(0.99, age)
+      const rest = g.attributes.position.clone().applyMatrix4(o.matrixWorld)
+      g.setAttribute('wearSite', rest)
+    })
+    root.rotation.z = lean
+    steer.rotation.y = turn
+  }
   root.userData = { age, plateZ }
   return root
 }
@@ -921,7 +952,7 @@ export function packedMaterial(clear, surfaceShader = '') {
  ${surfaceShader || 'float metalnessFactor=surface.y;'}
  ${surfaceShader ? 'if(!painted){' : ''}
  float grain=fract(52.982*fract(dot(floor((localSite.xy+localSite.z*.48)*830.),vec2(.06711,.00584))));
- float amount=surface.z<0.?.14:surface.z;
+ float amount=surface.z>=1.?.085:(surface.z<0.?.14:surface.z);
  roughnessFactor=clamp(surface.x+amount*(grain-.5),.08,1.);
  diffuseColor.rgb*=1.+amount*(grain-.5);
  ${surfaceShader ? '}' : ''}
@@ -958,7 +989,11 @@ export function pack(root) {
       if (paint) f.set([m.roughness, paint[i * 2], paint[i * 2 + 1]], 3 * i)
       else
         f.set(
-          [m.roughness + dirt, m.metalness, g.userData.weave ?? (m.roughness > 0.72 ? 0.24 : 0.035)],
+          [
+            m.roughness + dirt,
+            m.metalness,
+            g.userData.wear ?? g.userData.weave ?? (m.roughness > 0.72 ? 0.24 : 0.035),
+          ],
           3 * i,
         )
     }

@@ -1,0 +1,166 @@
+#shift {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  font: 14px system-ui;
+  color: #fff;
+}
+#shift button,
+#shift dialog {
+  pointer-events: auto;
+  font: inherit;
+}
+#shift button,
+#wallet,
+#target {
+  background: #102c2bed;
+  border: 1px solid #ffffff38;
+  color: white;
+  border-radius: 18px;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+#wallet {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  font-size: 12px;
+  padding: 7px 12px;
+  line-height: 1.5;
+}
+#shift meter {
+  width: 37px;
+  height: 10px;
+}
+#target {
+  position: absolute;
+  left: 10px;
+  top: 75px;
+  max-width: 85%;
+  font-size: 12px;
+}
+#shift .actions {
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+#shift #use {
+  color: #ffdf93;
+}
+#shift #phone {
+  background: #07665d;
+}
+#shift dialog {
+  width: min(328px, 84vw);
+  max-height: 79dvh;
+  background: #f6f3e9;
+  color: #173330;
+  border: 5px solid #18302e;
+  border-radius: 30px;
+  padding: 16px;
+  overflow: auto;
+  touch-action: pan-y;
+}
+#shift dialog::backdrop {
+  background: #00151566;
+}
+#shift dialog button {
+  margin: 4px 4px 4px 0;
+  border-radius: 12px;
+  background: #11665d;
+}
+#shift dialog button:first-child {
+  float: right;
+  background: #173330;
+}
+#shift h2 {
+  font-size: 21px;
+  margin: 5px 0 13px;
+}
+#shift p {
+  margin: 9px 0;
+  line-height: 1.5;
+}
+#shift svg {
+  width: 100%;
+  max-height: 29vh;
+  display: block;
+  border-radius: 15px;
+  background: #d6e3d4;
+}
+#shift hr {
+  border: 0;
+  border-top: 1px solid #bacac3;
+}
+#shift #controls {
+  position: absolute;
+  top: 114px;
+  left: 10px;
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  max-width: 95vw;
+}
+#shift #controls button {
+  padding: 7px 10px;
+}
+body.riding #shift .actions {
+  bottom: 90px;
+}
+body.riding #mount {
+  bottom: 138px;
+}
+@media (pointer: coarse) {
+  body.riding #shift .actions {
+    bottom: 155px;
+  }
+  body.riding #mount {
+    bottom: 201px;
+  }
+}
+@media (max-height: 480px) {
+  body.riding #shift .actions {
+    bottom: auto;
+    top: 55px;
+    left: auto;
+    right: 4px;
+    transform: none;
+  }
+  body.riding #mount {
+    bottom: 90px;
+  }
+}
+#shift [hidden] {
+  display: none !important;
+}
+body.play aside {
+  display: none;
+}
+body.play details {
+  z-index: 4;
+}
+body.play:not(.dev) details label:has(#weather, #hour, #cycle) {
+  display: none;
+}
+#shift #target[hidden],
+#shift #use[hidden],
+#shift #controls:empty {
+  display: none;
+}
+#dash #fuelInfo {
+  display: inline;
+}
+@media (pointer: coarse) {
+  #dash {
+    position: fixed;
+    bottom: 115px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px;
+  }
+}

@@ -278,15 +278,15 @@ export function bikeLights(scene, ride, pool) {
     const h = [1.058, 1.009, 0.804, 1.041, 0.821, 0.974][model]
     const front = model === 2 || model === 4 ? 0.684 : 0.523
     if (player) {
-      riderBeam.value.set(p.x, p.z, dx, dz)
-      return
+      if (ride.drive.lights) riderBeam.value.set(p.x, p.z, dx, dz)
     }
-    spot(0, h, front, 0.088, 0.048, 0xfff0c9, 4.1 * dusk.value)
+    if (!player || ride.drive.lights) spot(0, h, front, 0.088, 0.048, 0xfff0c9, 4.1 * dusk.value)
     spot(0, 0.722, -0.934, 0.091, 0.033, 0xff1905, brake ? 4.6 : 1.2)
     if (signal && t % 0.76 < 0.38) {
       spot(0.146 * signal, h - 0.026, front, 0.037, 0.033, 0xff9307, 5)
       spot(0.116 * signal, 0.705, -0.912, 0.034, 0.029, 0xff9704, 5)
     }
+    if (player) return
     const length = 5.2
     o.position.set(p.x + dx * (length / 2 + 0.72), 0.025, p.z + dz * (length / 2 + 0.72))
     o.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ')
@@ -301,18 +301,18 @@ export function bikeLights(scene, ride, pool) {
       for (const b of pool)
         if (b.group.visible)
           bike(b.p, b.group.rotation.y, b.lean || 0, b.braking, b.signal, b.i % 6, false, t)
-      if (ride.mounted)
-        bike(
-          ride.drive,
-          ride.drive.yaw + ride.drive.steer * 0.56,
-          ride.drive.lean,
-          ride.input.brake,
-          Math.abs(ride.input.turn) > 0.26 ? Math.sign(ride.input.turn) : 0,
-          5,
-          true,
-          t,
-        )
     }
+    if (ride.mounted && ride.drive.key)
+      bike(
+        ride.drive,
+        ride.drive.yaw + ride.drive.steer * 0.56,
+        ride.drive.lean,
+        ride.input.brake,
+        ride.drive.signal,
+        ['Vision', 'Wave', 'AirBlade', 'SHMode', 'Exciter', 'Dream'].indexOf(ride.current.name),
+        true,
+        t,
+      )
     for (const mesh of [bulbs, beam]) {
       mesh.visible = mesh.count > 0
       if (mesh.visible) mesh.instanceMatrix.needsUpdate = true

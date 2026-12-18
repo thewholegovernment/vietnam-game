@@ -1,3 +1,4 @@
+import { roadFinish } from './patina.js'
 import * as T from 'three'
 import { motorcycle, pack, packedMaterial, fleet } from './fleet.js'
 
@@ -25,7 +26,7 @@ const parking = {
       [name, i % 3, 2.67 + 0.18 * Math.sin(i), 0.18, i % 2 ? 0.1 : 0, i % 4 === 1 ? 'helmet' : '', 0.31],
     ]),
   ),
-  2: ['Dream', 0, 1.32, -0.19, 0.13, '', 0.52],
+  2: ['Dream', 0, 1.32, -0.19, 0.13, '', 0.97],
   6: ['AirBlade', 1, -1.48, 0.18, 0, 'phone', 0.17],
   10: ['Wave', 1, 1.96, -0.19, 0.1, '', 0.65],
   14: ['Exciter', 0, -1.23, 0.2, 0.12, '', 0.11],
@@ -38,52 +39,71 @@ const parking = {
   39: ['SHMode', 0, 2.78, -0.15, 0.11, '', 0.12],
   42: ['Exciter', 1, -1.53, 0.19, 0, 'phone', 0.57],
 }
-export function motorcycles({ local, put, sign, shadow, register }) {
-  const materials = [packedMaterial(false), packedMaterial(true)]
-  return function bike(id, offset, depth) {
+export function motorcycles({ local, register, scene, shade }) {
+  const materials = [roadFinish(), packedMaterial(true)]
+  return (id, x, z) => {
     const [name, variant, yaw, turn, lean, gear, age] = parking[id]
-    local(offset, 0, depth, yaw, () => register(id, materials))
-    if (id === 2) return
-    const options = { variant, turn, lean, gear, age }
-    const bike = motorcycle(name, { ...options, low: true })
-    const lo = pack(bike)
-    let full = null
-    const request = () => {
-      if (!full)
-        queueBike(id, name, options, (parts) => {
-          full = parts
-        })
-    }
-    const half = fleet[name][0] / 2000
-    local(offset, -0.006, depth, yaw, () => {
-      lo.forEach((g, i) => {
-        if (!g) return
-        g.userData.request = request
-        g.userData.detail = () => full?.[i]
-        put(g, materials[i], 0xffffff, 0, 0, 0, 1, 1, 1)
-      })
-      shadow(0, 0.005, 0, 1.17, 2.52)
-      shadow(0, 0.006, 0, 0.72, 2.03)
-      for (const z of [-half, half]) shadow(0, 0.007, z, 0.34, 0.6)
-      if (lean) shadow(-0.25, 0.006, -0.292, 0.16, 0.12)
-      else for (const x of [-0.131, 0.131]) shadow(x, 0.006, -0.246, 0.13, 0.13)
-      sign(
-        -0.544 * Math.sin(lean),
-        0.544 * Math.cos(lean),
-        bike.userData.plateZ * 0.001 - 0.014,
-        0.18,
-        0.133,
-        '#ebe9da',
-        '#131618',
-        '59-' + String.fromCharCode(75 + (id % 9)) + '2',
-        String(231 + id * 9) + '.' + String((31 + id) % 100).padStart(2, '0'),
-        Math.PI,
-        -lean,
-      )
+    const options = { weathered: true, variant, turn, lean, gear, age }
+    const root = new T.Group()
+    const source = motorcycle(name, { ...options, low: true })
+    const parts = pack(source).map((g, i) => {
+      if (!g) return null
+      const m = new T.Mesh(g, materials[i])
+      m.receiveShadow = true
+      root.add(m)
+      return m
     })
+    const low = parts.map((m) => m?.geometry)
+    let full
+    const canvas = document.createElement('canvas')
+    canvas.width = 128
+    canvas.height = 96
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#eeeade'
+    ctx.fillRect(0, 0, 128, 96)
+    ctx.fillStyle = '#242422'
+    ctx.font = 'bold 32px Arial'
+    ctx.textAlign = 'center'
+    ctx.fillText('59-' + String.fromCharCode(75 + (id % 9)) + '2', 64, 38)
+    ctx.fillText(231 + id * 9 + '.' + String(31 + id).slice(-2), 64, 80, 122)
+    const map = new T.CanvasTexture(canvas)
+    map.colorSpace = T.SRGBColorSpace
+    const plate = new T.Mesh(new T.PlaneGeometry(0.18, 0.133), new T.MeshStandardMaterial({ map }))
+    plate.position.set(
+      -0.544 * Math.sin(lean),
+      0.544 * Math.cos(lean),
+      source.userData.plateZ * 0.001 - 0.014,
+    )
+    plate.rotation.set(0, Math.PI, -lean)
+    root.add(plate)
+    const shadow = new T.Mesh(new T.PlaneGeometry(1.17, 2.52), shade)
+    shadow.rotation.x = -Math.PI / 2
+    shadow.position.y = 0.012
+    root.add(shadow)
+    scene.add(root)
+    let requested = false
+    local(x, 0, z, yaw, () =>
+      register(id, materials, {
+        name,
+        options,
+        root,
+        detail(near) {
+          plate.visible = near
+          if (full)
+            parts.forEach((m, i) => {
+              if (m) m.geometry = near && full[i] ? full[i] : low[i]
+            })
+          if (!near) return
+          if (requested) return
+          requested = true
+          queueBike(id, name, options, (gs) => {
+            full = gs
+          })
+        },
+      }),
+    )
   }
 }
-
 let worker
 const pending = new Map()
 function queueBike(id, name, options, done) {

@@ -1,10 +1,11 @@
+import { cockpit } from './cockpit.js'
 import * as T from 'three'
 import { motorcycle, pack } from './fleet.js'
 
 // Each moving part gets a single packed draw per finish. Keep model-space
 // pivots in millimetres, then submit metre-scale transforms to the alley shader.
-export function dreamModel(scene, materials, shade) {
-  const source = motorcycle('Dream', { lean: 0.13, age: 0.52 })
+export function vehicleModel(scene, materials, shade, name, options) {
+  const source = motorcycle(name, { weathered: true, variant: options.variant, age: options.age })
   const root = new T.Group(),
     chassis = new T.Group(),
     parts = []
@@ -24,7 +25,7 @@ export function dreamModel(scene, materials, shade) {
     const height = o.matrixWorld.elements[13]
     o.scale.setScalar(0.001)
     o.position.set(0, height, 0)
-    o.userData.age = 0.52
+    o.userData.age = options.age
     for (const [i, g] of pack(o).entries()) {
       if (!g) continue
       g.translate(0, -height, 0)
@@ -75,9 +76,13 @@ export function dreamModel(scene, materials, shade) {
     c.fillText('249.33', w / 2, 335, w - 32)
   })
   plate.position.set(0, 544, source.userData.plateZ - 15)
+  const fy = front.position.y,
+    ry = rear.position.y
+  const h = { Dream: 974, Wave: 1009, SHMode: 1041, Exciter: 1033, AirBlade: 1019, Vision: 1058 }[name]
+  const hands = cockpit(steering, h)
   const gauge = new T.Group()
   steering.add(gauge)
-  gauge.position.set(0, 1011, -347)
+  gauge.position.set(0, h + 37, -347)
   gauge.rotation.x = 0.86
   const dial = label(gauge, 160, 67, (c, w, h) => {
     c.fillStyle = '#161e20'
@@ -95,11 +100,29 @@ export function dreamModel(scene, materials, shade) {
       c.lineTo(w / 2 + 158 * x, 182 - 145 * y)
       c.stroke()
       c.fillStyle = c.strokeStyle
-      if (!(i % 4)) c.fillText(String(i * 2), w / 2 + 129 * x, 190 - 122 * y)
+      if (!(i % 4)) c.fillText(String(i * 3), w / 2 + 129 * x, 190 - 122 * y)
     }
     c.fillStyle = '#eee5cb'
     c.font = '18px Arial'
     c.fillText('km/h', 256, 135)
+    // Dust collects around the bezel. Abrasions are fixed in the dial's UV space.
+    const haze = c.createRadialGradient(256, 104, 35, 256, 104, 244)
+    haze.addColorStop(0, '#b2a0750c')
+    haze.addColorStop(1, '#dbc19479')
+    c.globalAlpha = options.age
+    c.fillStyle = haze
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#efd6af80'
+    for (let i = 1; i < 560; i++) {
+      const x = (i * 73.8) % w,
+        y = (i * i * 11.3) % h
+      if (x < 70 || x > 435 || y < 34 || y > 155) c.fillRect(x, y, 2, 2)
+    }
+    if (options.age > 0.9) {
+      c.strokeStyle = '#f0e2c9a6'
+      c.lineWidth = 2
+      c.stroke(new Path2D('M0 53 L46 71 L58 95 L116 124 M46 71 L78 77 M506 152 L425 125'))
+    }
   })
   dial.position.z = -26
   const needle = new T.Group()
@@ -113,17 +136,18 @@ export function dreamModel(scene, materials, shade) {
   needle.add(hand)
   scene.add(root)
   function sync(d, riding, initial) {
+    hands(d)
     root.position.set(d.x, -0.004, d.z)
     root.rotation.y = d.yaw
     chassis.rotation.set(-d.pitch, 0, riding ? -d.lean : 0.13)
     chassis.position.y = d.heave * 1000
     // Offset wheel travel against chassis heave and brake dive.
-    front.position.y = 278.9 - 1000 * d.heave - 605 * d.pitch
-    rear.position.y = 15.9 - 1000 * d.heave + 605 * d.pitch
+    front.position.y = fy - 1000 * d.heave - 605 * d.pitch
+    rear.position.y = ry - 1000 * d.heave + 605 * d.pitch
     steering.rotation.y = riding ? d.steer : initial ? -0.19 : 0
     front.rotation.x = d.travel / 0.279
     rear.rotation.x = d.travel / 0.286
-    needle.rotation.z = -1.4 + Math.abs(d.speed) * 3.6 * 0.07
+    needle.rotation.z = -1.4 + Math.abs(d.speed) * 3.6 * (2.8 / 60)
     root.updateMatrixWorld(true)
     for (const { mesh, pivot } of parts) {
       mesh.visible = !(riding && pivot === stand)
@@ -132,5 +156,32 @@ export function dreamModel(scene, materials, shade) {
       mesh.instanceMatrix.needsUpdate = true
     }
   }
-  return { sync, root }
+  return {
+    sync,
+    root,
+    dispose() {
+      scene.remove(root)
+      root.traverse((m) => {
+        if (m.isMesh) {
+          m.geometry.dispose()
+          if (m.material !== shade) {
+            m.material.map?.dispose()
+            m.material.dispose()
+          }
+        }
+      })
+      for (const { mesh } of parts) {
+        scene.remove(mesh)
+        mesh.geometry.dispose()
+        mesh.dispose()
+      }
+    },
+    hide() {
+      root.visible = false
+      for (const { mesh } of parts) mesh.visible = false
+    },
+    show() {
+      root.visible = true
+    },
+  }
 }

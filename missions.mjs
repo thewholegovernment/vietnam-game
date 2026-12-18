@@ -1,0 +1,95 @@
+import { carry, unpack } from './inventory.mjs'
+import { balance } from './day.mjs'
+import { streetZ } from './drive.mjs'
+import { laneX } from './lanes.mjs'
+export const streets = [
+  [
+    [0, 30],
+    [0, streetZ],
+  ],
+  [
+    [-25, 0],
+    [40, 0],
+  ],
+  [
+    [-35, streetZ],
+    [35, streetZ],
+  ],
+  ...[-1, 1].map((s) => [s === -1 ? 12 : 0, -12, -20, streetZ].map((z) => [s * laneX(z), z])),
+  [
+    [26, -18],
+    [36, -18],
+    [36, 0],
+  ],
+]
+export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+export function locations(restaurants) {
+  const shops = restaurants
+    .filter((r) => r.reachable)
+    .map(({ matrix, name }, i) => {
+      const [x, , z] = matrix.elements.slice(12)
+      return {
+        name,
+        x: Math.abs(x) < 5 ? 0 : x,
+        z: z > 29 ? 28 : z < -30 ? streetZ + Math.sign(z - streetZ) * 4 : z,
+        person: ['Hạnh', 'Tài', 'Mai', 'Dũng', 'Lý', 'Hòa', 'Tâm', 'Sơn'][i],
+        type: 'meal',
+        open: i % 2 ? 540 : 360,
+        close: i % 2 ? 1320 : 1200,
+      }
+    })
+  shops.unshift(
+    { name: 'Cà phê • Hẻm 47', person: 'Liên', x: 0.5, z: 4, type: 'coffee', open: 330, close: 1320 },
+    { name: 'Tạp hóa 47/3', person: 'Nga', x: -0.6, z: 12, type: 'bread', open: 360, close: 1350 },
+  )
+  return shops
+}
+export const customers = [
+  ['Minh', 16],
+  ['Thảo', -4],
+  ['Bình', 7],
+  ['Lan', 23],
+  ['Phúc', -20],
+  ['Trang', -28],
+].map(([person, z]) => ({ person, z, x: 0, name: person + ' · Hẻm 47' }))
+export const open = (shop, s) => s.time % 1440 >= shop.open && s.time % 1440 < shop.close
+export function offer(s, shops) {
+  for (let i = 0; i < shops.length; i++) {
+    const n = s.serial + i,
+      p = n % shops.length,
+      r = shops[p]
+    if (!open(r, s)) continue
+    const c = (n * 5 + s.day) % customers.length,
+      d = Math.round(Math.abs(r.x) + Math.abs(r.z - customers[c].z))
+    if (d < 5) continue
+    return {
+      serial: n,
+      p,
+      c,
+      d,
+      price: (d > 32 ? balance.long : balance.short) + (n % 3) * balance.bonus,
+      delay: n % 3 === 2 ? 3 : 0,
+    }
+  }
+}
+export function accept(s, o) {
+  if (!s.job && o) {
+    s.job = { ...o, ready: s.time + o.delay }
+    s.serial = o.serial + 1
+  }
+}
+export function deliver(s, shops, position) {
+  const j = s.job
+  if (!j || s.time < j.ready || distance(position, j.picked ? customers[j.c] : shops[j.p]) > 2.4) return false
+  if (!j.picked) {
+    j.picked = true
+    carry(s, shops[j.p].name)
+    return 'pickup'
+  }
+  s.cash += j.price
+  s.book.gross += j.price
+  s.book.done.push(j)
+  s.job = null
+  unpack(s)
+  return 'paid'
+}

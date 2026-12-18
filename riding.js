@@ -1,9 +1,22 @@
+import { specs, permission, consume, clearance } from './garage.mjs'
+import { rainfall } from './rain.js'
 import { Drive } from './drive.mjs'
-import { dreamModel } from './dream.js'
+import { vehicleModel } from './dream.js'
 import { bikeAudio } from './sound.js'
 
-export function riding({ scene, camera, lane, spawn, shade, keys, walkable, invalidate }) {
-  const model = dreamModel(scene, spawn.materials, shade)
+export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkable, invalidate }) {
+  let model,
+    current = spawn
+  const models = new Map()
+  function park(b) {
+    b.root.position.set(b.x, b.y, b.z)
+    b.root.rotation.y = b.yaw
+    b.root.updateMatrixWorld(true)
+  }
+  for (const b of garage) {
+    Object.assign(b, b.pose, permission(b.id), { fresh: true, fuel: specs[b.name].tank * 0.42 })
+    park(b)
+  }
   const drive = new Drive(lane, spawn.pose),
     audio = bikeAudio()
   const action = document.querySelector('#mount'),
@@ -13,15 +26,15 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
   const touch = matchMedia('(pointer:coarse)').matches
   let looking = false,
     mounted = false,
-    initial = true,
     pan = 0,
     tilt = 0,
     paused = false
   const buttons = new Map()
   const clamp = (v, n) => Math.min(n, Math.max(-n, v))
   function sync() {
-    model.sync(drive, mounted, initial)
     if (!mounted) return
+    drive.fraction = current.fuel / drive.spec.tank
+    model.sync(drive, true, false)
     const { x, z, yaw, lean, pitch, heave, speed, gear, blocked } = drive
     const side = Math.sin(lean) * 0.58,
       seat = camera.aspect < 0.75 ? 0.54 : 0.425
@@ -32,16 +45,39 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
     )
     camera.rotation.set(-0.31 + pitch + tilt, yaw - Math.PI + pan, 0.48 * lean, 'YXZ')
     const number = String(Math.round(Math.abs(speed) * 3.6))
-    const info = blocked ? 'Blocked' : speed < 0 ? 'Push' : speed < 0.1 ? 'N' : 'Gear ' + gear
+    const info = blocked
+      ? drive.vi
+        ? 'Vướng'
+        : 'Blocked'
+      : !drive.engine || speed < 0
+        ? drive.vi
+          ? 'Dắt'
+          : 'Push'
+        : drive.spec.type === 'auto'
+          ? 'D'
+          : (drive.vi ? 'Số ' : 'Gear ') + gear
     if (readout.textContent !== number) readout.textContent = number
     if (status.textContent !== info) status.textContent = info
   }
   function nearby() {
-    return Math.hypot(camera.position.x - drive.x, camera.position.z - drive.z) < 1.9
+    let best = 2.65,
+      found
+    for (const b of garage) {
+      const d = Math.hypot(camera.position.x - b.x, camera.position.z - b.z)
+      if (d < best) {
+        best = d
+        found = b
+      }
+    }
+    return found
   }
   function prompt() {
-    const visible = mounted ? Math.abs(drive.speed) < 0.16 : nearby()
-    if (action.hidden === visible) action.hidden = !visible
+    const b = mounted ? current : nearby()
+    action.hidden = mounted ? Math.abs(drive.speed) >= 0.16 : !b
+    const title =
+      (touch ? '' : 'E · ') +
+      (mounted ? (drive.vi ? 'Đỗ xe' : 'Park') : (drive.vi ? 'Lái ' : 'Ride ') + (b?.name || ''))
+    if (action.textContent !== title) action.textContent = title
   }
   function show() {
     panel.hidden = !mounted
@@ -55,13 +91,30 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
   }
   function toggle() {
     if (!mounted) {
-      if (!nearby()) return
-      if (initial) {
-        // Roll clear of the curb and face down the lane before releasing the stand.
-        const x = Math.max(-0.8, drive.x + 0.52)
-        drive.reset({ x: lane.fits(x, drive.z, Math.PI) ? x : 0, z: drive.z, yaw: Math.PI })
-        initial = false
+      const b = nearby()
+      if (!b || (!b.loan && b.owner !== 'player')) return
+      const pose = b.fresh ? clearance(lane, b, garage) : b
+      if (!pose) return
+      current = b
+      if (models.size > 1 && !models.has(b.id)) {
+        const oldest = models.keys().next().value
+        models.get(oldest).dispose()
+        models.delete(oldest)
       }
+      if (!models.has(b.id)) models.set(b.id, vehicleModel(scene, b.materials, shade, b.name, b.options))
+      model = models.get(b.id)
+      model.show()
+      b.root.visible = false
+      drive.reset({ x: pose.x, z: pose.z, yaw: pose.yaw })
+      Object.assign(drive, {
+        spec: specs[b.name],
+        mounted: true,
+        key: !drive.real,
+        engine: !drive.real && b.fuel > 0,
+        lights: true,
+        signal: 0,
+        clutch: false,
+      })
       pan = tilt = 0
       mounted = true
       paused = false
@@ -89,6 +142,11 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
         }
       }
       if (!exit) return
+      Object.assign(current, { x, z, y: 0, yaw, fresh: false })
+      park(current)
+      current.root.visible = true
+      model.hide()
+      drive.engine = drive.mounted = false
       mounted = false
       audio.stop()
       drive.reset({ x, z, yaw })
@@ -96,6 +154,7 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
       camera.rotation.set(-0.61, Math.atan2(exit[0] - x, exit[1] - z), 0)
     }
     show()
+    api.onChange?.()
   }
   action.onclick = toggle
   for (const button of panel.querySelectorAll('button')) {
@@ -146,19 +205,61 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
       Math.abs(drive.pitch) + Math.abs(drive.lean) > 0.001 ||
       Math.abs(drive.spring) > 0.002
     )
+    drive.grip = 1 - 0.29 * rainfall.value
+    drive.manual = drive.real && drive.spec.type !== 'auto'
+    drive.push = !drive.engine
+    if (drive.engine && drive.clutch) input.gas = 0
+    if (drive.engine) input.gas *= drive.spec.reliability
+    const old = drive.travel
+    drive.braking = !!brake
+    drive.throttle = input.gas
+    drive.fraction = current.fuel / drive.spec.tank
     drive.advance(dt, input)
-    audio.update(drive.rpm, input.gas, honk)
-    if (active || looking) sync()
+    if (drive.engine) {
+      consume(current, drive.travel - old, dt, input.gas)
+      if (!current.fuel) drive.engine = false
+    }
+    audio.update(drive.rpm * (0.88 + drive.spec.power * 0.02), input.gas, honk, drive.engine)
+    if (active || looking || drive.signal) sync()
     prompt()
     looking = false
-    return active
+    return active || !!drive.signal
   }
   function reset() {
-    mounted = false
-    initial = true
-    drive.reset(spawn.pose)
-    audio.stop()
-    show()
+    if (mounted) {
+      drive.speed = 0
+      toggle()
+    }
+  }
+  function control(cmd) {
+    if (!mounted) return
+    if (cmd === 'start') {
+      if (!drive.key) drive.key = true
+      else if (drive.engine) drive.engine = false
+      else if (current.fuel && (!drive.real || drive.spec.type !== 'manual' || drive.clutch))
+        drive.engine = true
+      audio.start()
+    }
+    if (cmd === 'clutch') drive.clutch = !drive.clutch
+    if ((cmd === 'up' || cmd === 'down') && (drive.spec.type !== 'manual' || drive.clutch))
+      drive.gear = Math.max(
+        1,
+        Math.min(drive.spec.type === 'manual' ? 6 : 4, drive.gear + (cmd === 'up' ? 1 : -1)),
+      )
+    if (cmd === 'lights') drive.lights = !drive.lights
+    if (cmd === 'left' || cmd === 'right') {
+      const s = cmd === 'left' ? 1 : -1
+      drive.signal = drive.signal === s ? 0 : s
+    }
+    sync()
+    invalidate()
+  }
+  function display() {
+    for (const b of garage) {
+      const d = Math.hypot(camera.position.x - b.x, camera.position.z - b.z)
+      b.root.visible = !(mounted && current === b) && d < 32
+      if (b.root.visible) b.detail(d < 7)
+    }
   }
   function look(dx, dy) {
     looking = true
@@ -175,8 +276,17 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
   })
   sync()
   action.textContent = (touch ? '' : 'E · ') + 'Ride Honda Dream'
-  return {
+  const api = {
     tick,
+    silence: audio.stop,
+    display,
+    garage,
+    park,
+    control,
+    nearby,
+    get current() {
+      return current
+    },
     toggle,
     reset,
     look,
@@ -186,4 +296,5 @@ export function riding({ scene, camera, lane, spawn, shade, keys, walkable, inva
       return mounted
     },
   }
+  return api
 }

@@ -1,3 +1,6 @@
+import { clearOf } from './garage.mjs'
+import { courier } from './courier.js'
+import { seller } from './neighborhood.js'
 import { kitchen } from './kitchen.js'
 import { district } from './lanes.mjs'
 import { streaming } from './streaming.js'
@@ -314,16 +317,24 @@ const chrome = new T.MeshStandardMaterial({ metalness: 0.83, roughness: 0.26 })
 const objects = fixtures({ put, local, rod, bar, orb, sign, shadow, cable, chrome, metal, canvas, plane })
 const lane = new Lane()
 let spawn
+const garage = []
 const scooter = motorcycles({
   local,
   put,
   sign,
   shadow,
-  register(id, materials) {
+  scene,
+  shade,
+  register(id, materials, model) {
     const e = frame.elements
-    if (id === 2) spawn = { pose: { x: e[12], z: e[14], yaw: Math.atan2(e[8], e[10]) }, materials }
-    else
-      for (const t of [-0.66, -0.33, 0, 0.33, 0.66]) lane.add(e[12] + t * e[8], e[14] + t * e[10], 0.23, 0.23)
+    const record = {
+      id,
+      ...model,
+      materials,
+      pose: { x: e[12], y: e[13], z: e[14], yaw: Math.atan2(e[8], e[10]) },
+    }
+    garage.push(record)
+    if (id === 2) spawn = record
   },
 })
 // Deep shop bays, glass counters and scissor gates
@@ -1358,6 +1369,7 @@ expand({
   stream,
   frame: () => frame,
 })
+seller({ local, bar, rod, sign, shadow })
 // Pick up fixed obstacles from the same transforms used for rendering.
 const bounds = new T.Box3()
 for (const { geo, list } of batches.values()) {
@@ -1397,6 +1409,8 @@ export const shadowStats = cells.shadows(renderer, camera)
 const draw = lens(renderer, scene, camera, mode)
 export function render() {
   renderer.info.reset()
+  if (game?.render()) return
+  ride.display()
   stream.update(camera.position)
   showLights()
   life.display()
@@ -1421,6 +1435,7 @@ export const ride = riding({
   camera,
   lane,
   spawn,
+  garage,
   shade,
   keys,
   walkable: (x, z) => ok(x, z) && life.clear(x, z, 0.18),
@@ -1431,7 +1446,8 @@ export const ride = riding({
   },
 })
 export const life = traffic(scene, camera, ride, shade, places, economy, mobile)
-ride.drive.dynamicClear = life.clear
+ride.drive.dynamicClear = (x, z, r) =>
+  life.clear(x, z, r) && garage.every((b) => b === ride.current || clearOf(b, x, z, r))
 const tickClock = daylight(
   scene,
   sun,
@@ -1476,17 +1492,19 @@ function applySize() {
   resizePending = false
 }
 onkeydown = (e) => {
-  if (e.target.closest?.('details')) return
+  if (game.paused || e.target.closest?.('details')) return
   keys[e.code] = 1
-  if (e.code === 'KeyR') {
+  if (dev && !game.state.inside && e.code === 'KeyR') {
     reset()
     ride.reset()
+    Object.assign(game.player, { x: camera.position.x, z: camera.position.z })
   }
-  if (e.code === 'KeyE' && !e.repeat) ride.toggle()
+  if (!game.state.inside && e.code === 'KeyE' && !e.repeat) ride.toggle()
   if (ride.mounted && e.code === 'Space') e.preventDefault()
 }
 onkeyup = (e) => delete keys[e.code]
 function look(dx, dy) {
+  if (game.paused) return
   turning = dirty = true
   if (ride.mounted) return ride.look(dx, dy)
   camera.rotation.y -= dx * 0.004
@@ -1506,7 +1524,7 @@ document.addEventListener('mousemove', (e) => {
   }
 })
 onpointerdown = (e) => {
-  if (e.target.closest?.('details,#mount,#ride')) return
+  if (e.target.closest?.('details,#mount,#ride,#shift')) return
   if (e.pointerType === 'mouse') {
     if (e.target === view && e.button === 0 && !document.pointerLockElement) {
       view.requestPointerLock?.()?.catch(() => {
@@ -1552,19 +1570,48 @@ let lastWind = 0,
 
 const velocity = new V(),
   up = new V(0, 1, 0)
+const dev = params.has('dev')
+export const game = courier({
+  ride,
+  camera,
+  renderer,
+  scene,
+  mode,
+  restaurants,
+  keys,
+  dev,
+  refresh() {
+    dirty = true
+    touches.clear()
+    mx = mz = 0
+  },
+})
+ride.onChange = () => {
+  if (!ride.mounted)
+    Object.assign(game.player, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y })
+  game.persist()
+}
 function frameLoop(now) {
-  if (animate && now - lastWind >= 65 && !document.hidden) {
+  if (game.paused || document.hidden) {
+    last = now
+    requestAnimationFrame(frameLoop)
+    return
+  }
+  const step = Math.max(0, Math.min(1, (now - last) / 1000))
+  const inside = game.state.inside
+  game.tick(step, !!(mx || mz || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD))
+  if (!inside && animate && now - lastWind >= 65 && !document.hidden) {
     lastWind = now
     wind.value = now * 0.001
     dirty = true
   }
 
-  const dt = Math.min(0.1, (now - last) / 1000)
+  const dt = Math.min(0.1, step)
   last = now
   if (!document.hidden) {
-    if (rainTick(dt) && animate) moving = dirty = true
+    if (!inside && rainTick(dt) && animate) moving = dirty = true
     tickClock(dt)
-    life.update(dt)
+    if (!inside) life.update(dt)
     if (camera.position.z < -24 || (animate && camera.position.z < -15)) dirty = true
   }
   const v = velocity.set(
@@ -1576,16 +1623,26 @@ function frameLoop(now) {
     if (ride.tick(dt, mx, mz)) moving = dirty = true
   } else if (v.lengthSq()) {
     v.clampLength(0, 1)
-      .multiplyScalar(dt * (keys.ShiftLeft ? 4 : 1.88))
+      .multiplyScalar(ride.drive.energy * dt * (keys.ShiftLeft ? 4 : 1.88))
       .applyAxisAngle(up, camera.rotation.y)
-    let p = camera.position
-    if (ok(p.x + v.x, p.z) && life.clear(p.x + v.x, p.z, 0.18)) p.x += v.x
-    if (ok(p.x, p.z + v.z) && life.clear(p.x, p.z + v.z, 0.18)) p.z += v.z
+    const p = game.player
+    const fits = (x, z) =>
+      inside
+        ? game.fits(x, z)
+        : ok(x, z) &&
+          life.clear(x, z, 0.18) &&
+          garage.every((b) => clearOf(b, x, z, 0.14) || !clearOf(b, p.x, p.z, 0.14))
+    if (fits(p.x + v.x, p.z)) p.x += v.x
+    if (fits(p.x, p.z + v.z)) p.z += v.z
+    camera.position.x = p.x
+    camera.position.z = p.z
     moving = dirty = true
   }
   if (!ride.mounted) {
-    ride.tick(0, 0, 0)
-    const depth = entrance(camera.position.x, camera.position.z)
+    game.player.yaw = camera.rotation.y
+    if (!inside) ride.tick(0, 0, 0)
+    else document.querySelector('#mount').hidden = true
+    const depth = inside ? Infinity : entrance(camera.position.x, camera.position.z)
     camera.position.y = 1.5 + 0.15 * (1 - T.MathUtils.smoothstep(depth, 0.08, 0.57))
     shelter.value = 1 - T.MathUtils.smoothstep(depth, -0.75, 0.74)
   } else shelter.value = 0
