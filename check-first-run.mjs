@@ -89,6 +89,19 @@ try {
       press(3)
       framesFor(23)
       check(ride.mounted, 'triangle mount')
+      const pitch = camera.rotation.x
+      pad.axes[3] = 0.6
+      framesFor(4)
+      pad.axes[3] = 0
+      check(camera.rotation.x < pitch - 0.05, 'normal Y')
+      press(9)
+      document.querySelector('[data-do=gameplay]').click()
+      document.querySelector('[data-tune=invertY]').click()
+      press(1)
+      pad.axes[3] = 0.6
+      framesFor(4)
+      pad.axes[3] = 0
+      check(Math.abs(camera.rotation.x - pitch) < 0.015, 'inverted Y')
       const yaw = camera.rotation.y
       pad.axes[2] = 0.5
       framesFor(5)

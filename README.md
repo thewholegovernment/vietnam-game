@@ -82,7 +82,7 @@ A new save opens at 07:00 in room **201** at **47/24**. Use **E** for the highli
 
 ### Handling calibration
 
-Open Pause → Gameplay to set stick dead zones and response, trigger response, steering and look sensitivity, vertical field of view and automatic recentering. These settings are local to the browser. Recentring starts after 0.85 seconds without look input while moving. Portrait adds 14 degrees of vertical view. Use `?dev=1` → Pause → Developer for temporary fork, stability, response, power, brake, suspension, camera roll and anticipation adjustments. Resume to ride with the new values.
+Open Pause → Gameplay to set stick dead zones and response, trigger response, steering and look sensitivity, Invert Y axis (mouse, touch and right stick on foot and riding), vertical field of view and automatic recentering. These settings are local to the browser. Recentring starts after 0.85 seconds without look input while moving. Portrait adds 14 degrees of vertical view. Use `?dev=1` → Pause → Developer for temporary fork, stability, response, power, brake, suspension, camera roll and anticipation adjustments. Resume to ride with the new values.
 
 For local testing, start Vite and open `/course.html`. This overhead test bench uses the production Drive integrator in seven isolated scenarios. Pick a course and follow the gold line. It omits the first-person renderer and uses simplified obstacles. For camera evaluation use the actual neighborhood. Run `node check-handling.mjs` for the scripted gates at 20/30/60/90/120/144 Hz. These are simulated update rates, not rendering benchmarks. Run `node check-first-run.mjs --bike-pad` for synthetic controller checks and `node check-journey.mjs` for the apartment round trip with live traffic.
 

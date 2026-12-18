@@ -8,6 +8,7 @@ export const tune = {
   look: 1,
   fov: 69,
   center: true,
+  invertY: false,
   lock: 1,
   stability: 1,
   response: 1,

@@ -1575,6 +1575,7 @@ onkeyup = (e) => delete keys[e.code]
 function look(dx, dy) {
   if (game.paused) return
   turning = dirty = true
+  if (tune.invertY) dy = -dy
   if (ride.mounted) return ride.look(dx, dy)
   camera.rotation.y -= dx * 0.004
   camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * 0.004, -1.42, 1.42)

@@ -6,6 +6,7 @@ const user = [
   ['trigger', 'Trigger exponent', 'Độ cong cò', 1, 2.5, 0.05],
   ['sensitivity', 'Steering sensitivity', 'Độ nhạy tay lái', 0.5, 1.6, 0.05],
   ['look', 'Look sensitivity', 'Độ nhạy góc nhìn', 0.3, 2, 0.05],
+  ['invertY', 'Invert Y axis', 'Đảo trục Y'],
   ['fov', 'Vertical FOV (landscape)', 'Góc nhìn dọc (ngang)', 52, 86, 1],
   ['center', 'Recenter while moving', 'Tự nhìn thẳng khi chạy'],
 ]
