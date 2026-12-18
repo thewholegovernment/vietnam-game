@@ -397,7 +397,7 @@ export function localModel(a, shade, motionOnly = false) {
     const onBike = a.p.bike !== null && k === 'travel'
     sit += blend * (Number(sitDown) - sit)
     ride = a.seat ?? ride + blend * (Number(onBike) - ride)
-    pace += blend * (Number(a.moving && !onBike) - pace)
+    pace += blend * (Number(!!a.moving && !onBike) - pace)
     for (const m of Object.values(parts)) m.visible = false
     if (k === 'nap' || k === 'hammock')
       put(k === 'nap' ? 'chair' : 'sling', 0, 0, 0, 0, k === 'hammock' ? Math.sin(t) * 0.033 : 0)
@@ -544,7 +544,7 @@ export function localModel(a, shade, motionOnly = false) {
       lean = 0.18
       nod = 0.38
     }
-    if (a.greeting || a.reaction || (dist < 2.8 && Math.sin(t * 0.41) > 0.76)) {
+    if (viewer && (a.greeting || a.reaction || (dist < 2.8 && Math.sin(t * 0.41) > 0.76))) {
       const delta = Math.atan2(viewer.x - a.x, viewer.z - a.z) - yaw
       turn = Math.max(-0.89, Math.min(0.89, Math.atan2(Math.sin(delta), Math.cos(delta))))
       if (a.greeting && k === 'chat') right.set(0.28 + 0.035 * Math.sin(time * 14), 1.42, 0.24)
@@ -588,7 +588,7 @@ export function localModel(a, shade, motionOnly = false) {
       rig.pose(mesh.geometry.userData.bind, L, R, a.phase, pace, sit, ride, lean, Math.sin(ride * Math.PI))
     u.gait.value.set(a.phase, pace, sit, ride)
     u.posture.value.set(idle * 0.23, turn, lean, nod)
-    actor.updateMatrixWorld(true)
+    if (!motionOnly) actor.updateMatrixWorld(true)
   }
   return { actor, display, signals: u, parts }
 }

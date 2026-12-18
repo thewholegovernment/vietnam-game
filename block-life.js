@@ -3,7 +3,7 @@ import { canChat, conversation } from './ties.mjs'
 import { shifts, separate } from './population.mjs'
 import * as T from 'three'
 import { rainfall } from './rain.js'
-import { localModel } from './local-model.js'
+import { movingPerson } from './cast.js'
 import { community } from './routines.mjs'
 
 // Retractable steel curtains at restaurant thresholds. Ribs share one mesh.
@@ -102,7 +102,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
       if (a.model) a.model.actor.visible = a.visible
       if (!a.visible) continue
       if (!a.model) {
-        a.model = localModel(a, shade)
+        a.model = movingPerson(a, shade)
         scene.add(a.model.actor)
       }
       a.greeting = Math.max(0, (a.greeting || 0) - elapsed)

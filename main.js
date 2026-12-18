@@ -22,7 +22,8 @@ import { boulevard } from './boulevard.js'
 import { Lane, streetZ, onStreet } from './drive.mjs'
 import { riding } from './riding.js'
 import { cadence } from './pacing.mjs'
-import { graphics } from './quality.js'
+import { prepareCast, releaseCloseups } from './cast.js'
+import { characterStyle, graphics } from './quality.js'
 import { fixtures } from './fixtures.js'
 import { finishConcrete } from './surface.js'
 import { bladeMesh, leafAtlas } from './botany.js'
@@ -46,6 +47,7 @@ const mode = ['Mobile', 'Laptop', 'Balanced', 'High'].includes(requested)
     : 'Balanced'
 const mobile = mode === 'Mobile'
 const economy = mobile || mode === 'Laptop'
+const castReady = prepareCast(mode, characterStyle(mode, params))
 const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
 document.body.append(renderer.domElement)
 renderer.shadowMap.enabled = true
@@ -1486,6 +1488,7 @@ export function render() {
   stream.update(camera.position)
   showLights()
   life.display()
+  releaseCloseups()
   cells.update(
     camera,
     mode,
@@ -1522,6 +1525,7 @@ export const ride = riding({
     touches.clear()
   },
 })
+await castReady
 export const life = traffic(scene, camera, ride, shade, places, economy, mobile)
 ride.drive.dynamicClear = (x, z, r) =>
   life.clear(x, z, r) && garage.every((b) => b === ride.current || clearOf(b, x, z, r))

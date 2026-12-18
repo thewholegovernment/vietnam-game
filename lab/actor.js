@@ -14,10 +14,15 @@ const palette = [
 ]
 function surface(i, meta) {
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.83 })
+  const [skin, shirt, pants] = palette[i].map((c) => new T.Color(c))
+  const helmetPaint = new T.Color(0x125d47)
+  const stripes = { value: 1 }
+  mat.userData.dyes = { shirt, pants, helmetPaint, stripes }
   mat.onBeforeCompile = (s) => {
-    const [skin, shirt, pants] = palette[i].map((c) => new T.Color(c))
     Object.assign(s.uniforms, {
       skin: { value: skin },
+      helmetPaint: { value: helmetPaint },
+      stripes,
       shirt: { value: shirt },
       pants: { value: pants },
       style: { value: i },
@@ -28,7 +33,7 @@ function surface(i, meta) {
       'attribute vec3 rest;attribute float cloth;varying vec3 P;varying float fabric;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nP=rest; fabric=cloth;')
     s.fragmentShader =
-      `varying vec3 P;varying float fabric;uniform vec3 skin,shirt,pants;uniform float style,sleeve,hem;
+      `varying vec3 P;varying float fabric;uniform vec3 skin,shirt,pants,helmetPaint;uniform float stripes,style,sleeve,hem;
  float noiseAt(vec3 p){return fract(52.982*fract(dot(floor(p),vec3(.06711,.00584,.0971))));}
  float spot(vec3 p,vec3 r){return exp(-dot(p/r,p/r));}
  ` +
@@ -50,7 +55,7 @@ function surface(i, meta) {
  if(r<.038)tint=vec3(.94,.73,.4);
  if(length((q-vec2(.18,.16))*vec2(1.,2.))<.095)tint=vec3(.26,.37,.16);
  }
- if(style==0. && top && (abs(p.y-.39)<.014||abs(p.y-.345)<.004))tint=vec3(.67,.8,.64);
+ if(stripes>.5 && style==0. && top && (abs(p.y-.39)<.014||abs(p.y-.345)<.004))tint=vec3(.67,.8,.64);
  if(style==4.&&top)tint*=.76+.24*smoothstep(.09,.14,fract(p.y*48.));
  if(style==2.&&top)tint*=.83+.17*step(.035,fract(p.x*118.));
  if(top && p.z>.052 && p.x<.012 && style!=1.){
@@ -98,14 +103,14 @@ function surface(i, meta) {
  tint*=1.-.17*step(.959,noiseAt(P*428.))*smoothstep(.5,.67,p.y);}
  tint*=1.+grain*.074;
  }
- diffuseColor.rgb=fabric>3.5?P:tint;
+ diffuseColor.rgb=fabric>4.5?helmetPaint:fabric>3.5?P:tint;
  `,
       )
   }
   return mat
 }
 const resources = new Map()
-async function load(i, level) {
+export async function load(i, level) {
   const file = level + i
   if (!resources.has(file)) resources.set(file, decode(file, level))
   return resources.get(file)
@@ -142,7 +147,9 @@ async function decode(i, level) {
   return { g, meta }
 }
 export async function actor(i, level = '') {
-  const { g, meta } = await load(i, level)
+  return buildActor(i, level, await load(i, level))
+}
+export function buildActor(i, level, { g, meta }) {
   const mesh = new T.SkinnedMesh(g, surface(i, meta)),
     root = new T.Group(),
     bones = {},
@@ -193,6 +200,7 @@ export async function actor(i, level = '') {
     const female = [1, 3, 5].includes(i)
     const helmet = i === 0
     const crown = helmet ? mat(0x125d47) : hair
+    if (helmet) crown.color = mesh.material.userData.dyes.helmetPaint
     crown.side = T.DoubleSide
     crown.roughness = helmet ? 0.32 : 0.72
     const hairPoint = (a, u, offset = 0) => {

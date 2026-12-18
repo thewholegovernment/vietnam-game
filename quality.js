@@ -70,10 +70,18 @@ export function graphics(mode, params, renderer, camera) {
       camera.rotation.set(pose[3], pose[4], 0)
     }
   } catch {}
-  selector.onchange = () => {
+  const style = document.querySelector('#npcStyle')
+  style.value = characterStyle(mode, params)
+  document.querySelector('#npcPref').hidden = mode !== 'Laptop'
+  style.onchange = selector.onchange = (event) => {
     const url = new URL(location.href)
     url.searchParams.set('quality', selector.value)
-    url.searchParams.delete('fps')
+    if (event.target === style) {
+      url.searchParams.set('characters', style.value)
+      try {
+        localStorage.setItem('hem47.laptop.characters', style.value)
+      } catch {}
+    } else url.searchParams.delete('fps')
     if (toggle.checked) url.searchParams.set('stats', '1')
     else url.searchParams.delete('stats')
     try {
@@ -97,4 +105,15 @@ export function graphics(mode, params, renderer, camera) {
     last = active ? now : 0
     return adjust(now, active, limit.checked || mode === 'Mobile' ? 30 : 60)
   }
+}
+
+export function characterStyle(mode, params) {
+  if (mode !== 'Laptop') return 'modern'
+  let choice = params.get('characters')
+  if (!choice) {
+    try {
+      choice = localStorage.getItem('hem47.laptop.characters')
+    } catch {}
+  }
+  return choice === 'classic' ? 'classic' : 'modern'
 }

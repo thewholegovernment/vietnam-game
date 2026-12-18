@@ -73,11 +73,11 @@ export function signals(i, legacy = false) {
 
 // Two-link IK in the character's unscaled bind frame. The elbows and knees
 // use different bend directions. The grip/sole stays independent of joint twist.
-export function retarget(person, i) {
+export function retarget(person, i, live = null) {
   const { bones, rest, scale, root, meta } = person
-  const source = signals(i)
-  const group = new T.Group()
-  group.add(root, source.actor)
+  const source = live || signals(i)
+  const group = live ? root : new T.Group()
+  if (!live) group.add(root, source.actor)
   const dir = new V(),
     upper = new V(),
     lower = new V(),
@@ -141,7 +141,7 @@ export function retarget(person, i) {
     chain.c.quaternion.copy(r).invert()
   }
   function update(action, t, dt, dist = 2, mood = 'Natural') {
-    source.step(action, t, dt, dist)
+    if (!live) source.step(action, t, dt, dist)
     const { gait, posture, reachL, reachR } = source.signals
     const { x: phase, y: pace, z: sit, w: ride } = gait.value
     const { x: idle, y: turn, z: lean, w: nod } = posture.value
@@ -174,7 +174,8 @@ export function retarget(person, i) {
       const step = side * Math.cos(phase)
       goal.copy(leg.end)
       goal.x = leg.origin.x * 1.13 + side * (ride * 0.083 + sit * 0.03)
-      goal.z += pace * 0.258 * side * Math.sin(phase) + (sit * 0.35 + ride * 0.29)
+      goal.z +=
+        pace * 0.258 * side * Math.sin(phase) + (sit * 0.35 + ride * (action === 'passenger' ? 0.15 : 0.29))
       goal.y += (0.088 * pace * Math.max(0, step) + ride * 0.219 - bob + drop) * offset
       bend.set(0.13 * side, 0.02, 1)
       solve(leg, identity)
@@ -184,6 +185,7 @@ export function retarget(person, i) {
       const hand = side < 0 ? reachL.value : reachR.value
       goal.copy(hand)
       if (action === 'ride') goal.set(side * 0.277, 1.065, 0.397)
+      if (action === 'passenger') goal.set(side * 0.196, 0.96, 0.21)
       if (action === 'sweep' && side > 0) {
         const broom = source.parts.broom
         goal.set(0, 0.236, 0).applyQuaternion(broom.quaternion).add(broom.position)

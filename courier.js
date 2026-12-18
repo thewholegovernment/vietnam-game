@@ -631,6 +631,14 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       ) + html
     for (const i of { graphics: [2, 4], audio: [5], developer: [0, 1, 3, 6] }[which] || [])
       dialog.append(prefs[i])
+    if (which === 'graphics' && $('#quality').value === 'Laptop') {
+      const label = prefs[7]
+      label.firstElementChild.textContent = tr('Characters', 'Nhân vật')
+      const options = label.querySelector('select').options
+      options[0].text = tr('New', 'Mới')
+      options[1].text = tr('Original', 'Ban đầu')
+      dialog.append(label)
+    }
     dialog.querySelector('button').setAttribute('aria-label', tr('Back', 'Trở lại'))
     if (!dialog.open) {
       resumeLook = document.pointerLockElement === renderer.domElement

@@ -1,6 +1,6 @@
 import { distantMesh } from './street-lod.js'
 import { errand, errandSpeed, passLine, walkers, cross, shopper } from './road-users.mjs'
-import { localModel } from './local-model.js'
+import { movingPerson, staffedPerson, modern, trafficCrew } from './cast.js'
 import { pavement } from './surface.mjs'
 import { rainfall } from './rain.js'
 import { litMaterial, bikeLights } from './evening.js'
@@ -131,7 +131,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
   const clothing = litMaterial(idleMotion(characterMaterial(), clock))
   const people = places.map(({ id, pose, matrix }) => {
-    const mesh = resident(id, pose, clothing)
+    const mesh = staffedPerson(resident, id, pose, clothing)
     mesh.userData.pose = pose
     mesh.applyMatrix4(matrix)
     mesh.updateMatrixWorld(true)
@@ -150,7 +150,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     const path = trip?.path ?? (band < 0 ? route(i) : routes[band]),
       length = path.getLength()
     const variant = (j < 0 ? i : j + 8) % 8
-    const far = (farModels[variant] ??= vehicle(variant, true, material)).clone()
+    const far = (farModels[variant] ??= vehicle(variant, true, material, modern)).clone()
     const fabric = fabrics[Math.floor(i / 8) % fabrics.length]
     far.material = fabric
     const shadow = new T.Mesh(new T.PlaneGeometry(1.21, 2.65), shade)
@@ -417,7 +417,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   function showPerson(a, visible, distance) {
     if (!a) return
     if (visible && !a.model) {
-      a.model = localModel(a, shade)
+      a.model = movingPerson(a, shade)
       scene.add(a.model.actor)
     }
     if (a.model) a.model.actor.visible = visible
@@ -440,14 +440,14 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     for (const mesh of people) {
       const d = eye.distanceTo(mesh.position)
       mesh.visible = d < (economy ? 18 : 28) && mesh.userData.worker?.action !== 'inside'
-      if (mesh.visible) mesh.userData.select(d)
+      if (mesh.visible) mesh.userData.select(d, time)
     }
     for (const b of pool) {
       const distance = eye.distanceTo(b.p)
       b.group.visible =
         !b.offDuty && distance < (b.band >= 0 ? 46 : 65) && (eye.z < -29 || Math.abs(b.p.x) < 3.3)
       if (b.group.visible && !b.near && distance < (b.errand ? 32 : economy ? 18 : 24)) {
-        const ready = getModel(b.variant, !!b.errand)
+        const ready = getModel(b.variant, modern || !!b.errand)
         if (ready) {
           b.near = ready
           b.near.material = b.far.material
@@ -457,6 +457,10 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       const detailed = b.errand && b.near && b.group.visible && (distance < 24 || b.park > 0)
       if (b.errand) showPerson(b.customer, !!detailed, distance)
       if (!b.group.visible) continue
+      if (modern) {
+        b.crew ??= trafficCrew(b)
+        b.crew(time, distance, !detailed)
+      }
       const near = b.errand ? detailed : b.near && distance < (economy ? 9 : 16)
       b.far.visible = !near
       if (!near) {

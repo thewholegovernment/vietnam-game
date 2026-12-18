@@ -34,12 +34,24 @@ for (let i = 0; i < 6; i++) {
           .toArray(raw, j * 3)
       const source = g.index.array
       const size = body ? (far ? 900 : 2990) : face ? (far ? 78 : 196) : far ? 32 : 78
-      let selected = source
-      if (!body && source.length > 30000) {
-        // The cap precedes the disconnected flyaway locks in the merged mesh.
-        selected = source.slice(0, 26 * 96 * 6)
+      let reduced
+      // Preserve an unbroken crown. Error-based simplification can collapse
+      // the narrow strips between the scalp and the outer surface.
+      if (face && source[1] === 97 && source.length >= 26 * 96 * 6) {
+        reduced = []
+        const rows = far ? [0, 8, 15, 21, 26] : [0, 5, 10, 15, 19, 23, 26]
+        const stride = far ? 8 : 6
+        for (let r = 1; r < rows.length; r++) {
+          for (let k = 0; k < 96; k += stride) {
+            const a = rows[r - 1] * 97 + k,
+              b = rows[r] * 97 + k
+            reduced.push(a, b, b + stride)
+            if (r > 1) reduced.push(a, b + stride, a + stride)
+          }
+        }
+      } else {
+        ;[reduced] = opt.simplify(new Uint32Array(source), raw, 3, size * 3, 0.25, ['Prune'])
       }
-      const [reduced] = opt.simplify(new Uint32Array(selected), raw, 3, size * 3, 0.25, ['Prune'])
       const map = new Map()
       for (const j of reduced) {
         if (!map.has(j)) {
@@ -48,7 +60,8 @@ for (let i = 0; i < 6; i++) {
           else {
             const tint = m.material.color.toArray()
             if (m.material.onBeforeCompile !== T.Material.prototype.onBeforeCompile) tint.fill(0.034)
-            vertices.push(...raw.subarray(3 * j, 3 * j + 3), ...tint, joint, 0, 0, 0, 1, 0, 0, 0, 4)
+            const fabric = m.material.color === skin.material.userData.dyes.helmetPaint ? 5 : 4
+            vertices.push(...raw.subarray(3 * j, 3 * j + 3), ...tint, joint, 0, 0, 0, 1, 0, 0, 0, fabric)
           }
         }
         indices.push(map.get(j))

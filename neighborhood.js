@@ -1,3 +1,4 @@
+import { staffedPerson } from './cast.js'
 import { resident } from './people.js'
 import { characterMaterial } from './portrait.js'
 import { litMaterial } from './evening.js'
@@ -22,7 +23,7 @@ export function seller({ local, bar, rod, sign, shadow }) {
 export function neighbors(scene) {
   const material = litMaterial(characterMaterial())
   function add(id, x, z, y, yaw) {
-    const m = resident(id, 'vendor', material)
+    const m = staffedPerson(resident, id, 'vendor', material)
     m.position.set(x, y, z)
     m.rotation.y = yaw
     m.updateMatrixWorld(true)

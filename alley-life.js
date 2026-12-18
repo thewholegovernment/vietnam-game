@@ -2,7 +2,7 @@ import * as T from 'three'
 import { diary, occasion } from './daily.mjs'
 import { occasions, sculpture } from './street-props.js'
 import { pets } from './alley-animals.js'
-import { localModel } from './local-model.js'
+import { movingPerson } from './cast.js'
 import { clearOf } from './garage.mjs'
 import { blackout } from './evening.js'
 
@@ -146,7 +146,7 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
       const snap = !a.model || time - a.last > 0.45 || Math.abs(a.minute - m) > 4
       if (!a.model) {
         Object.assign(a, { x, z, yaw, action })
-        a.model = localModel(a, shade)
+        a.model = movingPerson(a, shade)
         scene.add(a.model.actor)
       }
       a.last = time
