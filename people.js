@@ -25,9 +25,24 @@ const jackets = [0x147852, 0x8687aa, 0x385577, 0xeadcc2, 0x973337, 0x365858, 0xc
 function person(root, id, pose, far, seat) {
   return tailor(root, id, pose, seat, jackets[id % jackets.length], far)
 }
+const glass = new T.MeshStandardMaterial({
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.34,
+  roughness: 0.19,
+  depthWrite: false,
+  side: T.DoubleSide,
+})
+glass.forceSinglePass = true
 function packed(root, material) {
   root.userData.age = 0
-  const mesh = new T.Mesh(pack(root)[0], material)
+  const [solid, clear] = pack(root)
+  const mesh = new T.Mesh(solid, material)
+  if (root.userData.visor && clear) {
+    const shield = new T.Mesh(clear, glass)
+    shield.name = 'visor'
+    mesh.add(shield)
+  }
   mesh.receiveShadow = true
   Object.assign(mesh.userData, root.userData)
   return mesh

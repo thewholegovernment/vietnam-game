@@ -97,3 +97,72 @@ samples had 55 and 10 active riders respectively.
 |![Hammock](review/npc0hammock.jpg)|![Carrying](review/npc13carry.jpg)|![Feeding](review/npc1feed.jpg)|
 
 [All inspection frames](review/)
+
+## Clothing in Gò Vấp
+
+Start with Bác Sáu at 47/10. Look for him sweeping early, shopping in a
+collared shirt, fanning himself at about 13:15, and playing chess around
+19:20. The timing varies by day. In the studio, select **Fan** and press
+Play to see him hoist the hem while keeping the fan in his other hand.
+**Walk** includes the six pedestrians from the crossings.
+
+|Home|Work and errands|
+|---|---|
+|![Cooling off](review/dress-fan.jpg)|![Coffee break](review/dress-coffee.jpg)|
+|![Evening chess](review/dress-chess.jpg)|![Market stalls](review/dress-market.jpg)|
+|![Evening in the alley](review/dress-evening.jpg)|![Midday traffic](review/dress-junction.jpg)|
+|![Heavy rain](review/dress-rain.jpg)|![Commuting](review/dress-sun.jpg)|
+
+### In the studio
+
+|Early sweep|Lifted T-shirt|White singlet|Claw clip|
+|---|---|---|---|
+|![Sweep](review/fit0sweep.jpg)|![Fan](review/fit0fan.jpg)|![Chess](review/fit14chess.jpg)|![Hair](review/fit1walk.jpg)|
+|![Floral](review/fit1laundry.jpg)|![Jade](review/fit8walk.jpg)|![Dots](review/fit11standing.jpg)|![Purple](review/fit12sweep.jpg)|
+|![Graphic](review/fit20walk.jpg)|![Cap](review/fit21walk.jpg)|![Hoodie](review/fit25walk.jpg)|![Uniform](review/fit5walk.jpg)|
+|![Sun protection](review/fit1ride.jpg)|![Courier](review/fit3travel.jpg)|![Jersey](review/fit7ride.jpg)|![Repair](review/fit6repair.jpg)|
+
+### Visual reference and implementation
+
+The [Nhật Tảo photo essay](https://saigoneer.com/saigon-culture/17827-photos-inside-nhat-tao-market,-saigon-s-biggest-informal-recycling-center),
+[Chợ Cũ](https://saigoneer.com/society/10843-photos-wander-through-ton-that-dam-s-chợ-cũ-at-twilight),
+[Bình Tây](https://saigoneer.com/saigon-culture/15102-photos-what-s-inside-beloved-binh-tay-market-s-glorious-comeback),
+[residential alleys](https://saigoneer.com/saigon-arts-culture/12683-photos-in-saigon-s-labyrinth-of-alleys,-textures-and-typographies-galore),
+[early exercise footage](https://commons.wikimedia.org/wiki/File:Matena_ekzerco_en_Ho-%C4%88i-Min-urbo_01.webm)
+and the supplied Quang Trung street views informed the silhouettes.
+The contrast between relaxed clothing at a threshold and covered riders
+on the road stood out. At market stalls, a print often continues across
+both garments. The first renders had a sharp ledge at the waist and the
+shirt cut through the chest. The second pass narrowed the flare, eased the
+fabric over the ribs and separated the fan and shirt gestures.
+
+`wardrobe.mjs` selects outfits from existing identities, roles and activities.
+`tailoring.js` builds the shapes. `textiles.js` draws one shared 1024²
+mipmapped atlas. Prints use the original garment coordinates, so they
+follow joint movement. Rain adds one instanced batch for through traffic.
+Near tinted visors use a separate transparent draw. The shirt uses a vertex
+deformation. Clothing changes and rain layers switch at activity or weather
+thresholds. There is no dressing sequence or physics simulation of cloth.
+Some folds, bags and capes can intersect the underlying pose.
+
+Run `node check-outfits.mjs` and `node check-anatomy.mjs`. With Vite on
+port 5173, run `node check-wardrobe.mjs` and `node check-dress-street.mjs`
+to regenerate views under `captures/`. The latter can take names such as
+`junction rain fan` and follows real traffic, so framing varies.
+
+### Wardrobe performance check
+
+Same six-character Mobile studio setup as above. The baseline was the
+previous production build at 0e53fba. The new build ran through Vite.
+The browser used SwiftShader. Both used six draws.
+
+|Front row|Previous triangles|New triangles|Previous median ms|New median ms|
+|---|---:|---:|---:|---:|
+|3 m|17,248|16,896|55.9|70.5|
+|2 m|39,752|38,766|67.1|78.2|
+
+The new printed materials have a measurable cost on the software renderer.
+Switching from explicit texture gradients to automatic mip selection reduced
+the first trial's 98.4 and 100.4 ms medians. Absolute times vary between
+runs. The studio test excludes traffic, rain and the surrounding buildings.
+A physical phone still needs profiling.

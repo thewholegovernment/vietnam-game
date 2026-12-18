@@ -3,7 +3,7 @@ import { localModel } from './local-model.js'
 import { pavement } from './surface.mjs'
 import { rainfall } from './rain.js'
 import { litMaterial, bikeLights } from './evening.js'
-import { idleMotion } from './tailoring.js'
+import { idleMotion, rainCape } from './tailoring.js'
 import { characterMaterial } from './portrait.js'
 import * as T from 'three'
 import { streetZ as Z } from './drive.mjs'
@@ -81,25 +81,32 @@ function gapSquared(dx, dz, dir) {
 export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   const audio = neighborhoodAudio()
   const clock = { value: 0 }
-  const rider = characterMaterial(),
-    compile = rider.onBeforeCompile
-  rider.customProgramCacheKey = () => 'traffic-motion'
-  rider.onBeforeCompile = (shader) => {
-    compile(shader)
-    shader.uniforms.streetTime = clock
-    shader.vertexShader =
-      'uniform float streetTime;\n' +
-      shader.vertexShader.replace(
-        '#include <project_vertex>',
-        `
+  // Four shared dye lots for the same traffic meshes. Plain shirts and the
+  // dotted sun jacket vary by slot. Leave faces, paint and logos alone.
+  const fabrics = [0xffffff, 0x7fa6b7, 0xffba99, 0x746d86].map((color) => {
+    const rider = characterMaterial(),
+      compile = rider.onBeforeCompile
+    rider.customProgramCacheKey = () => 'traffic-motion'
+    rider.onBeforeCompile = (shader) => {
+      compile(shader)
+      shader.uniforms.streetTime = clock
+      shader.uniforms.dye = { value: new T.Color(color) }
+      shader.vertexShader =
+        'uniform vec3 dye;uniform float streetTime;\n' +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `
+      if((finish.z==-.25 || floor(-finish.z)==5.) && finish.y>=0.) vColor.rgb*=dye;
       float pulse=sin(streetTime*1.25+modelMatrix[3].x*.24+modelMatrix[3].z);
       float torso=smoothstep(1.06,1.43,position.y);
       transformed.z+=torso*.015*pulse;
       transformed.x+=torso*.012*sin(streetTime*.96+modelMatrix[3].z);
       #include <project_vertex>`,
-      )
-  }
-  const material = litMaterial(rider)
+        )
+    }
+    return litMaterial(rider)
+  })
+  const material = fabrics[0]
   const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
   const clothing = litMaterial(idleMotion(characterMaterial(), clock))
   const people = places.map(({ id, pose, matrix }) => {
@@ -122,6 +129,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       length = path.getLength()
     const variant = (j < 0 ? i : j + 8) % 8
     const far = (farModels[variant] ??= vehicle(variant, true, material)).clone()
+    const fabric = fabrics[Math.floor(i / 8) % fabrics.length]
+    far.material = fabric
     const shadow = new T.Mesh(new T.PlaneGeometry(1.21, 2.65), shade)
     shadow.rotation.x = -Math.PI / 2
     const group = new T.Group()
@@ -155,6 +164,18 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     }
   })
   const crossing = walkers()
+  // Rainwear shares the baked rider transform, including the bike lean.
+  const cape = rainCape(new T.Group())
+  cape.material.color.set(0xffffff)
+  cape.material.side = T.DoubleSide
+  const coats = new T.InstancedMesh(cape.geometry, cape.material, pool.length * 2)
+  coats.frustumCulled = false
+  coats.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  coats.visible = false
+  scene.add(coats)
+  const dyes = [0x24548e, 0x715785, 0xc58d2c, 0x3d636c, 0x963638, 0x334b74].map((c) => new T.Color(c))
+  const rear = new T.Matrix4().makeTranslation(0, 0.045, -0.43),
+    back = new T.Matrix4()
   const lamps = bikeLights(scene, ride, pool)
   let time = 0,
     minute = 420,
@@ -391,6 +412,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       showPerson(a, d < (economy ? 20 : 29) && a.visible, d)
     }
     let built = false
+    coats.count = 0
     for (const mesh of people) {
       const d = eye.distanceTo(mesh.position)
       mesh.visible = d < (economy ? 18 : 28) && mesh.userData.worker?.action !== 'inside'
@@ -411,6 +433,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         b.near = b.errand
           ? vehicle(b.variant, false, material, true)
           : (closeModels[b.variant] ??= vehicle(b.variant, false, material)).clone()
+        b.near.material = b.far.material
         b.group.add(b.near)
       }
       const near = b.errand ? detailed : b.near && distance < (economy ? 9 : 16)
@@ -421,11 +444,22 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         b.near.rotation.z = b.lean || 0
         for (const part of b.near.children) {
           if (part.name === 'stand') part.visible = !!b.park && b.customer.seat < 0.8
-          else part.rotation.x = b.spin
+          else if (part.name !== 'visor') part.rotation.x = b.spin
         }
       }
       b.group.updateMatrixWorld(true)
+      if (rainfall.value > 0.2 && !detailed && !b.park) {
+        const mat = (near ? b.near : b.far).matrixWorld
+        coats.setMatrixAt(coats.count, mat)
+        coats.setColorAt(coats.count++, dyes[b.i % dyes.length])
+        if (b.variant === 1 || b.variant === 4) {
+          coats.setMatrixAt(coats.count, back.multiplyMatrices(mat, rear))
+          coats.setColorAt(coats.count++, dyes[(b.i + 1) % dyes.length])
+        }
+      }
     }
+    coats.visible = coats.count > 0
+    if (coats.visible) coats.instanceMatrix.needsUpdate = coats.instanceColor.needsUpdate = true
     lamps(time)
   }
   function clear(x, z, r) {

@@ -1,18 +1,24 @@
+import { look } from './wardrobe.mjs'
 import { skeleton } from './anatomy.js'
 import * as T from 'three'
-import { tools, tailor } from './tailoring.js'
+import { tools, tailor, rainCape } from './tailoring.js'
 import { pack, motorcycle } from './fleet.js'
 import { characterMaterial } from './portrait.js'
 import { litMaterial } from './evening.js'
 
 const models = new Map()
 function body(a, low) {
-  const key = a.i + ':' + low + ':' + (a.action === 'fan')
+  const outfit = look(a)
+  const riding = (a.ownChassis && a.action !== 'buy') || (a.p.bike !== null && a.action === 'travel')
+  const key = a.i + ':' + low + ':' + outfit + ':' + !!riding
   if (!models.has(key)) {
     const group = new T.Group()
     group.userData.age = 0
     group.userData.years = a.p.age
-    group.userData.bare = a.action === 'fan'
+    group.userData.outfit = outfit
+    group.userData.riding = riding
+    group.userData.feminine = [1, 2, 4, 7, 8, 12, 15, 20, 22, 24, 35].includes(a.i)
+    group.userData.full = [6, 7, 9].includes(a.i)
     tailor(group, [8, 5, 1, 6, 3, 0, 2, 7, 3, 4, 8, 2, 5, 0, 6, 7][a.i % 16], 'local', 0.79, a.p.shirt, low)
     for (const part of group.children)
       part.traverse((m) => {
@@ -50,7 +56,7 @@ function clothes(u) {
     before.call(mat, s, r)
     Object.assign(s.uniforms, u)
     s.vertexShader =
-      'attribute float chain,joint;uniform mat4 links[12];uniform vec4 gait,posture;uniform vec3 reachL,reachR;\n' +
+      'attribute float chain,joint;uniform float lift;uniform mat4 links[12];uniform vec4 gait,posture;uniform vec3 reachL,reachR;\n' +
       s.vertexShader.replace(
         '#include <project_vertex>',
         `
@@ -68,6 +74,14 @@ function clothes(u) {
    if(chain>2.5)frame=links[i+2];
    transformed=(frame*vec4(position,1.)).xyz;
    vNormal=normalize(normalMatrix*mat3(frame)*normal);
+ }else if(joint==4.){
+   float u=position.y-.875;
+   float hem=1.-smoothstep(-.047,.295,u);
+   float roll=.271+.009*sin(position.x*38.)+.008*cos(position.z*42.);
+   float raised=1.-smoothstep(.264,.338,u);
+   transformed.y+=lift*raised*(roll-u+u*.106);
+   transformed.z+=lift*raised*(.012*sin(76.*u)+.013)*smoothstep(.02,.17,position.z);
+   transformed.x*=1.-lift*hem*.068;
  }else if(joint==3.){
    vec3 v=transformed-vec3(0.,1.47+pelvis,.09);
    float c=cos(posture.y),h=sin(posture.y);
@@ -175,20 +189,6 @@ function accessory(kind) {
         cord(metal, 0.017, [x, 0.01, 0.37], [x, 0.19, 0.04], [x, 0.46, -0.095])
       }
     }
-    if (kind === 'helmet') {
-      rings(
-        0x284457,
-        [
-          [-0.023, 0.116, 0.14],
-          [0.07, 0.118, 0.136],
-          [0.124, 0.09, 0.104],
-          [0.149, 0.03, 0.04],
-          [0.15, 0, 0],
-        ],
-        16,
-      )
-      oval(0x22272e, 0, 0.01, 0.107, 0.107, 0.009, 0.083)
-    }
     if (kind === 'cloth' || kind === 'sheet') {
       const plane = new T.PlaneGeometry(0.38, 0.53, 12, 6)
       const v = plane.attributes.position
@@ -289,17 +289,7 @@ function accessory(kind) {
       for (let j = -1; j <= 1; j++)
         cord(0x9cbfc2, 0.003, [0, 0, 0], [j * 0.045, -0.23, 0.28], [j * 0.1, -0.85, 0.55])
     }
-    if (kind === 'poncho')
-      rings(
-        0x295e83,
-        [
-          [0.52, 0.29, 0.46, 0.07],
-          [1.1, 0.27, 0.24, 0.06],
-          [1.28, 0.244, 0.215, 0.07],
-          [1.38, 0.088, 0.086, 0.054],
-        ],
-        16,
-      )
+    if (kind === 'poncho' || kind === 'slicker') rainCape(g, kind === 'slicker')
     if (kind === 'chess') {
       rings(
         bamboo,
@@ -322,6 +312,7 @@ export function localModel(a, shade) {
   const actor = new T.Group()
   const rig = skeleton()
   const u = {
+    lift: { value: 0 },
     links: { value: rig.palette },
     gait: { value: new T.Vector4() },
     posture: { value: new T.Vector4() },
@@ -349,6 +340,7 @@ export function localModel(a, shade) {
     pace = 0,
     ride = 0,
     yaw = a.yaw
+  const handRTarget = new T.Vector3()
   const handL = new T.Vector3(),
     handR = new T.Vector3()
   const L = u.reachL.value,
@@ -380,8 +372,8 @@ export function localModel(a, shade) {
       const bike = put('bike' + (a.p.bike ?? 0), -0.24 * (1 - ride), 0, 0.61 * (1 - ride) + 0.025)
       bike.rotation.y = (1 - ride) * Math.PI * 0.5
     }
-    if (onBike || a.ownChassis) put('helmet', 0, mesh.geometry.userData.bind[1][0].y + 0.236, 0.16)
-    if (a.wet && onBike && !a.stop) put('poncho', 0, 0, 0)
+
+    if (a.wet && !a.stop && (onBike || a.moving)) put(onBike ? 'poncho' : 'slicker', 0, 0, 0)
     const swing = 0.135 * Math.sin(a.phase) * pace
     const idle = 0.025 * Math.sin(t * 1.7)
     const left = handL.set(-0.199, 0.78 + idle - 0.25 * sit, 0.145 + swing + 0.122 * sit),
@@ -406,8 +398,8 @@ export function localModel(a, shade) {
       right.set(0.067, 0.32 + 0.11 * Math.sin(t * 2), 0.42)
     } else if (k === 'fan') {
       const w = 0.32 + 0.067 * Math.sin(5 * t)
-      right.set(0.227, 0.78, w)
-      put('sheet', 0.227, 0.765, w, -0.44, 0.27).scale.setScalar(0.49)
+      left.set(-0.227, 0.78, w)
+      put('sheet', -0.227, 0.765, w, -0.44, -0.27).scale.setScalar(0.49)
     } else if (k === 'smoke') {
       const puff = Math.max(0, Math.sin(t * 0.8))
       right.set(0.19 - 0.15 * puff, 1 + 0.41 * puff, 0.25 - 0.054 * puff)
@@ -504,6 +496,28 @@ export function localModel(a, shade) {
       if (a.greeting && k === 'chat') right.set(0.28 + 0.035 * Math.sin(time * 14), 1.42, 0.24)
       if (a.reaction && !onBike) right.set(0.22, 1.32, 0.28)
     }
+    // The right hand follows the lifting hem, leaving the fan hand free.
+    const cycle = (time + a.i * 7.19) % 28
+    const lift = look(a) === 'roll'
+    u.lift.value = lift
+      ? T.MathUtils.smoothstep(cycle, 0.7, 1.55) * (1 - T.MathUtils.smoothstep(cycle, 25, 26))
+      : 0
+    if (lift && cycle < 2.4 && cycle > 0.12) {
+      right.lerp(
+        handRTarget.set(0.101, 0.813 - 0.445 * sit + 0.265 * u.lift.value, 0.219),
+        T.MathUtils.smoothstep(cycle, 0.12, 0.65) * (1 - T.MathUtils.smoothstep(cycle, 1.56, 2.4)),
+      )
+    }
+    if (!onBike && !a.greeting && !a.reaction && ['chat', 'fan', 'stretch', 'work', 'chess'].includes(k)) {
+      const wipe =
+        T.MathUtils.smoothstep(cycle, 12, 12.52) * (1 - T.MathUtils.smoothstep(cycle, 13.16, 13.72))
+      const tug = T.MathUtils.smoothstep(cycle, 21, 21.45) * (1 - T.MathUtils.smoothstep(cycle, 21.68, 22.1))
+      if (wipe) {
+        right.lerp(handRTarget.set(0.09 - 0.117 * (cycle - 12.5), 1.498 - 0.445 * sit, 0.211), wipe)
+        nod += 0.12 * wipe
+      }
+      if (tug && !lift) right.lerp(handRTarget.set(0.148, 0.81 - 0.445 * sit - 0.034 * tug, 0.115), tug)
+    }
     // Keep the contact point on a hand-held prop during a pose blend.
     L.lerp(left, blend)
     R.lerp(right, blend)
@@ -511,6 +525,7 @@ export function localModel(a, shade) {
       const item = parts[name]
       if (item?.visible) item.position.add(L).sub(left)
     }
+    if (k === 'fan') parts.sheet.position.add(L).sub(left)
     for (const name of ['spanner', 'sticks', 'cigarette']) {
       const item = parts[name]
       if (item?.visible) item.position.add(R).sub(right)

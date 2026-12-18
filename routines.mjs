@@ -401,6 +401,7 @@ export function community(s, diningRoom) {
       if (a.action !== 'travel' && !a.shelter) {
         a.yaw = a.dest.yaw
         if (a.place === 'corner' && a.goal === 'chat') a.yaw = 0
+        if (i === 0 && a.goal === 'fan') a.yaw = 1.1
         if (i === 0 && a.goal === 'chess') a.yaw = 0
         if (a.place === 'partner') a.yaw = Math.PI
         continue

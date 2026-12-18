@@ -1,3 +1,4 @@
+import { walkers } from './road-users.mjs'
 import { localModel } from './local-model.js'
 import { locals } from './routines.mjs'
 import { diner } from './diner.js'
@@ -82,10 +83,12 @@ function inspect(id, view, angle) {
     }
     animation = null
     if (moving) {
-      const i = id % locals.length,
+      const street = view === 'walk' && id >= 20 ? walkers()[id - 20] : null,
+        i = street?.i ?? id % locals.length,
         a = {
           i,
-          p: locals[i],
+          p: street?.p ?? locals[i],
+          place: ['sweep', 'laundry', 'fan', 'carry', 'hammock', 'water'].includes(view) ? 'h' : null,
           x: 0,
           z: 0,
           yaw: 0,
@@ -184,7 +187,7 @@ window.benchmark = (distance) => {
 const who = document.querySelector('#who'),
   view = document.querySelector('#view'),
   slider = document.querySelector('input')
-for (let i = 0; i < 19; i++) who.add(new Option('No. ' + i, i))
+for (let i = 0; i < 26; i++) who.add(new Option('No. ' + i, i))
 for (const k of [
   'hands',
   'feet',
@@ -223,9 +226,12 @@ play.onchange = () => {
 }
 zoom.oninput = light.oninput = () => show()
 function show() {
-  Array.from(who.options).forEach(
-    (o, i) => (o.textContent = (view.selectedIndex >= 8 ? locals[i]?.name : null) || 'No. ' + i),
-  )
+  Array.from(who.options).forEach((o, i) => {
+    o.hidden = i >= 19 && (i === 19 || view.value !== 'walk')
+    o.textContent =
+      i >= 20 ? 'Pedestrian ' + (i - 19) : (view.selectedIndex >= 8 ? locals[i]?.name : null) || 'No. ' + i
+  })
+  if (who.selectedOptions[0].hidden) who.value = '0'
   inspect(+who.value, view.value, slider.value / 100)
 }
 who.onchange = view.onchange = slider.oninput = show

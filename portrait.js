@@ -1,3 +1,4 @@
+import { textiles } from './textiles.js'
 import * as T from 'three'
 import { packedMaterial } from './fleet.js'
 
@@ -135,7 +136,18 @@ export function characterMaterial() {
       `
  // Negative Y reserves two finish channels for the shared skin/hair atlas.
  bool painted=surface.y<0.;
- if(surface.z<0. && !painted){
+ if(surface.z < -1. && !painted){
+   float code=-surface.z-2.;
+   float tile=floor(code);
+   bool graphic=(tile>7.5 && tile<10.5)||tile==13.;
+   vec2 cloth=localSite.xy+localSite.z*vec2(.44,.19);
+   vec2 coord=graphic ? vec2(localSite.x,localSite.y-fract(code)-.26)/.32+.5 : cloth*2.65;
+   vec2 cell=vec2(mod(tile,4.),3.-floor(tile*.25));
+   vec2 uv=(cell+.01+.98*fract(coord))*.25;
+   vec4 dye=texture2D(prints,uv);
+   float area=graphic ? 1.-step(.499,max(abs(coord.x-.5),abs(coord.y-.5))) : 1.;
+   diffuseColor.rgb=mix(diffuseColor.rgb,dye.rgb*.83,dye.a*area*.92);
+ }else if(surface.z<0. && !painted){
    vec2 weave=localSite.xy+vec2(localSite.z*.45,localSite.z*.11);
    float stripe=sin(weave.y*195.);
    float crossThread=sin(weave.x*183.);
@@ -173,9 +185,10 @@ export function characterMaterial() {
         '#include <begin_vertex>',
         '#include <begin_vertex>\n modelPhase=modelMatrix[3].x*2.1+modelMatrix[3].z;',
       )
+    s.uniforms.prints = { value: textiles() }
     s.uniforms.pigment = { value: (atlas ??= pigment()) }
     s.fragmentShader =
-      'uniform sampler2D pigment;uniform float portraitTime;varying float modelPhase;\n' +
+      'uniform sampler2D prints;uniform sampler2D pigment;uniform float portraitTime;varying float modelPhase;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -325,11 +338,14 @@ export function visage(parent, tools, id, long, skin, low, helmet) {
   function sweep(a, t, lift = 0) {
     const f = Math.cos(a),
       part = long ? 0.17 : -0.36
-    const parting = long
-      ? 0.008 * bell(Math.sin(a) - part, 0.23)
-      : cropped
-        ? 0.014 * bell(f - 0.68, 0.24)
-        : -0.009 * bell(Math.sin(a) + 0.34, 0.38)
+    const curtain = !long && !older && (id === 0 || id === 4)
+    const parting = curtain
+      ? 0.021 * bell(Math.sin(a) - 0.08, 0.19) - 0.014 * bell(f - 0.86, 0.19)
+      : long
+        ? 0.008 * bell(Math.sin(a) - part, 0.23)
+        : cropped
+          ? 0.014 * bell(f - 0.68, 0.24)
+          : -0.009 * bell(Math.sin(a) + 0.34, 0.38)
     const start =
       parting +
       (long ? 0.063 : 0.056) * Math.tanh(4 * (f - 0.33)) +
@@ -400,8 +416,8 @@ export function visage(parent, tools, id, long, skin, low, helmet) {
     }
   }
   if (long) {
-    const loose = !helmet && id % 6 === 3
-    const tail = helmet || id % 4 === 1
+    const loose = !helmet && !parent.userData.clip && id % 6 === 3
+    const tail = helmet || (!parent.userData.clip && id % 4 === 1)
     for (let j = 0; j < (loose ? 9 : 1); j++) {
       const at = loose ? (j - 4) * 0.32 : 0,
         strand = []

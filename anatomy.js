@@ -80,8 +80,14 @@ const arm = [
   [1.99, 34, 31],
   [2, 23, 21],
 ]
-export function dressLimb(tool, base, skin, start, hinge, end, isLeg, short, low, side) {
+export function dressLimb(tool, base, skin, start, hinge, end, isLeg, short, low, side, fit = 1) {
   const profile = (isLeg ? leg : arm).filter((row, j) => !low || j % 2 === 0 || row[0] === 1)
+  if (fit !== 1)
+    for (let j = 0; j < profile.length; j++) {
+      const [t, w, d = w, z] = profile[j]
+      const ease = 1 + (fit - 1) * (isLeg ? Math.min(1, 0.32 + 0.6 * t) : 0.92)
+      profile[j] = [t, w * ease, d * ease, z]
+    }
   const n = low ? 6 : 10
   if (!short) return loft(tool, base, start, hinge, end, profile, n, true, side)
   const cut = isLeg ? 0.74 : 0.59
@@ -93,8 +99,8 @@ export function dressLimb(tool, base, skin, start, hinge, end, isLeg, short, low
     end,
     [
       ...profile.filter((r) => r[0] < cut - 0.06),
-      [cut - 0.045, isLeg ? 84 : 65],
-      [cut, isLeg ? 85 : 63],
+      [cut - 0.045, (isLeg ? 84 : 65) * fit],
+      [cut, (isLeg ? 85 : 63) * fit],
       [cut, isLeg ? 56 : 44],
     ],
     n,
@@ -194,7 +200,7 @@ export function handMesh(tool, skin, s, low, grip = false) {
 }
 export function footwear(tool, skin, s, style, low) {
   const point = (x, y, z) => new V(x * s, y, z).multiplyScalar(0.001)
-  const closed = style > 2
+  const closed = style === 3 || style === 4
   const sole = style === 3 ? 0xceccc1 : 0x282628
   const strap = style === 1 ? 0x23465b : style === 3 ? 0x414b58 : 0x42352f
   const outline = [
@@ -218,10 +224,10 @@ export function footwear(tool, skin, s, style, low) {
       )
     }) // rings run along +Z, section depth points down
   }
-  last(sole, -76, [-50, -54, -55, -54, -55, -55, -50, -47])
+  if (style !== -1) last(sole, style === 5 ? -88 : -76, [-50, -54, -55, -54, -55, -55, -50, -47])
   last(
     closed ? strap : skin,
-    -59,
+    style === -1 ? -76 : -59,
     closed ? [12, 28, 34, 25, -3, -13, -22, -40] : [-13, 6, 21, 0, -20, -27, -45, -50],
   )
   if (!closed && !low)
@@ -242,7 +248,7 @@ export function footwear(tool, skin, s, style, low) {
         6,
       )
     }
-  if (!low) {
+  if (!low && style !== -1) {
     if (!style)
       for (const k of [-1, 1])
         tool.cord(
