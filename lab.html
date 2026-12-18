@@ -32,7 +32,7 @@
       padding: 30px 22px;
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 14px;
       overflow: auto;
     }
     h1 {
@@ -91,10 +91,12 @@
       font: 13px system-ui;
       opacity: 0.73;
     }
+    #moods,
     #poses {
       display: flex;
       gap: 4px;
     }
+    #moods button,
     #poses button {
       flex: auto;
       padding: 10px 7px;
@@ -162,6 +164,7 @@
         grid-column: 2;
         grid-row: 1;
       }
+      #moods,
       #poses,
       label {
         grid-column: 1/3;
@@ -178,6 +181,7 @@
     <select id="person" aria-label="Character"></select>
     <div id="people"></div>
     <div id="poses"></div>
+    <div id="moods" aria-label="Expression"></div>
     <label
       ><small>Light</small
       ><input id="hour" aria-label="Time of day" type="range" min="350" max="1110" /><output

@@ -15,7 +15,13 @@ try {
   await p.waitForSelector('#people [aria-pressed=true]', { state: 'attached' })
   await p.selectOption('select', '3')
   await p.waitForSelector('#people button:nth-child(4)[aria-pressed=true]', { state: 'attached' })
+  await p.getByText('Shoes', { exact: true }).tap()
   await p.getByText('Portrait', { exact: true }).tap()
+  const frame = () => p.locator('canvas').evaluate((el) => el.toDataURL())
+  await p.getByText('Neutral', { exact: true }).tap()
+  const neutral = await frame()
+  await p.getByText('Smile', { exact: true }).tap()
+  assert.notEqual(await frame(), neutral, 'smile should change the face')
   await p.locator('#hour').evaluate((el) => {
     el.value = 1035
     el.dispatchEvent(new Event('input'))

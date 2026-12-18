@@ -1,3 +1,5 @@
+import { expressions, eyes } from './face.js'
+import { shoe } from './shoes.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 const V = (...v) => new T.Vector3(...v),
@@ -57,15 +59,37 @@ function surface(i, meta) {
  if(top && P.x>.047 && P.x<.139 && p.z>.046 && p.y>.258 && p.y<.367 && style!=1.){
  tint*=p.y>.356? .65:1.09;
  if(style==5.&&abs(p.y-.326)<.014)tint=vec3(.11,.32,.52);}
- if(fabric>1.5)tint*=.77;
+ if(fabric>1.5)tint*=.82;
+ if(fabric>2.5)tint=shirt*(style==0.? .44:1.14);
+ float arm=(p.x-.176)*.66+(.466-p.y)*.751;
+ if(p.x>.203&&p.y>.13&&abs(arm-(sleeve-.176)*1.45)<.014)tint*=style==4.?.46:.72;
+ if(!top){
+ float seam=abs(p.z-.009);
+ if(seam<.002)tint*=.65;
+ float pocket=abs(p.y-(waist-.041)-.9*(p.x-.1));
+ if(pocket<.003&&p.x>.066&&p.z>.042&&p.y>waist-.085)tint*=.55;
+ }
+ if(style==0.&&top&&p.x<.004&&p.z>.054)tint=vec3(.015,.044,.03)+.13*step(.6,fract(p.y*194.));
+ if(style==5.&&top&&p.y>.296&&p.y<.31&&P.x>.058&&P.x<.119&&p.z>.08)tint=vec3(.16,.24,.56);
  if(abs(p.y-waist)<.006||p.y-hem<.014)tint*=.56;
  tint*=.96+.105*grain+.035*sin(303.*P.y+21.*P.z+sin(P.x*46.)*3.);
  }else{
  vec3 eye=p-vec3(.03,.702,.132);
  tint*=1.-.34*spot(eye,vec3(.024,.014,.021))-.18*spot(p-vec3(.016,.65,.142),vec3(.016,.005,.009));
  tint=mix(tint,tint*vec3(1.25,.77,.75),.64*spot(p-vec3(.042,.67,.12),vec3(.023,.019,.035)));
+ // Soft tapered eyebrow and upper lash shadows follow the facial surface.
+ float u=(p.x-.012)/.042;
+ float brow=.713+.006*sin(u*2.84)+.002*cos(style*1.9);
+ float bw=.001+.0015*(1.-u)+.0005*grain;
+ if(u>0.&&u<1.&&p.z>.107){
+ float density=smoothstep(0.,.13,u)*(1.-smoothstep(.68,1.,u));
+ tint=mix(tint,style==2.?vec3(.083,.068,.05):vec3(.022,.012,.008),density*(1.-smoothstep(.38,1.3,abs(p.y-brow)/bw)));}
+ float lidX=(p.x-.031)/.014;
+ float lash=.7038-.004*lidX*lidX+.0012*lidX;
+ if(p.z>.12&&abs(lidX)<1.)tint*=1.-.68*(1.-smoothstep(.0001,.0016,abs(p.y-lash)));
  float lip=length(vec2(p.x/.024,(p.y-.629-p.x*.08)/.009));
- if(p.z>.134)tint=mix(tint,skin*vec3(.88,.39,.49),1.-smoothstep(.66,1.13,lip));
+ if(p.z>.134)tint=mix(tint,skin*vec3(.95,.45,.53),1.-smoothstep(.66,1.13,lip));
+ if(p.z>.134)tint*=1.-.48*spot(vec3(p.x,p.y-.629-.0012*cos(p.x*228.),0.),vec3(.019,.001,.02));
  if(style==4.) tint*=1.-.54*spot(p-vec3(.009,.645,.144),vec3(.016,.004,.008));
  if(style==2.||style==4.)tint*=1.-.22*spot(p-vec3(.01,.615,.138),vec3(.036,.035,.026));
  if(style==2.||style==1.||style==4.){
@@ -95,6 +119,18 @@ export async function actor(i) {
   ])
     g.setAttribute(key, new T.InterleavedBufferAttribute(data, k, off))
   g.setIndex(new T.BufferAttribute(new Uint16Array(bytes, 4 + n + 60 * meta.count), 1))
+  // Tuck the open ankle edge inside the shoe instead of leaving the instep exposed.
+  const pos = g.attributes.position
+  for (let j = 0; j < pos.count; j++) {
+    const y = pos.getY(j)
+    if (y > meta.bottom + 0.1 || g.attributes.cloth.getX(j)) continue
+    const p = meta.bones[pos.getX(j) > 0 ? 'foot_l' : 'foot_r'][1]
+    const f = T.MathUtils.smoothstep(meta.bottom + 0.081 - y, 0, 0.05)
+    pos.setX(j, T.MathUtils.lerp(pos.getX(j), p[0], 0.215 * f))
+    pos.setZ(j, T.MathUtils.lerp(pos.getZ(j), p[2], 0.59 * f))
+    pos.setY(j, y - 0.021 * f)
+  }
+  expressions(g)
   g.computeVertexNormals()
   const mesh = new T.SkinnedMesh(g, surface(i, meta)),
     root = new T.Group(),
@@ -125,9 +161,8 @@ export async function actor(i) {
     [ex, ey, ez] = meta.eye,
     S = (meta.top - ey) / 0.117
   const mat = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.73 })
-  const hair = mat(i === 2 ? 0x76716a : 0x211914),
+  const hair = mat(i === 2 ? 0x66625f : 0x201a18),
     dark = mat(0x211813),
-    white = mat(0xc5b6a4),
     sole = mat(0x232222)
   function oval(parent, m, x, y, z, a, b, c) {
     const o = new T.Mesh(new T.SphereGeometry(1, 20, 14), m)
@@ -158,10 +193,11 @@ export async function actor(i) {
         0.11 * front +
         0.22 * Math.exp(-((Math.abs(f) - 0.25) ** 2) / 0.02) * front +
         (i === 2 ? -0.17 : i === 4 ? 0.09 : i === 5 ? 0.12 : 0) * front +
-        0.06 * Math.sin(a * 6 + i) * front +
-        0.12 * Math.sin(a * 2 + i) * front
+        0.025 * Math.sin(a * 6 + i) * front +
+        0.083 * Math.sin(a * 2 + i) * front +
+        0.014 * Math.sin(35 * a) * front
     const t = u * edge
-    const R = Math.sin(t) * (1 + offset) * (helmet ? 1.17 : 1) * (u > 0.94 ? 1 - (u - 0.94) * 1.97 : 1)
+    const R = Math.sin(t) * (1 + offset) * (helmet ? 1.17 : 1) * (u > 0.94 ? 1 - (u - 0.94) * 2.95 : 1)
     return [
       0.083 * R * side * (female ? 1 : S) + (i === 1 ? 0.006 : 0) * side,
       ey + S * ((helmet ? 0.15 : 0.13) * Math.cos(t) + 0.003),
@@ -183,7 +219,7 @@ export async function actor(i) {
   cap.setIndex(F)
   cap.computeVertexNormals()
   head.add(new T.Mesh(cap, crown))
-  const gloss = mat(i === 2 ? 0x9c9994 : 0x30221d)
+  const gloss = mat(i === 2 ? 0x9c9994 : 0x33251e)
   function band(u, m, r) {
     for (let j = 0; j < 4; j++)
       line(
@@ -212,36 +248,93 @@ export async function actor(i) {
       oval(head, sole, s * 0.094, ey + 0.006, ez - 0.06, 0.005, 0.013, 0.013)
     }
   } else {
-    for (let k = 0; k < 124; k++) {
-      const a = (k * 2 * pi) / 124
-      line(
-        head,
-        k % 5 ? hair : gloss,
-        Array.from({ length: 10 }, (_, j) =>
-          hairPoint(
-            a + (i === 1 ? -0.9 : 0.74) * (j / 9 - 1) + 0.02 * Math.sin(k + j * 0.75),
-            0.09 + (0.923 * j) / 9 + (0.021 * Math.sin(k * 15) * j) / 9,
-            0.002,
-          ),
-        ),
-        0.00087 * S,
-      )
+    // Tapering ribbons pick up the light along each swept lock. Roots overlap,
+    // while the tips narrow to break up the silhouette without alpha sorting.
+    const strand = (points, width, material) => {
+      const curve = new T.CatmullRomCurve3(points.map((p) => V(...p)))
+      const verts = [],
+        triangles = []
+      const centre = V(0, ey, ez - 0.071)
+      for (let n = 0; n <= 16; n++) {
+        const u = n / 16
+        const p = curve.getPoint(u)
+        const normal = p.clone().sub(centre).normalize()
+        const side = curve.getTangent(u).cross(normal).normalize()
+        const w = width * (0.025 + Math.sin(Math.PI * (0.1 + 0.9 * u)) ** 0.8)
+        for (const k of [-1, 0, 1]) {
+          verts.push(
+            ...p
+              .clone()
+              .addScaledVector(side, k * w)
+              .addScaledVector(normal, k ? 0 : w * 0.35)
+              .toArray(),
+          )
+        }
+        if (n)
+          for (let k = 0; k < 2; k++) {
+            const a = 3 * n + k
+            triangles.push(a - 3, a, a - 2, a, a + 1, a - 2)
+          }
+      }
+      const geo = new T.BufferGeometry()
+      geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+      geo.setIndex(triangles)
+      geo.computeVertexNormals()
+      material.side = T.DoubleSide
+      head.add(new T.Mesh(geo, material))
     }
-    // Feather the sideburns and draw the temple locks back into the bun.
-    for (const s of [-1, 1])
-      for (let j = 0; j < 7; j++) {
-        const a = s * (1.06 + j * 0.054)
-        line(
-          head,
-          j % 3 ? hair : gloss,
+    const flow = [0, -0.59, 0.8, 0.85, -0.99, 0.34][i]
+    for (let k = 0; k < 178; k++) {
+      const a = k * 2.4
+      const t = Math.sin(k * 36.4)
+      const front = Math.max(0, Math.cos(a))
+      const length = 0.884 + 0.038 * t + 0.022 * Math.cos(k * 3)
+      const row = Array.from({ length: 10 }, (_, j) => {
+        const u = j / 9
+        const dir = a + flow * (u - 1) + 0.021 * Math.sin(k + u * 7)
+        const p = hairPoint(dir, 0.044 + u * length, 0.011 + 0.01 * t)
+        p[1] += 0.006 * front * Math.sin(u * pi)
+        if (u > 0.79) p[1] -= (u - 0.79) * front * (i === 5 ? 0.028 : i === 3 ? 0.022 : 0.013)
+        return p
+      })
+      strand(row, (0.0026 + 0.0015 * t) * S, k % 7 === 0 ? gloss : hair)
+    }
+    for (const s of [-1, 1]) {
+      for (let j = 0; j < 11; j++) {
+        const a = s * (1.04 + j * 0.035)
+        strand(
           [
-            hairPoint(a, 0.84),
-            hairPoint(a, 1),
-            [s * (female ? 0.076 : 0.074 * S), ey + (0.01 - j * 0.003), ez - 0.027 - j * 0.004],
+            hairPoint(a, 0.68),
+            hairPoint(a, 0.91),
+            [s * 0.077 * S, ey + 0.014, ez - 0.025 - j * 0.003],
+            [s * 0.071 * S, ey - 0.004 - 0.008 * Math.sin(j * 0.6), ez - 0.022 - j * 0.003],
           ],
-          0.0021,
+          0.0027,
+          j % 4 ? hair : gloss,
         )
       }
+    }
+    if (i === 3 || i === 5 || i === 4) {
+      const side = i === 4 ? -1 : 1
+      for (let j = 0; j < 36; j++) {
+        const t = j / 35
+        strand(
+          [
+            hairPoint(-side * 0.42, 0.46 + t * 0.19),
+            hairPoint(-side * 0.19, 0.82 + 0.1 * t),
+            [
+              side * 0.034,
+              ey + S * (0.089 - t * (i === 4 ? 0.019 : i === 3 ? 0.031 : 0.047)),
+              ez + 0.031 + t * 0.002,
+            ],
+            [side * 0.066, ey + S * (0.054 - t * 0.04), ez + 0.006],
+            [side * 0.073, ey + S * (0.018 - t * 0.042), ez - 0.022 - t * 0.01],
+          ],
+          0.0038,
+          j % 6 ? hair : gloss,
+        )
+      }
+    }
   }
   if (female) {
     for (const s of i === 5 ? [-1, 1] : [1]) {
@@ -254,33 +347,9 @@ export async function actor(i) {
     }
   }
 
+  const look = eyes(head, meta, oval)
   for (const s of [-1, 1]) {
     const X = s * ex
-    oval(head, white, X, ey, ez, 0.015, 0.014, 0.0158)
-    oval(head, dark, X, ey + 0.0003, ez + 0.015, 0.0054, 0.0056, 0.0019)
-    oval(
-      head,
-      new T.MeshBasicMaterial({ color: 0xfff1db }),
-      X - 0.0014,
-      ey + 0.002,
-      ez + 0.0168,
-      0.00084,
-      0.0008,
-      0.00045,
-    )
-
-    for (let j = 0; j < 3; j++)
-      line(
-        head,
-        i === 2 ? hair : dark,
-        [
-          [X - s * 0.017, ey + 0.011 + j * 0.001, ez + 0.024],
-          [X, ey + 0.015 + j * 0.001, ez + 0.022],
-          [X + s * 0.013, ey + 0.016 + j * 0.0007, ez + 0.016],
-          [X + s * 0.024, ey + 0.011, ez + 0.006],
-        ],
-        0.00064,
-      )
     if (i === 2 || i === 3) {
       const rim = new T.Mesh(new T.TorusGeometry(1, 0.041, 6, 42), dark)
       rim.position.set(X, ey, ez + 0.032)
@@ -306,28 +375,9 @@ export async function actor(i) {
         0.0013,
       )
     }
-    const key = 'foot_' + (s > 0 ? 'l' : 'r'),
-      foot = attach(key),
-      p = rest[key],
-      z = p.z + 0.065
-    oval(foot, sole, p.x, meta.bottom + 0.059, p.z, 0.052, 0.045, 0.059)
-    oval(foot, sole, p.x, meta.bottom, z, 0.056, 0.018, 0.132)
-    oval(foot, mat(i === 5 ? 0xd4d2c3 : 0x342d28), p.x, meta.bottom + 0.038, z, 0.056, 0.055, 0.13)
-  }
-  for (const s of [-1, 1]) {
-    const p = rest['foot_' + (s > 0 ? 'l' : 'r')],
-      foot = attach('foot_' + (s > 0 ? 'l' : 'r'))
-    for (let j = 0; j < 4; j++)
-      line(
-        foot,
-        mat(i === 5 ? 0xa39f95 : 0x675f54),
-        [
-          [p.x - 0.032, meta.bottom + 0.079, p.z + j * 0.018 + 0.032],
-          [p.x, meta.bottom + 0.094, p.z + j * 0.018 + 0.033],
-          [p.x + 0.032, meta.bottom + 0.079, p.z + j * 0.018 + 0.035],
-        ],
-        0.0024,
-      )
+    const k = s > 0 ? 'l' : 'r',
+      key = 'foot_' + k
+    shoe(i, s, rest[key], V(...meta.bones['ball_' + k][2]), meta.bottom, scale, attach(key), mat, line)
   }
   // Merge fine strands, brows, spectacles and footwear by material and bone.
   for (const parent of [
@@ -362,7 +412,15 @@ export async function actor(i) {
     const q = new T.Quaternion().setFromUnitVectors(dir, V(x, y, z).normalize())
     b.quaternion.copy(b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q))
   }
-  function pose(sit, time) {
+  function pose(sit, time, mood = 'Natural') {
+    const phase = time + i * 0.89
+    const blinkPhase = (time + 1.21 + 0.46 * i) % (4.77 - i * 0.14)
+    const blink = Math.exp(-(((blinkPhase - 0.8) / 0.074) ** 2))
+    const warmth = [0.33, 0.66, 0.38, 0.49, 0.23, 0.58][i]
+    const smile = mood === 'Smile' ? 1 : mood === 'Neutral' ? 0 : warmth + 0.19 * Math.sin(time * 1.44 + i)
+    mesh.morphTargetInfluences[0] = smile
+    mesh.morphTargetInfluences[1] = blink
+    look(phase, blink)
     const wave = Math.sin(time * 1.45 + i)
     root.position.y = 0.018 - meta.bottom * scale
     bones.spine_02.rotation.x = (sit ? 0.115 : 0.014) + wave * 0.009
@@ -383,10 +441,12 @@ export async function actor(i) {
       aim('hand_' + k, -s * 0.11, sit ? -0.32 : -1, sit ? 1 : 0.18)
       aim('thigh_' + k, s * 0.094, sit ? 0.025 : -1, sit ? 1 : 0.048 + s * 0.065)
       aim('calf_' + k, s * 0.02, -1, sit ? 0.15 : -0.044)
-      aim('foot_' + k, s * 0.11, -0.51, 1)
+      const foot = bones['foot_' + k]
+      foot.quaternion.copy(foot.parent.getWorldQuaternion(new T.Quaternion()).invert())
+      foot.rotateY(s * 0.115)
     }
-    if (sit)
-      root.position.y += 0.02 - bones.foot_l.getWorldPosition(V()).y + (rest.foot_l.y - meta.bottom) * scale
+    const ankle = bones.foot_l.getWorldPosition(V()).y
+    root.position.y += 0.01 - ankle + (rest.foot_l.y - meta.bottom) * scale
     root.updateMatrixWorld(true)
   }
   root.traverse((o) => {

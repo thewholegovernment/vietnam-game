@@ -79,6 +79,12 @@ def bake(idx,spec):
     x,y,z=ref.T
     loose=np.clip((.44-y)*6,0,1)*np.clip((y+.05)*9,0,1)
     offset=.009+loose*.009+.011*(y<-.09)+.002*np.cos(y*125+x*21+z*32)
+    # Compress folds at the waist, bent elbow and trouser cuff, following the grain.
+    waist=.114 if idx in (3,5) else .047
+    fold=y-waist+.046*np.sin(x*10+idx)+.024*np.sin(z*18)
+    offset+=.006*np.exp(-((y-waist-.046)/.091)**2)*np.sin(fold*83)
+    offset+=.0045*np.exp(-((y+.625)/.095)**2)*np.sin(93*y+26*x)
+    offset-=.009*np.clip((-y-.33)*6,0,1)
     v[ids]+=normals[ids]*offset[ids,None]
     # Cut the garment on consistent topology across all six morphs.
     sleeve=[.335,.313,.279,.265,.276,.275][idx]
@@ -134,6 +140,42 @@ def bake(idx,spec):
         return len(points)-1
     rims={a:inside(a) for a in sorted({i for e in borders for i in e})}
     for a,b in borders:facesOut.extend([b,a,rims[a],b,rims[a],rims[b]])
+    # Follow the fitted neckline so the collar shares the shoulder skinning.
+    collared=idx in (0,2,3,4,5)
+    collar={}
+    def seam(a):
+        if a in collar:return collar[a]
+        p=points[a]
+        X,Y,Z=p[:3]
+        angle=np.arctan2(X,Z-.009)
+        u,w=np.sin(angle),np.cos(angle)
+        front=max(0,w)
+        lift=(.023 if collared else .006)*(1-.62*front**5)
+        # Keep the outer folded edge clear of the shirt, with two points in front.
+        wing=np.exp(-((abs(u)-.53)/.27)**2)*front**2 if idx in (2,3,4,5) else 0
+        centre=np.array([.068*u,bones['neck_01'][1][1]-.012,.009+.067*w])
+        if idx in (1,3,5):centre[0]*=.89
+        edge=centre.copy()
+        edge[0]*=1.31
+        edge[2]+=.011*w+.041*wing
+        edge[1]-=.003+(.052 if idx in (2,5) else .042)*wing
+        if idx in (2,3,4,5):
+            # Turn the two leaves down independently at the opening.
+            edge[1]-=.016*front**24
+            edge[2]+=.014*front**24
+        top=centre.copy()
+        top[1]+=lift
+        row=[a]
+        for pos in [top,edge] if collared else [top]:
+            row.append(len(points))
+            points.append([*pos,*p[3:-1],3])
+        collar[a]=row
+        return row
+    for a,b in borders:
+        if points[a][4]<.5 or points[b][4]<.5:continue
+        left,right=seam(a),seam(b)
+        for j in range(len(left)-1):
+            facesOut.extend([right[j],left[j],left[j+1],right[j],left[j+1],right[j+1]])
     for f in faces['body']:
         if keep[f].min()>.034 or ref[f,1].max()<-.765:continue
         if not shorts and -.65<ref[f,1].mean()<-.08:continue

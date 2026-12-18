@@ -14,8 +14,8 @@ try {
   await p.goto((process.env.LAB_URL || 'http://localhost:5173/lab.html') + '?test&time=8')
   await p.waitForFunction(() => window.show !== undefined)
   for (const i of process.argv.slice(2).length ? process.argv.slice(2).map(Number) : [0, 1, 2, 3, 4, 5])
-    for (const [j, v] of ['Full body', 'Portrait', 'Seated'].entries()) {
-      const url = await p.evaluate(([i, v, j]) => window.show(i, v, [0.18, 0.21, 0.78][j]), [i, v, j])
+    for (const [j, v] of ['Full body', 'Portrait', 'Seated', 'Shoes'].entries()) {
+      const url = await p.evaluate(([i, v, j]) => window.show(i, v, [0.18, 0.21, 0.78, 0.73][j]), [i, v, j])
       fs.mkdirSync('captures/lab', { recursive: true })
       fs.writeFileSync('captures/lab/l' + j + i + '.jpg', Buffer.from(url.split(',')[1], 'base64'))
     }

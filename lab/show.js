@@ -45,6 +45,7 @@ const names = [
 ]
 const cache = []
 let current,
+  mood = 'Natural',
   mode = 'Full body',
   angle = 0.28
 function render(t = 0) {
@@ -58,16 +59,22 @@ function render(t = 0) {
   )
     renderer.setSize(w, hgt, false)
   const sit = mode === 'Seated',
+    feet = mode === 'Shoes',
     face = mode === 'Portrait'
-  current.pose(sit, t)
+  current.pose(sit, t, mood)
   stool.visible = sit
   stool.scale.y = current.seat()
   const eye = current.eyes()
-  const h = face ? eye.y : sit ? 0.61 : 0.89
+  const h = feet ? 0.175 : face ? eye.y : sit ? 0.61 : 0.89
   const d =
-    (face ? (+select.value === 0 ? 0.69 : 0.59) : sit ? 2.87 : 3.13) * Math.max(1, 0.55 / camera.aspect)
+    (feet ? 1.08 : face ? (+select.value === 0 ? 0.69 : 0.59) : sit ? 2.87 : 3.13) *
+    Math.max(1, 0.55 / camera.aspect)
   camera.updateProjectionMatrix()
-  camera.position.set(d * Math.sin(angle), h + (face ? 0.01 : 0.19), d * Math.cos(angle) + (face ? eye.z : 0))
+  camera.position.set(
+    d * Math.sin(angle),
+    h + (feet ? 0.245 : face ? 0.01 : 0.19),
+    d * Math.cos(angle) + (face ? eye.z : 0),
+  )
   camera.lookAt(0, h, face ? eye.z : 0.04)
   draw()
 }
@@ -104,11 +111,22 @@ async function show(i, v = mode, a = angle) {
   if (capture) return renderer.domElement.toDataURL('image/jpeg', 0.95)
 }
 select.onchange = () => show(+select.value)
-for (const s of ['Full body', 'Portrait', 'Seated']) {
+for (const s of ['Full body', 'Portrait', 'Seated', 'Shoes']) {
   const b = document.createElement('button')
   b.textContent = s
   b.onclick = () => show(+select.value, s)
   document.querySelector('#poses').append(b)
+}
+for (const label of ['Neutral', 'Natural', 'Smile']) {
+  const b = document.createElement('button')
+  b.textContent = label
+  b.setAttribute('aria-pressed', mood === label)
+  b.onclick = () => {
+    mood = label
+    for (const btn of document.querySelectorAll('#moods button')) btn.setAttribute('aria-pressed', btn === b)
+    render()
+  }
+  document.querySelector('#moods').append(b)
 }
 window.show = show
 
