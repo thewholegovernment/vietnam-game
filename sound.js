@@ -230,7 +230,7 @@ export function neighborhoodAudio() {
     close.length = 0
     for (const b of pool) {
       b.distance = Math.max(0.5, b.p.distanceTo(eye))
-      if (!b.offDuty && b.distance < 32) close.push(b)
+      if (!b.offDuty && !b.park && b.distance < 32) close.push(b)
     }
     close.sort((a, b) => a.distance - b.distance)
     if (close.length > 8) close.length = 8

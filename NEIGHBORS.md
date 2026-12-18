@@ -111,3 +111,48 @@ with a timing index. To regenerate, install piper-tts 1.9.2 and FFmpeg,
 put the model and matching .onnx.json together, and run
 `python3 voices/render.py /path/to/vi_VN-vais1000-medium.onnx`.
 No model download or external voice service is used at runtime.
+
+## Watching street behavior
+
+Start in the morning and follow Hẻm 47 out to the painted zebra crossing.
+Look to the right for the raised apron where riders park. Two more local
+trips visit the commercial strip outside Hẻm 182 and 196. The traffic
+roster keeps the same number of motorbikes. Four existing route slots
+use shorter loops with shop stops. The rider dismounts and waits with
+a bag before returning to traffic. These are ambient visits, without
+player orders or simulated shop stock changes.
+
+Six additional pedestrians use fixed crossing locations. They check
+for a time gap at each half of the road. If they wait too long, approaching
+riders slow down to make space. The crossing progress and remaining parking
+time are saved. Through riders look for passing space on either side of a
+slower bike and wait for clearance to merge. These are local gap checks,
+so unusual player movements or intersecting routes can still cause clipping.
+
+Run `node check-flow.mjs` with Vite running on port 5173 for a browser
+simulation of the Mobile traffic pool, including crossing distances, completed
+passes, shop stops, alley exits and restoration from a saved stop.
+
+### Street views and test runs
+
+|Leaving Hẻm 47|Filtering past a slower bike|
+|---|---|
+|![Exit](review/flow-exit.jpg)|![Pass](review/flow-filter.jpg)|
+|Walking across the zebra stripes|Shop stop near Hẻm 182|
+|![Walker](review/flow-cross.jpg)|![Shop](review/flow-east.jpg)|
+
+Two 140-second runs with the Mobile traffic pool in headless Chromium
+produced the counts below. Use `node check-flow.mjs --rain` for the
+second configuration. These are simulation checks with 25 ms physics
+substeps, not a benchmark on a physical phone.
+
+|Weather and input interval|Passes|Alley exits|Shop stops|Completed pedestrian crossings|
+|---|---:|---:|---:|---:|
+|Dry, 100 ms|7|10|11|19|
+|Rain, 50 ms|8|10|11|19|
+
+Both runs restored a saved parking stop and pedestrian positions.
+No sampled pedestrian came within 49 cm of a traffic bike's center
+segment. This does not measure clearance to every moving body part.
+
+[Courier at the phở counter near Hẻm 47](review/flow-park.jpg)

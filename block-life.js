@@ -36,7 +36,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
   }
   const { step, roster, save } = community(s, diningRoom)
   Object.assign(game.street, { roster, audio: life.audio })
-  const population = shifts(s, game.shops, life.people, life.pool)
+  const population = shifts(s, game.shops, life.people, life.pool, life.crossing)
   const doors = restaurants
     .filter((r) => r.reachable)
     .map((r, i) => {

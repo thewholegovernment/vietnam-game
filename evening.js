@@ -311,7 +311,7 @@ export function bikeLights(scene, ride, pool) {
     bulbs.count = beam.count = 0
     if (dusk.value > 0.025) {
       for (const b of pool)
-        if (b.group.visible && b.band !== 2)
+        if (b.group.visible && !b.park && b.band !== 2)
           bike(b.p, b.group.rotation.y, b.lean || 0, b.braking, b.signal, b.i % 6, false, t)
     }
     if (ride.mounted && ride.drive.key)

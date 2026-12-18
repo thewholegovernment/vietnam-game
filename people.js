@@ -58,7 +58,7 @@ export function resident(id, pose, material) {
   }
   return mesh
 }
-export function vehicle(id, far, material) {
+export function vehicle(id, far, material, empty = false) {
   const root = new T.Group(),
     name = Object.keys(fleet)[id % 6]
   const [base, h, , , colors] = fleet[name],
@@ -73,7 +73,14 @@ export function vehicle(id, far, material) {
     oval(0xeeeecc, 0, 0.957, 0.433, 0.122, 0.061, 0.077)
   } else {
     const bike = motorcycle(name, { variant, low: true })
-    bike.getObjectByName('Stands').removeFromParent()
+    const stand = bike.getObjectByName('Stands')
+    if (empty) {
+      bike.updateMatrixWorld(true)
+      const support = packed(stand, material)
+      support.name = 'stand'
+      wheels.push(support)
+    }
+    stand.removeFromParent()
     bike.updateMatrixWorld(true)
     const rolling = new T.Group()
     for (const key of ['Front wheel', 'Rear wheel']) {
@@ -87,8 +94,8 @@ export function vehicle(id, far, material) {
     }
     root.add(bike)
   }
-  person(root, id, 'ride', far, h / 1000)
-  if (id === 1 || id === 4) person(root, id + 3, 'passenger', far, h / 1000 + 0.048)
+  if (!empty) person(root, id, 'ride', far, h / 1000)
+  if (!empty && (id === 1 || id === 4)) person(root, id + 3, 'passenger', far, h / 1000 + 0.048)
   if (id === 0 || id === 6) {
     const box = new T.Mesh(
       new T.BoxGeometry(0.44, 0.398, 0.39),

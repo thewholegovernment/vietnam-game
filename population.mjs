@@ -14,7 +14,8 @@ function identity(key, n, occupation) {
     home: (n % 3 ? '47/' : '182/') + ((n % 37) + 1),
   }
 }
-export function shifts(s, shops, people, pool) {
+export function shifts(s, shops, people, pool, crossing = []) {
+  for (const a of crossing) Object.assign(a, s.crosswalks?.[a.x])
   const saved = s.population || {}
   const claimed = new Set()
   const staff = people.map((mesh, i) => {
@@ -43,6 +44,8 @@ export function shifts(s, shops, people, pool) {
     const entry = saved[p.key]
     b.profile = p
     if (entry) {
+      b.park = entry.park || 0
+      b.depart = !!entry.depart
       b.d = entry.progress * b.length
       b.trip = entry.trip
       b.destination = entry.destination
@@ -68,9 +71,20 @@ export function shifts(s, shops, people, pool) {
               ? t < 350 || t >= 1160
               : t < 760 || t >= 1330
         if (!b.offDuty) {
-          b.d = (b.d + Math.max(0, elapsed) * 6 * p.speed) % b.length
+          const seconds = Math.max(0, elapsed) / 0.6
+          const moving = Math.max(0, seconds - (b.park || 0))
+          if (b.park) {
+            b.park = Math.max(0, b.park - seconds)
+            b.depart = !b.park
+          }
+          b.d = (b.d + moving * 3.6 * p.speed) % b.length
           b.path.getPointAt(b.d / b.length, b.p)
         }
+      }
+      if (b.park && !b.offDuty) {
+        b.trip = 'parked'
+        b.destination = 'shop:' + b.errand.bay
+        continue
       }
       b.trip = b.offDuty
         ? 'home'
@@ -124,12 +138,20 @@ export function shifts(s, shops, people, pool) {
     for (const b of riders)
       out[b.profile.key] = {
         progress: b.d / b.length,
+        park: b.park,
+        depart: b.depart,
         trip: b.trip,
         destination: b.destination,
         speed: b.speed,
         offset: b.offset,
         offDuty: b.offDuty,
       }
+    s.crosswalks = Object.fromEntries(
+      crossing.map(({ x, z, side, phase, yaw, pause, wait, legs, committed }) => [
+        x,
+        { z, side, phase, yaw, pause, wait, legs, committed },
+      ]),
+    )
     s.population = out
   }
   return { staff, riders, update, save }

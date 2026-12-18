@@ -13,7 +13,7 @@ function body(a, low) {
     group.userData.age = 0
     group.userData.years = a.p.age
     group.userData.bare = a.action === 'fan'
-    tailor(group, [8, 5, 1, 6, 3, 0, 2, 7, 3, 4, 8, 2, 5, 0, 6, 7][a.i], 'local', 0.79, a.p.shirt, low)
+    tailor(group, [8, 5, 1, 6, 3, 0, 2, 7, 3, 4, 8, 2, 5, 0, 6, 7][a.i % 16], 'local', 0.79, a.p.shirt, low)
     for (const part of group.children)
       part.traverse((m) => {
         if (m.isMesh) {
@@ -361,6 +361,7 @@ export function localModel(a, shade) {
     actor.position.set(a.x, a.floor || (Math.abs(a.z + 41) < 7 ? 0.022 : 0.003), a.z)
     const blend = 1 - Math.exp(-dt * 8)
     yaw += blend * Math.atan2(Math.sin(a.yaw - yaw), Math.cos(a.yaw - yaw))
+    if (a.ownChassis && a.seat === 1) yaw = a.yaw
     actor.rotation.y = yaw
     const k = a.action,
       t = time * (0.9 + 0.032 * (a.i % 6)) + a.i * 3.3
@@ -369,17 +370,17 @@ export function localModel(a, shade) {
     )
     const onBike = a.p.bike !== null && k === 'travel'
     sit += blend * (Number(sitDown) - sit)
-    ride += blend * (Number(onBike) - ride)
+    ride = a.seat ?? ride + blend * (Number(onBike) - ride)
     pace += blend * (Number(a.moving && !onBike) - pace)
     for (const m of Object.values(parts)) m.visible = false
     if (k === 'nap' || k === 'hammock')
       put(k === 'nap' ? 'chair' : 'sling', 0, 0, 0, 0, k === 'hammock' ? Math.sin(t) * 0.033 : 0)
     else if (sitDown && a.place !== 'tea' && a.place !== 'noodles') put('stool', 0, 0, 0)
-    if (a.p.bike !== null || k === 'repair' || k === 'wash') {
+    if ((!a.ownChassis && a.p.bike !== null) || k === 'repair' || k === 'wash') {
       const bike = put('bike' + (a.p.bike ?? 0), -0.24 * (1 - ride), 0, 0.61 * (1 - ride) + 0.025)
       bike.rotation.y = (1 - ride) * Math.PI * 0.5
     }
-    if (onBike) put('helmet', 0, mesh.geometry.userData.bind[1][0].y + 0.236, 0.16)
+    if (onBike || a.ownChassis) put('helmet', 0, mesh.geometry.userData.bind[1][0].y + 0.236, 0.16)
     if (a.wet && onBike && !a.stop) put('poncho', 0, 0, 0)
     const swing = 0.135 * Math.sin(a.phase) * pace
     const idle = 0.025 * Math.sin(t * 1.7)
