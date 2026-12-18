@@ -1,3 +1,4 @@
+import { kitchen } from './kitchen.js'
 import { district } from './lanes.mjs'
 import { streaming } from './streaming.js'
 import { expand } from './market.js'
@@ -342,13 +343,33 @@ glass.onBeforeCompile = (s) => {
 }
 const inventory = supply({ put, bar, rod, orb, sign, chrome, cube, shadow, detail })
 const places = []
+export const restaurants = []
+const dining = kitchen({
+  tile: (...a) => home.tile(...a),
+  bar,
+  rod,
+  box,
+  put,
+  sign,
+  local,
+  stool,
+  shadow,
+  detail,
+  cube,
+  chrome,
+  glass,
+  orb,
+  tube,
+  seat: (id, pose) => places.push({ id, pose, matrix: frame.clone() }),
+})
 function bay(w, H, id, counter) {
-  if (!counter || id === 13 || id === 3)
+  const meal = id === 13 || id === 43
+  if (!meal && (!counter || id === 3))
     local(0.45, 0.16, -1.26, -0.19, () => places.push({ id: id % 8, pose: 'vendor', matrix: frame.clone() }))
   const h = H - 0.54
   lights.shop(H)
-  inventory(id, w, counter)
-  if (!counter && [3, 13, 33].includes(id)) {
+  if (!meal) inventory(id, w, counter)
+  if (!counter && [3, 33].includes(id)) {
     const a = -w * 0.1
     sign(
       a - 0.24,
@@ -358,7 +379,7 @@ function bay(w, H, id, counter) {
       0.226,
       '#ffdb48',
       '#a31811',
-      id === 3 ? '20.000đ' : id === 13 ? '40.000đ' : 'MINH ANH',
+      id === 3 ? '20.000đ' : 'MINH ANH',
       id === 33 ? 'TẠP HÓA' : 'MANG ĐI',
       0,
       -0.055,
@@ -373,15 +394,45 @@ function bay(w, H, id, counter) {
     for (let j = 0; j < 7; j++)
       rod(white, [a + 0.06, 1.645 + j * 0.017, -0.48], [a + 0.06, 1.661 + j * 0.017, -0.48], 0.096)
   }
-  box(0x444039, 0, 1.52, -2.36, w, 3.04, 0.18)
-  box(0x787675, 0, 0.074, -1.13, w, 0.16, 2.35)
-  box(0x5d584d, 0, h + 0.1, -1.17, w, 0.15, 2.43)
+  const deep = meal && !!counter
+  if (deep) {
+    lights.lamp(0, 2.718, -3.99, 1.07, 0.045)
+    box(0xded7c8, 0, h / 2, -4.405, w, h, 0.127)
+    box(0xaead9c, 0, 0.074, -2.18, w, 0.16, 4.38)
+    box(0x989082, 0, h + 0.1, -2.18, w, 0.15, 4.38)
+    for (const s of [-1, 1]) box(0xcac7b7, (s * w) / 2, h / 2, -3.38, 0.11, h, 2.1)
+  }
+  if (!deep) box(0x444039, 0, 1.52, -2.36, w, 3.04, 0.18)
+  if (!deep) box(0x787675, 0, 0.074, -1.13, w, 0.16, 2.35)
+  if (!deep) box(0x5d584d, 0, h + 0.1, -1.17, w, 0.15, 2.43)
   for (let i of [-1, 1]) {
     box(0x666253, (i * w) / 2, h / 2, -1.2, 0.11, h, 2.41)
     for (let j = 0; j < 7; j++)
       bar(0x345557, i * (w / 2 - 0.05 - j * 0.028), h / 2, 0, 0.018, h, 0.245, 0, i * (j % 2 ? 0.28 : -0.28))
   }
   put(cube, tube, white, 0, h - 0.19, -0.76, 1.21, 0.042, 0.054)
+  if (meal) {
+    // Preserve the seeded layout downstream of the old four shelves.
+    for (let n = 0; n < 4 * 19 * 2; n++) r()
+    const name = counter || (id === 43 ? 'CƠM TẤM' : 'BÚN BÒ')
+    const index = restaurants.length
+    const matrix = frame.clone()
+    const reachable = Math.abs(matrix.elements[12]) < 34
+    restaurants.push({ name, w, matrix, reachable })
+    if (reachable)
+      entries.push({
+        id: id === 13 && !counter ? 13 : 100 + index,
+        shop: true,
+        matrix,
+        inverse: matrix.clone().invert(),
+        reach: deep ? 3 : id === 43 ? 2 : 3.36,
+        depth: deep ? 3.52 : 1.68,
+        width: Math.min(0.31, w / 2 - 1.32),
+        restaurant: true,
+      })
+    local(0, 0.154, 0, 0, () => dining(name, w, !!counter, index))
+    return
+  }
   for (let j = 0; j < 4; j++) {
     const y = 0.93 + j * 0.371
     bar(0x966841, 0, y, -2.09, w - 0.24, 0.036, 0.36)
@@ -537,7 +588,8 @@ function entrance(x, z) {
     const e = room.inverse.elements
     const u = e[0] * x + e[8] * z + e[12],
       d = e[2] * x + e[10] * z + e[14]
-    if (d > room.reach || d < -room.depth || Math.abs(u) > (d > 0.02 ? 0.47 : room.width)) continue
+    if (d > room.reach || d < -room.depth || Math.abs(u) > (d > 0.02 && !room.restaurant ? 0.47 : room.width))
+      continue
     if (!room.shop && d < -0.76 && u < -0.13) continue
     return d
   }
@@ -579,7 +631,8 @@ function house(w, low = false) {
   const id = ++count,
     H = r(3.18, 4.14),
     N = low ? 0 : pick([0, 1, 1, 2, 2, 3]),
-    D = r(5, 9),
+    // Keep the deepest alley lots clear of the restaurant kitchens.
+    D = Math.min(r(5, 9), frame.elements[14] < -22 && Math.abs(frame.elements[12]) < 4 ? 5.55 : 9),
     edge = w / 2
   const wall = pick([0xe5d6b3, 0xd1e4d8, 0xf3ead9, 0xe4b29a, 0x97c2be, 0xdad7ca, 0xf3db99]),
     trim = pick([0xf1eddc, 0x766e60, 0xe0c29f, wall]),
@@ -593,15 +646,16 @@ function house(w, low = false) {
   const extra = visit && shop ? 1.34 : 0
   if (visit) {
     const matrix = frame.clone()
-    entries.push({
-      id,
-      shop,
-      matrix,
-      inverse: matrix.clone().invert(),
-      reach: Math.abs(frame.elements[12]) - 0.76,
-      depth: shop ? 1.21 : 1.31,
-      width: Math.min(shop ? 0.93 : 0.53, width * 0.29),
-    })
+    if (id !== 13)
+      entries.push({
+        id,
+        shop,
+        matrix,
+        inverse: matrix.clone().invert(),
+        reach: Math.abs(frame.elements[12]) - 0.76,
+        depth: shop ? 1.21 : 1.31,
+        width: Math.min(shop ? 0.93 : 0.53, width * 0.29),
+      })
     if (shop) {
       home.tile(0xc5bca8, 0, 0.076, -0.57, width, 0.154, 1.39)
       box(0x847965, 0, H - 0.47, -0.58, width, 0.16, 1.46)

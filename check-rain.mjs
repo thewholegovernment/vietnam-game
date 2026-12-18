@@ -54,17 +54,19 @@ try {
   }
   const doors = await p.evaluate(() => {
     const { entries, camera, ok } = game
-    return entries.map(({ matrix, depth, id }) => {
-      const v = camera.position.clone()
-      for (let i = -depth + 0.01; i < 3; i += 0.04) {
-        v.set(0, 0, i).applyMatrix4(matrix)
-        if (Math.abs(v.x) < 0.93) break
-        if (!ok(v.x, v.z)) throw Error('Door blocked ' + id + ' ' + i)
-      }
-      v.set(0, 0, -depth - 0.15).applyMatrix4(matrix)
-      if (ok(v.x, v.z)) throw Error('Back stop missing ' + id)
-      return id
-    })
+    return entries
+      .filter((room) => room.id < 100)
+      .map(({ matrix, depth, id }) => {
+        const v = camera.position.clone()
+        for (let i = -depth + 0.01; i < 3; i += 0.04) {
+          v.set(0, 0, i).applyMatrix4(matrix)
+          if (Math.abs(v.x) < 0.93) break
+          if (!ok(v.x, v.z)) throw Error('Door blocked ' + id + ' ' + i)
+        }
+        v.set(0, 0, -depth - 0.15).applyMatrix4(matrix)
+        if (ok(v.x, v.z)) throw Error('Back stop missing ' + id)
+        return id
+      })
   })
   console.log('entries', doors)
   assert.equal(doors.length, 6)

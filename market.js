@@ -474,7 +474,15 @@ export function expand({
         const market = s === 1 && k < 3
         const x = s * (laneX(z) + side * (market ? 4.48 : 2.76 + 0.11 * Math.sin(k * 4)))
         const slope = k === 2 || k === 3 || k === 4 ? 0.19 : 0
-        row(x, z, (-s * side * pi) / 2 - s * slope, 4.09, market ? k + (side > 0 ? 3 : 0) : -1)
+        // Clear the rear wall of the rice restaurant on Đường Số 8.
+        const cut = s === 1 && side === -1 && k === 6 ? 1.37 : 0
+        row(
+          x,
+          z + cut / 2,
+          (-s * side * pi) / 2 - s * slope,
+          4.09 - cut,
+          market ? k + (side > 0 ? 3 : 0) : -1,
+        )
       }
     }
     for (let j = 0; j < 10; j++) {

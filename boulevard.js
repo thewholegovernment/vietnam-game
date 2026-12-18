@@ -138,7 +138,7 @@ export function boulevard({
         }
       }
       for (let j = -3; j <= 3; j++) {
-        const x = j * 13 + (s < 0 ? 1 : -4)
+        const x = j * 13 + (s < 0 ? (j === 2 ? 2.61 : 1) : -4)
         rod(0x96938a, [x, 0, s * 5.6], [x + 0.09, 8.7, s * 5.6], 0.127)
         for (const y of [4.9, 5.6, 8.15]) bar(steel, x, y, s * 5.6, 0.09, 0.08, 1.26)
         for (let k = 0; k < 10; k++) {
@@ -293,16 +293,6 @@ export function boulevard({
           0.035,
           0.29,
         )
-    } else if (stock === 13) {
-      const x = w * 0.21
-      bar(steel, x, 0.76, 0.61, 0.97, 0.062, 0.57)
-      for (const s of [-1, 1])
-        for (const t of [-1, 1]) bar(steel, x + s * 0.43, 0.38, 0.61 + t * 0.21, 0.039, 0.76, 0.039)
-      rod(0xa2a29b, [x, 0.79, 0.61], [x, 1.21, 0.61], 0.24)
-      rod(cream, [x, 1.21, 0.61], [x, 1.24, 0.61], 0.255)
-      rod(ink, [x, 1.24, 0.61], [x, 1.294, 0.61], 0.042)
-      for (let j = 0; j < 7; j++)
-        rod(cream, [x + 0.361, 0.79 + j * 0.036, 0.6], [x + 0.361, 0.838 + j * 0.036, 0.6], 0.101)
     } else if (stock === 8 || stock === 18) {
       for (let j = 0; j < 3; j++) {
         const x = left + j * 0.57,
@@ -342,7 +332,7 @@ export function boulevard({
     const trim = pick([cream, 0x706962, 0x667b7c, 0xd5d6c8])
     const rail = pick([ink, 0x556362, cream]),
       depth = r(0.56, 1.12)
-    box(wall, 0, H * 0.5, -3.72, w, H, 2.48)
+    if (stock !== 13 || far) box(wall, 0, H * 0.5, -3.72, w, H, 2.48)
     box(wall, 0, H + (n * floor) / 2, -2.45, w, n * floor, 4.9)
     for (const s of [-1, 1]) box(trim, s * (w / 2 - 0.11), H * 0.5, -1.13, 0.22, H, 2.7)
     box(wall, 0, H - 0.56, -1, w, 1.12, 2.48)
@@ -436,10 +426,10 @@ export function boulevard({
       if (stock && id % 2 === 0)
         for (let i = 0; i < 3; i++) {
           const offset = r(-0.13, 0.15)
-          if (stock !== 8 && stock !== 18 && i < 1 + (id % 3))
+          if (stock !== 13 && stock !== 8 && stock !== 18 && i < 1 + (id % 3))
             stool(-1.24 + i * 0.48, 1.1 + offset, i === 0 ? 0x305483 : 0xc42822)
         }
-      if (id % 3 !== 0) plant(w * 0.409, 0, stock ? 0.47 : 0.81, r(0.8, 1.45))
+      if (id % 3 !== 0) plant(w * 0.409, 0, stock ? 0.47 : 0.81, r(0.8, 1.45) * (stock === 13 ? 0.63 : 1))
     }
   }
   let id = 0
@@ -461,7 +451,7 @@ export function boulevard({
     for (let k = -1; k <= 1; k++)
       local(side * 54, 0, streetZ + k * 5.1, (-side * pi) / 2, () => building(id++, 5.1, true))
   // Shop parking stays on the raised apron.
-  for (const [i, x] of [-29, -22, -16, -14.9, -7.1, -5.9, 4.5, 10, 17, 18, 26, 32].entries()) {
+  for (const [i, x] of [-29, -22, -16, -14.9, -7.1, -4.35, 4.5, 10, 17, 18, 25.41, 32].entries()) {
     const side = i % 3 === 0 ? 1 : -1
     local(x, 0.128, streetZ + side * 6.49, side === 1 ? pi : 0, () => scooter(60 + i, 0, 0))
   }
