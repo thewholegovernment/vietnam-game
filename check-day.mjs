@@ -1,3 +1,4 @@
+import { customers } from './missions.mjs'
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 const browser = await chromium.launch({
@@ -71,7 +72,7 @@ try {
   )
   await shot('ride')
   console.log(
-    await p.evaluate(() => {
+    await p.evaluate((customers) => {
       const { ride, game, camera, render } = g,
         s = game.state
       const go = (x, z) => {
@@ -116,8 +117,8 @@ try {
         s.time += 5
         const r = game.shops[s.job.p]
         visit(r.x, r.z, 'pickup')
-        const z = [16, -4, 7, 23, -20, -28][s.job.c]
-        visit(0, z, 'handoff')
+        const { x, z } = customers[s.job.c]
+        visit(x, z, 'handoff')
       }
       const b = ride.garage[0]
       Object.assign(b, { x: 14, z: -45 })
@@ -129,7 +130,7 @@ try {
       click('use')
       click('sleep')
       return [s.cash, s.book, models]
-    }),
+    }, customers),
   )
   await shot('summary')
   await p.tap('[data-do=next]')

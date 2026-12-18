@@ -192,6 +192,9 @@ export function visibility(scene, blade, shade) {
       if (
         enclosed ||
         !frustum.intersectsBox(b) ||
+        (b.min.x > 48 && d > (mobile ? 82 : 116)) ||
+        (pos.x > 180 && pos.z < -58 && d > 49 && b.max.z < -55) ||
+        (pos.x > 55 && pos.z >= -55 && b.max.z < -60 && d > 70) ||
         // Cross-street occlusion is only conservative beyond a room's depth.
         (d > 7 &&
           ((Math.abs(pos.x) > 18 &&
@@ -199,7 +202,7 @@ export function visibility(scene, blade, shade) {
             pos.z < 3 &&
             (pos.x > 0 ? b.max.x < 16 : b.min.x > -16) &&
             (b.max.z < -5 || b.min.z > 5 || pos.z < -4)) ||
-            (Math.abs(pos.x) > 14 && d > 36 && b.min.z > -32) ||
+            (pos.x < 52 && Math.abs(pos.x) > 14 && d > 36 && b.min.z > -32) ||
             (Math.abs(pos.x) < 14 &&
               ((pos.z > -23 && b.max.z < -33 && (b.min.x > 3.4 || b.max.x < -3.4)) ||
                 (Math.abs(pos.z) > 3.6 &&

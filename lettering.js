@@ -1,6 +1,6 @@
 // Painted copy in normalized coordinates. Fit actual ink bounds so Vietnamese
 // stacked accents stay inside the panel on different browser fallback fonts.
-export function lettering(c, W, H, title, sub, bg, fg, { number, kind }) {
+export function lettering(c, W, H, title, sub, bg, fg, { number, kind, street = 'ĐƯỜNG SỐ 8' }) {
   const red = '#c11513',
     blue = '#103880',
     yellow = '#ffdc38',
@@ -37,7 +37,7 @@ export function lettering(c, W, H, title, sub, bg, fg, { number, kind }) {
   const script = 'italic bold 100px Georgia, serif',
     sans = 'bold 100px Arial'
   rect(0, 0, 1, 1, bg)
-  const address = number + ' ĐƯỜNG SỐ 8, P. 11, Q. GÒ VẤP'
+  const address = number + ' ' + street + ', P. 11, Q. GÒ VẤP'
   const names = {
     'CƠM TẤM': 'Ba Lẹ',
     'BÚN THỊT NƯỚNG': 'BẢY HƯƠNG',

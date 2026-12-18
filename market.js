@@ -73,8 +73,17 @@ export function expand({
       if (lot % 3 === 2) home.rooftop(90 + lot, top, w, true)
       if (market >= 0) stall(market, w)
       else {
-        sign(w * 0.5 - 0.15, 1.93, 0.219, 0.35, 0.209, '#164881', 'white', (x < 0 ? '45/' : '49/') + lot)
-        if (lot % 3 !== 0) plant(-w * 0.39, 0, 0.71, lot % 2 ? 1.31 : 0.82)
+        sign(
+          w * 0.5 - 0.15,
+          1.93,
+          0.219,
+          0.35,
+          0.209,
+          '#164881',
+          'white',
+          (x > 70 ? '182/' : x < 0 ? '45/' : '49/') + lot,
+        )
+        if (lot % 3 !== 0 && (x < 70 || lot % 4 === 1)) plant(-w * 0.39, 0, 0.71, lot % 2 ? 1.31 : 0.82)
         if (lot % 2) {
           bar(cloth[lot % 6], 0, 2.98, 0.57, w - 0.17, 0.067, 1.21, 0.185)
           bar(cloth[lot % 6], 0, 2.78, 1.15, w - 0.17, 0.193, 0.044)
@@ -567,4 +576,5 @@ export function expand({
   rod(iron, [1.84, 0, 1.87], [1.84, 2.7, 1.87], 0.038)
   bar(iron, 1.46, 2.51, 1.9, 1.2, 0.43, 0.054)
   sign(1.46, 2.51, 1.94, 1.16, 0.39, '#164b7e', 'white', 'CHỢ NHỎ  →', 'HẺM 49', 0, 0)
+  return row
 }

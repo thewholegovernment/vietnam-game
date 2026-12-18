@@ -9,11 +9,14 @@ import { neighborhoodAudio } from './sound.js'
 // Right-hand circulation. Turn back before each barrier. One courier
 // takes the extra loop through the flared entrance to the alley.
 function route(i) {
+  const east = i === 8 || i === 9,
+    high = i === 10,
+    cross = i === 11
   const points = []
   function add(x, z) {
-    points.push(new T.Vector3(x, 0, Z + z))
+    points.push(high || cross ? new T.Vector3(135 - z, high ? 6.03 : 0, Z + x) : new T.Vector3(x, 0, Z + z))
   }
-  const width = 2.1 + 0.43 * Math.sin(i * 5)
+  const width = cross ? 7.6 : high ? 2.3 : east ? (i === 8 ? 2.25 : 5.31) : 2.1 + 0.43 * Math.sin(i * 5)
   function straight(a, b, s) {
     for (let j = 0; j <= 6; j++) {
       const x = a + ((b - a) * j) / 6
@@ -24,21 +27,32 @@ function route(i) {
     for (let j = 1; j < 9; j++)
       add(x + r * Math.sin(a + (j * Math.PI) / 8), z + r * Math.cos(a + (j * Math.PI) / 8))
   }
-  if (i === 0) {
-    straight(-29, -5, 1)
-    add(-3, 2.22)
-    add(-1.55, 3.21)
-    add(-1, 5)
-    add(-0.97, 7.35)
-    turn(0, 7.35, 0.97, -Math.PI / 2)
-    add(1, 5)
-    add(1.55, 3.21)
-    add(3, 2.22)
-    straight(5, 29, 1)
-  } else straight(-29, 29, 1)
-  turn(29, 0, width, 0)
-  straight(29, -29, -1)
-  turn(-29, 0, width, Math.PI)
+  if (east || high || cross) {
+    const left = cross ? -40 : high ? -46 : i === 8 ? 37 : 62,
+      right = cross ? 40 : high ? 46 : i === 8 ? 261 : 266
+    for (let j = 0; j < 2; j++) {
+      const s = j ? -1 : 1
+      for (let k = 0; k <= 24; k++)
+        add((j ? right : left) + (s * (right - left) * k) / 24, s * (width + 0.25 * Math.sin(k * 0.71 + i)))
+      turn(j ? left : right, 0, width, j ? Math.PI : 0)
+    }
+  } else {
+    if (i === 0) {
+      straight(-29, -5, 1)
+      add(-3, 2.22)
+      add(-1.55, 3.21)
+      add(-1, 5)
+      add(-0.97, 7.35)
+      turn(0, 7.35, 0.97, -Math.PI / 2)
+      add(1, 5)
+      add(1.55, 3.21)
+      add(3, 2.22)
+      straight(5, 29, 1)
+    } else straight(-29, 29, 1)
+    turn(29, 0, width, 0)
+    straight(29, -29, -1)
+    turn(-29, 0, width, Math.PI)
+  }
   points.pop()
   const path = new T.CatmullRomCurve3(points, true)
   path.arcLengthDivisions = 900
@@ -79,19 +93,30 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     return mesh
   })
   const count = mobile ? 6 : 8
-  const pool = Array.from({ length: count }, (_, i) => {
-    const path = route(i),
+  const routes = [8, 9, 10, 11].map(route)
+  const farModels = [],
+    closeModels = []
+  const pool = Array.from({ length: count + 66 }, (_, i) => {
+    const j = i - count,
+      band = j < 0 ? -1 : j < 24 ? 0 : j < 42 ? 1 : j < 48 ? 2 : 3
+    const path = band < 0 ? route(i) : routes[band],
       length = path.getLength()
-    const far = vehicle(i, true, material)
+    const far = (farModels[i % 8] ??= vehicle(i % 8, true, material)).clone()
     const shadow = new T.Mesh(new T.PlaneGeometry(1.21, 2.65), shade)
     shadow.rotation.x = -Math.PI / 2
     const group = new T.Group()
     group.add(far, shadow)
     scene.add(group)
-    const d = (21 + (i * length) / count) % length
+    const d =
+      band < 0
+        ? (21 + (i * length) / count) % length
+        : (((j + [0.14, 0.47, 0.39, 0.24][band] + 0.19 * Math.sin(j * 2.6)) * length) /
+            [24, 18, 6, 18][band]) %
+          length
     path.getPointAt(d / length, group.position)
     return {
       i,
+      band,
       path,
       length,
       group,
@@ -113,7 +138,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     const player = ride.mounted ? ride.drive : camera.position
     for (const b of pool) {
       const { p, path, length, dir, i } = b
-      b.offDuty = i >= pool.length - Math.round(late.value * pool.length * 0.5)
+      b.offDuty = ((i * 17) % 53) / 53 < late.value * 0.52
       if (b.offDuty) {
         b.speed = 0
         continue
@@ -122,9 +147,23 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       path.getPointAt(b.d / length, forward)
       dir.subVectors(ahead, forward).normalize()
       const sideRoad = i === 0 && p.z > Z + 3.2,
-        corner = Math.abs(p.x) > 26 || sideRoad || (!i && p.z > Z && Math.abs(p.x) < 5)
+        corner =
+          b.band >= 0
+            ? p.x > 260 || (b.band < 2 && p.x < (b.band ? 64 : 39))
+            : Math.abs(p.x) > 26 || sideRoad || (!i && p.z > Z && Math.abs(p.x) < 5)
       if (!i && p.z > Z && p.x < -3.4 && p.x + dir.x * b.speed * dt >= -3.4) audio.beep(b)
       let goal = corner ? (sideRoad ? 1.37 : 2.48) : 4.8 + 0.76 * Math.sin(i * 2.57 + time * 0.23)
+      if (b.band >= 0 && !corner) goal += 2.85
+      if (b.band === 3) {
+        // Cross traffic yields to the commercial road before entering it.
+        const ahead = (Z - p.z) * dir.z
+        if (
+          ahead > 8.2 &&
+          ahead < 18 &&
+          pool.some((o) => o.band >= 0 && o.band < 2 && Math.abs(o.p.x - p.x) < 10 && !o.offDuty)
+        )
+          goal = Math.min(goal, Math.max(0, (ahead - 9) * 1.34))
+      }
       let target = 0
       function avoid(x, z, r, human) {
         const dx = x - p.x,
@@ -136,9 +175,17 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         if (along < -0.25 || along > 8 || Math.abs(side) > r + 0.24) return
         if (Math.abs(side) < r) goal = Math.min(goal, Math.max(0, (along - (human ? 1.68 : 2.32)) * 1.24))
       }
-      avoid(player.x, player.z, ride.mounted ? 1.07 : 0.84, true)
-      if (!ride.mounted) avoid(ride.drive.x, ride.drive.z, 1, true)
-      for (const other of pool) if (b !== other && !other.offDuty) avoid(other.p.x, other.p.z, 0.94, false)
+      if (b.band !== 2) avoid(player.x, player.z, ride.mounted ? 1.07 : 0.84, true)
+      if (b.band !== 2 && !ride.mounted) avoid(ride.drive.x, ride.drive.z, 1, true)
+      for (const other of pool)
+        if (
+          b !== other &&
+          Math.abs(other.p.x - p.x) < 10 &&
+          Math.abs(other.p.z - p.z) < 10 &&
+          (b.band === 2) === (other.band === 2) &&
+          !other.offDuty
+        )
+          avoid(other.p.x, other.p.z, 0.94, false)
       b.offset += Math.max(-dt * 1.3, Math.min(dt * 1.3, target - b.offset))
       b.wait = goal < 0.3 ? b.wait + dt : 0
       if (b.wait > 1.5) {
@@ -146,7 +193,18 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         b.wait = -7
       }
       b.braking = goal < b.speed - 0.35 || b.wait !== 0
-      b.signal = Math.abs(p.x) > 25 ? -1 : !i && p.z > Z && Math.abs(p.x) < 6 ? (p.z > Z + 6 ? -1 : 1) : 0
+      b.signal =
+        b.band >= 0
+          ? corner
+            ? -1
+            : 0
+          : Math.abs(p.x) > 25
+            ? -1
+            : !i && p.z > Z && Math.abs(p.x) < 6
+              ? p.z > Z + 6
+                ? -1
+                : 1
+              : 0
       b.speed += Math.max(-6 * dt, Math.min(1.76 * dt, goal - b.speed))
       // Final clearance check also handles a sudden pedestrian crossing.
       const px = p.x,
@@ -160,6 +218,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         dz = player.z - p.z
       const along = T.MathUtils.clamp(dx * dir.x + dz * dir.z, -0.67, 0.67)
       if (
+        b.band !== 2 &&
         (dx - along * dir.x) ** 2 + (dz - along * dir.z) ** 2 < (ride.mounted ? 0.86 : 0.51) ** 2 &&
         dx * dir.x + dz * dir.z > 0
       ) {
@@ -169,7 +228,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         p.z = pz
       }
       b.spin += (dt * b.speed) / 0.289
-      p.y = (p.z < Z + 5.2 ? 0.019 : 0.004) + 0.004 * Math.sin(p.x * 3.6 + p.z * 2)
+      p.y = b.band === 2 ? 6.03 : (p.z < Z + 5.2 ? 0.019 : 0.004) + 0.004 * Math.sin(p.x * 3.6 + p.z * 2)
       path.getPointAt(((b.d + 0.74) % length) / length, ahead)
       path.getPointAt(b.d / length, forward)
       ahead.sub(forward).normalize()
@@ -189,11 +248,12 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     }
     for (const b of pool) {
       const distance = eye.distanceTo(b.p)
-      b.group.visible = !b.offDuty && distance < 65 && (eye.z < -29 || Math.abs(b.p.x) < 3.3)
+      b.group.visible =
+        !b.offDuty && distance < (b.band >= 0 ? 46 : 65) && (eye.z < -29 || Math.abs(b.p.x) < 3.3)
       if (!b.group.visible) continue
       if (!b.near && (!built || distance < 9) && distance < (economy ? 13 : 19)) {
         built = true
-        b.near = vehicle(b.i, false, material)
+        b.near = (closeModels[b.i % 8] ??= vehicle(b.i % 8, false, material)).clone()
         b.group.add(b.near)
       }
       const near = b.near && distance < (economy ? 9 : 16)
@@ -211,7 +271,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   function clear(x, z, r) {
     if (z > -30) return true
     for (const b of pool) {
-      if (b.offDuty) continue
+      if (b.offDuty || b.band === 2) continue
       const dx = x - b.p.x,
         dz = z - b.p.z
       const t = T.MathUtils.clamp(dx * b.dir.x + dz * b.dir.z, -0.68, 0.68)

@@ -1,9 +1,10 @@
+import { eastBound } from './network.mjs'
 import { district } from './lanes.mjs'
 // Metres, seconds and radians. Position is midway between the Dream's axles.
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const streetZ = -41
 export function onStreet(x, z, r = 0) {
-  return Math.abs(x) + r < 34.8 && Math.abs(z - streetZ) + r < 5.11
+  return eastBound(x, z, r) || (Math.abs(x) + r < 34.8 && Math.abs(z - streetZ) + r < 5.11)
 }
 export class Lane {
   solids = []

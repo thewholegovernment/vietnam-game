@@ -1,8 +1,10 @@
+import { eastStreets, lengthOf, pathTo } from './network.mjs'
 import { carry, unpack } from './inventory.mjs'
 import { balance } from './day.mjs'
 import { streetZ } from './drive.mjs'
 import { laneX } from './lanes.mjs'
 export const streets = [
+  ...eastStreets,
   [
     [0, 30],
     [0, streetZ],
@@ -13,7 +15,7 @@ export const streets = [
   ],
   [
     [-35, streetZ],
-    [35, streetZ],
+    [274, streetZ],
   ],
   ...[-1, 1].map((s) => [s === -1 ? 12 : 0, -12, -20, streetZ].map((z) => [s * laneX(z), z])),
   [
@@ -30,9 +32,10 @@ export function locations(restaurants) {
       const [x, , z] = matrix.elements.slice(12)
       return {
         name,
-        x: Math.abs(x) < 5 ? 0 : x,
-        z: z > 29 ? 28 : z < -30 ? streetZ + Math.sign(z - streetZ) * 4 : z,
-        person: ['Hạnh', 'Tài', 'Mai', 'Dũng', 'Lý', 'Hòa', 'Tâm', 'Sơn'][i],
+        x: x > 200 ? (x < 234 ? 216 : 252) : Math.abs(x) < 5 ? 0 : x,
+        z: x > 200 ? z : z > 29 ? 28 : z < -30 ? streetZ + Math.sign(z - streetZ) * 4 : z,
+        person:
+          ['Hạnh', 'Tài', 'Mai', 'Dũng', 'Lý', 'Hòa', 'Tâm', 'Sơn'][i] || (x < 234 ? 'Cô Tú' : 'Anh Khoa'),
         type: 'meal',
         open: i % 2 ? 540 : 360,
         close: i % 2 ? 1320 : 1200,
@@ -52,6 +55,14 @@ export const customers = [
   ['Phúc', -20],
   ['Trang', -28],
 ].map(([person, z]) => ({ person, z, x: 0, name: person + ' · Hẻm 47' }))
+for (const [person, x, z] of [
+  ['Thư', 216, -71],
+  ['Phương', 252, -87],
+  ['Huy', 234, -94],
+  ['Hà', 216, -106],
+  ['Nga', 252, -107],
+])
+  customers.push({ person, x, z, name: person + ' · Hẻm ' + (x === 252 ? 196 : 182) })
 export const open = (shop, s) => s.time % 1440 >= shop.open && s.time % 1440 < shop.close
 export function offer(s, shops) {
   for (let i = 0; i < shops.length; i++) {
@@ -60,7 +71,7 @@ export function offer(s, shops) {
       r = shops[p]
     if (!open(r, s)) continue
     const c = (n * 5 + s.day) % customers.length,
-      d = Math.round(Math.abs(r.x) + Math.abs(r.z - customers[c].z))
+      d = Math.round(lengthOf(pathTo(r, customers[c])))
     if (d < 5) continue
     return {
       serial: n,

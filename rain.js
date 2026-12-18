@@ -105,6 +105,8 @@ export function showers(scene, camera, mode) {
  float ax=abs(xz.x);
  bool open=(abs(ax-(24.+clamp((-xz.y-12.)*.25,0.,2.)))<1.7&&xz.y<12.)||
  (abs(xz.x-36.)<1.62&&xz.y<0.&&xz.y> -18.)||(xz.x>25.&&xz.x<37.&&abs(xz.y+18.)<1.67)||abs(xz.x)<1.25||abs(xz.y)<1.23||abs(xz.y+41.)<5.25;
+ if(xz.x>54.)open=(abs(xz.y+41.)<9. && abs(xz.x-135.)>5.55)||
+  (xz.y< -48. && (abs(xz.x-84.)<2. || abs(xz.x-216.)<2. || abs(xz.x-252.)<2. || abs(xz.x-234.)<2. || abs(xz.y+78.)<2. ||abs(xz.y+114.)<2.));
  float d=length(cameraPosition.xz-xz);
  float lengthM= .116+position.z*.154;
  vec3 pos=vec3(xz.x,h,xz.y)+end*vec3(-.12,1.,.035)*lengthM;

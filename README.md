@@ -6,6 +6,16 @@ Start in a rented room, take food orders and ride the neighborhood. [See the cou
 
 Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on port 5173 and Chromium installed at /usr/bin/chromium, run `node check.mjs` to capture twelve views. Run `npm run build` to regenerate the static Pages site under docs.
 
+## Nguyễn Kiệm and Hẻm 182
+
+Open the phone (P on desktop) and select **Hẻm 182**. From room 201, go downstairs and follow Hẻm 47 to Đường số 8. Turn right and continue east. Pass Hẻm 86, go underneath the flyover and turn left at the blue Hẻm 182 sign, 216 metres east of the original junction. Follow the cross lanes to return via Hẻm 196. Select **⌂ 201** for directions home.
+
+The junction takes inspiration from the Quang Trung photographs supplied for this expansion. The through route is at street level. The flyover deck and its cross traffic are scenery. The new district has two food pickups and five customers.
+
+- [Flyover](qa/east-avenue.jpg) · [Entrance](qa/east-gate.jpg) · [Residential alley](qa/east-alley.jpg) · [Cross lane](qa/east-branch.jpg)
+- Run `node check-network.mjs` to check street clearances, navigation and orders.
+- With the dev server running, `node check-journey.mjs` drives the apartment round trip with fixed input steps and GPU drawing skipped. Run `node check-east.mjs` separately for rendered views under captures.
+
 Visual references include [Vietnam Coracle’s alley photographs](https://www.vietnamcoracle.com/alley-walks-saigon/) and [Gò Vấp district photography](https://en.wikipedia.org/wiki/G%C3%B2_V%E1%BA%A5p_district). No reference imagery is embedded in the scene.
 
 ## Southern Vietnam photo studies

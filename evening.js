@@ -13,6 +13,11 @@ const W = 192,
 const field = new T.Data3DTexture(data, W, H, D)
 field.minFilter = field.magFilter = T.LinearFilter
 field.needsUpdate = true
+// A second, coarser metre grid covers the full eastern district.
+const eastData = new Uint8Array(256 * 16 * 144 * 4)
+const eastField = new T.Data3DTexture(eastData, 256, 16, 144)
+eastField.minFilter = eastField.magFilter = T.LinearFilter
+eastField.needsUpdate = true
 const warm = [1, 0.55, 0.22],
   cool = [0.68, 0.91, 1]
 export function luminaires(scene, frame) {
@@ -20,10 +25,15 @@ export function luminaires(scene, frame) {
     lamps = []
   function light(x, y, z, r, c, power) {
     const pos = new T.Vector3(x, y, z).applyMatrix4(frame())
-    const a = (pos.x + 48) * 2 - 0.5,
-      b = pos.y * 2 - 0.5,
-      d = (pos.z + 52) * 2 - 0.5,
-      R = 2 * r
+    const east = pos.x > 47
+    const W = east ? 256 : 192,
+      H = east ? 16 : 32,
+      D = east ? 144 : 172
+    const voxels = east ? eastData : data
+    const a = (east ? pos.x - 40 : (pos.x + 48) * 2) - 0.5,
+      b = pos.y * (east ? 1 : 2) - 0.5,
+      d = (east ? pos.z + 128 : (pos.z + 52) * 2) - 0.5,
+      R = (east ? 1 : 2) * r
     for (let k = Math.max(0, Math.floor(d - R)); k <= Math.min(D - 1, d + R); k++)
       for (let j = Math.max(0, Math.floor(b - R)); j <= Math.min(H - 1, b + R); j++)
         for (let i = Math.max(0, Math.floor(a - R)); i <= Math.min(W - 1, a + R); i++) {
@@ -32,7 +42,7 @@ export function luminaires(scene, frame) {
           const weight = (power * 60 * (1 - q) ** 2) / (1 + 4 * q)
           const index = (i + W * (j + k * H)) * 4
           for (let ch = 0; ch < 3; ch++)
-            data[index + ch] = Math.min(255, data[index + ch] + Math.round(c[ch] * weight))
+            voxels[index + ch] = Math.min(255, voxels[index + ch] + Math.round(c[ch] * weight))
         }
   }
   function panel(out, x, y, z, w, h, c) {
@@ -108,6 +118,7 @@ export function luminaires(scene, frame) {
 export function spill(shader, staticSite = false) {
   shader.uniforms.riderBeam = riderBeam
   shader.uniforms.night = dusk
+  shader.uniforms.eastLight = { value: eastField }
   shader.uniforms.nightMap = { value: field }
   shader.uniforms.quiet = late
   if (!staticSite) {
@@ -122,13 +133,13 @@ export function spill(shader, staticSite = false) {
   }
   shader.fragmentShader =
     (staticSite ? '' : 'varying vec3 lampSite;\n') +
-    'uniform vec4 riderBeam; uniform float night,quiet; uniform highp sampler3D nightMap;\n' +
+    'uniform vec4 riderBeam; uniform float night,quiet; uniform highp sampler3D nightMap,eastLight;\n' +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
  if(night>0.){
  vec3 lightPos=${staticSite ? 'site' : 'lampSite'};
- vec3 localGlow=texture(nightMap,(lightPos+vec3(48.,0.,52.))/vec3(96.,16.,86.)).rgb;
+ vec3 localGlow=lightPos.x>47.?texture(eastLight,(lightPos+vec3(-40.,0.,128.))/vec3(256.,16.,144.)).rgb:texture(nightMap,(lightPos+vec3(48.,0.,52.))/vec3(96.,16.,86.)).rgb;
  vec2 delta=lightPos.xz-riderBeam.xy;
  float reach=dot(delta,riderBeam.zw)-.53;
  if(reach>0. && reach<8.){
@@ -207,7 +218,7 @@ export function daylight(scene, sun, updateShadow, redraw) {
     const next = Math.round(t * 2) / 2
     if (sun.intensity > 0.04 && angle !== next) {
       angle = next
-      solar(angle, sun.position).multiplyScalar(60)
+      solar(angle, sun.position).multiplyScalar(60).add(sun.target.position)
       sun.updateMatrixWorld(true)
       updateShadow()
     }
@@ -241,7 +252,7 @@ export function daylight(scene, sun, updateShadow, redraw) {
 // One instanced pass for all lenses and one for the low beams on the road.
 // Beam cookies add light without a shadow map per moving scooter.
 export function bikeLights(scene, ride, pool) {
-  const bulbs = new T.InstancedMesh(new T.SphereGeometry(1, 10, 6), new T.MeshBasicMaterial(), 64)
+  const bulbs = new T.InstancedMesh(new T.SphereGeometry(1, 10, 6), new T.MeshBasicMaterial(), 320)
   const beam = new T.InstancedMesh(
     new T.PlaneGeometry(),
     new T.ShaderMaterial({
@@ -255,7 +266,7 @@ export function bikeLights(scene, ride, pool) {
  float strength=(1.-smoothstep(.08,1.,x))*smoothstep(.02,.3,d)*(1.-smoothstep(.38,1.,d));
  gl_FragColor=vec4(1.,.874,.641,.32*night*strength);}`,
     }),
-    12,
+    80,
   )
   for (const m of [beam, bulbs]) {
     m.frustumCulled = false
@@ -299,7 +310,7 @@ export function bikeLights(scene, ride, pool) {
     bulbs.count = beam.count = 0
     if (dusk.value > 0.025) {
       for (const b of pool)
-        if (b.group.visible)
+        if (b.group.visible && b.band !== 2)
           bike(b.p, b.group.rotation.y, b.lean || 0, b.braking, b.signal, b.i % 6, false, t)
     }
     if (ride.mounted && ride.drive.key)

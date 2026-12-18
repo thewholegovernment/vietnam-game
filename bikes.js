@@ -4,6 +4,11 @@ import { motorcycle, pack, packedMaterial, fleet } from './fleet.js'
 
 // House numbers are stable across seeds. Yaw is relative to the outward normal.
 const parking = {
+  80: ['Wave', 1, 0.11, 0.19, 0.11, 'helmet', 0.48],
+  81: ['Vision', 0, 3.08, -0.16, 0.12, '', 0.24],
+  82: ['AirBlade', 2, 3.28, 0.18, 0.09, '', 0.27],
+  83: ['Dream', 1, -0.15, -0.24, 0.13, '', 0.67],
+  84: ['Exciter', 0, 3, 0.15, 0.12, '', 0.25],
   74: ['Wave', 1, 1.57, 0.14, 0.1, 'helmet', 0.4],
   75: ['Vision', 1, -1.57, 0.15, 0.13, '', 0.3],
   76: ['Dream', 0, 1.54, 0.14, 0.12, '', 0.45],

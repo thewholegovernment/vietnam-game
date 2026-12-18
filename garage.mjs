@@ -22,6 +22,8 @@ export function consume(b, distance, dt, gas) {
   )
 }
 export function clearance(lane, b, others = []) {
+  if (b.x > 200 && b.z < -54)
+    return { x: b.x < 234 ? 216 : 252, z: b.z, yaw: Math.cos(b.yaw) < 0 ? Math.PI : 0 }
   const road = Math.abs(b.z + 41) < 8,
     side = !road && Math.abs(b.x) > 2 && Math.abs(b.z) < 2
   const x =

@@ -1,3 +1,4 @@
+import { hem, pathTo, lengthOf } from './network.mjs'
 import { interact } from './motion.js'
 import { receipt, meters } from './feedback.js'
 import { wake, door, centre, indoors, height } from './building.mjs'
@@ -134,7 +135,17 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
   }
   function map(o) {
     const angle = ride.mounted ? d.yaw : player.yaw + Math.PI
-    const here = pos()
+    const here = pos(),
+      dest = route || target() || (o && shops[o.p])
+    const wide = here.x > 35 || dest?.x > 35 || (o && customers[o.c].x > 35)
+    const line = dest ? pathTo(here, dest) : []
+    const trace =
+      '<polyline fill="none" stroke="#158a88" stroke-width="' +
+      (wide ? 3 : 1.1) +
+      '" points="' +
+      line.map((p) => p.x + ',' + p.z).join(' ') +
+      '"/>'
+    const view = wide ? '-41 -131 328 176' : '-40 -50 85 85'
     const pointer =
       '<path d="M-1.4 1 L0 4.8 1.4 1Z" fill="#0077c0" transform="translate(' +
       here.x +
@@ -149,15 +160,21 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       '" cy="' +
       p.z +
       '" r="' +
-      r +
+      (wide ? r * 2.65 : r) +
       '" fill="' +
       col +
       '" stroke="white" stroke-width=".4"/>'
     return (
-      '<svg viewBox="-40 -50 85 85">' +
+      '<svg viewBox="' +
+      view +
+      '">' +
       streets
         .map((a) => '<polyline fill="none" stroke="white" stroke-width="2.5" points="' + a.join(' ') + '"/>')
         .join('') +
+      trace +
+      (wide
+        ? '<g fill="#315148" font-size="9" font-weight="600"><text x="-28" y="40">Hẻm 47</text><text x="193" y="-120">Hẻm 182</text><text x="88" y="-49">Nguyễn Kiệm</text><path d="M135 -59V-25" stroke="#85948b" stroke-width="5"/></g>'
+        : '') +
       shops
         .filter((c) => open(c, s))
         .map((c) => pt(c, '#198466', 1.28))
@@ -186,6 +203,7 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       t('shop') +
       '</small><div class="routes">' +
       btn('toHome', '⌂ 201') +
+      btn('east', 'Hẻm 182') +
       btn('toFood', t('meal')) +
       btn('toWater', t('water')) +
       btn('toPump', t('fuelStop')) +
@@ -344,8 +362,9 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
   function act(k) {
     if (ride.transitioning) return
     const before = s.cash
-    if (['toHome', 'toFood', 'toWater', 'toPump', 'end'].includes(k)) {
+    if (['east', 'toHome', 'toFood', 'toWater', 'toPump', 'end'].includes(k)) {
       route = {
+        east: hem,
         toHome: home,
         toFood: closest(['meal', 'bread']),
         toWater: closest(['coffee', 'bread', 'meal']),
@@ -510,7 +529,9 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
           : t(route === home ? 'approach' : 'stairs')
       if (route === home && player.x > door) route = null
     } else if (j) {
-      const dist = distance(pos(), j)
+      const path = pathTo(pos(), j),
+        dist = lengthOf(path),
+        aim = path.find((p) => distance(pos(), p) > 4) || j
       const label = route
         ? route === home
           ? t('room')
@@ -518,7 +539,7 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
             ? t('fuelStop')
             : route.name
         : t(s.job.picked ? 'handoff' : 'pickup') + ' · ' + j.name
-      msg = direction(j) + ' ' + label + ' · ' + Math.ceil(dist) + ' m'
+      msg = direction(aim) + ' ' + label + ' · ' + Math.ceil(dist) + ' m'
       if (ride.mounted && dist < 2.4) msg = t('parkFirst') + ' · ' + label
       else if (route && route !== home && dist < 2 && !ride.mounted) route = null
       else if (!route && s.time < s.job.ready)

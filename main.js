@@ -1,3 +1,5 @@
+import { eastBound } from './network.mjs'
+import { avenue } from './avenue.js'
 import { embodiment, gesture, updateGesture } from './motion.js'
 import { sound } from './feedback.js'
 import { passage, height, indoors } from './building.mjs'
@@ -433,7 +435,8 @@ function bay(w, H, id, counter) {
     const name = counter || (id === 43 ? 'CƠM TẤM' : 'BÚN BÒ')
     const index = restaurants.length
     const matrix = frame.clone()
-    const reachable = Math.abs(matrix.elements[12]) < 34
+    const reachable =
+      Math.abs(matrix.elements[12]) < 34 || (matrix.elements[12] > 200 && matrix.elements[14] < -59)
     restaurants.push({ name, w, matrix, reachable })
     if (reachable)
       entries.push({
@@ -1329,7 +1332,7 @@ for (let x of [-4.3, -7.72]) {
     )
   }
 }
-boulevard({
+const shopsEast = boulevard({
   lights,
   r,
   pick,
@@ -1356,7 +1359,7 @@ boulevard({
   scooter,
 })
 export const stream = streaming(scene, mode, batches)
-expand({
+const rowEast = expand({
   local,
   box,
   bar,
@@ -1380,6 +1383,33 @@ expand({
   frame: () => frame,
 })
 seller({ local, bar, rod, sign, shadow })
+avenue({
+  ...shopsEast,
+  scooter,
+  leaf,
+  blade,
+  row: rowEast,
+  stream,
+  lights,
+  local,
+  box,
+  bar,
+  rod,
+  sign,
+  cable,
+  shadow,
+  plant,
+  stool,
+  cube,
+  plane,
+  plaster,
+  put,
+  pick,
+  orb,
+  r,
+  home,
+  places,
+})
 // Pick up fixed obstacles from the same transforms used for rendering.
 const bounds = new T.Box3()
 for (const { geo, list } of batches.values()) {
@@ -1418,6 +1448,17 @@ renderer.info.autoReset = false
 export const shadowStats = cells.shadows(renderer, camera)
 const draw = lens(renderer, scene, camera, mode)
 export function render() {
+  const east = camera.position.x > 31
+  const tx = east ? Math.round(camera.position.x / 32) * 32 : 0,
+    tz = east ? Math.round(camera.position.z / 32) * 32 : 0
+  if (sun.target.position.x !== tx || sun.target.position.z !== tz) {
+    sun.position.sub(sun.target.position)
+    sun.target.position.set(tx, 0, tz)
+    sun.position.add(sun.target.position)
+    sun.target.updateMatrixWorld(true)
+    sun.updateMatrixWorld(true)
+    cells.shadows(renderer, camera)
+  }
   renderer.info.reset()
   if (game?.render()) return
   body(ride, phase, gait)
@@ -1442,6 +1483,7 @@ camera.rotation.order = 'YXZ'
 export const ok = (x, z) =>
   (Math.abs(x) < 0.946 && z < 29.64 && z > streetZ) ||
   (Math.abs(z) < 0.79 && Math.abs(x) < 19.8) ||
+  eastBound(x, z, 0.16, true) ||
   onStreet(x, z, 0.16) ||
   district(x, z, 0.22) ||
   entrance(x, z) !== Infinity
@@ -1680,6 +1722,14 @@ function frameLoop(now) {
     camera.position.y =
       1.5 +
       (inside ? height(game.player.x, game.player.z) : 0.15 * (1 - T.MathUtils.smoothstep(depth, 0.08, 0.57)))
+    if (game.player.x > 55 && !inside && Math.abs(game.player.x - 135) > 16) {
+      const curb = Math.abs(game.player.z + 41)
+      if (
+        curb < 10.2 &&
+        !(game.player.z < -41 && [84, 216, 252].some((x) => Math.abs(game.player.x - x) < 3))
+      )
+        camera.position.y += 0.122 * T.MathUtils.smoothstep(curb, 7.54, 7.93)
+    }
     const act = gesture.amount,
       sitting = ['rest', 'next'].includes(gesture.kind)
     const sway = 0.012 * gait * Math.sin(phase)

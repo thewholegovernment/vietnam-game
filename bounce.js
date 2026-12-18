@@ -170,6 +170,10 @@ export function bake(batches, cube, mobile) {
  vec3 nWorld=inverseTransformDirection(normal,viewMatrix);
  vec3 vol=(site+.38*nWorld)/vec3(80.,15.,84.)+vec3(.5,0.,153./252.);
  vec3 bounce=texture(indirect,vol).rgb;
+ if(site.x>40.){
+   float sky=site.z< -54.?.25:.43;
+   bounce=vec3(1.,.95,.89)*(sky+.14*smoothstep(0.,7.,site.y));
+ }
  irradiance*=vec3(.132,.137,.144)+1.375*bounce;
  #include <lights_fragment_end>`,
         )

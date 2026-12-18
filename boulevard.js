@@ -160,7 +160,7 @@ export function boulevard({
     }
     // Gateways at the two ends of the playable block.
     for (const s of [-1, 1])
-      local(35 * s, 0, 0, (-s * pi) / 2, () => {
+      local(s > 0 ? 274 : -35, 0, 0, (-s * pi) / 2, () => {
         for (let k = -2; k <= 2; k++) {
           const x = 2.06 * k
           for (const dx of [-0.7, 0.7]) {
@@ -349,7 +349,7 @@ export function boulevard({
       })
     }
   }
-  function building(id, w, far) {
+  function building(id, w, far, address) {
     const [title, sub, bg, fg, stock] = shops[id % shops.length]
     const H = r(3.85, 4.25),
       n = pick([1, 2, 2, 3, 4]),
@@ -383,9 +383,9 @@ export function boulevard({
         if (!far) sign(w * 0.122, 1.79, 0.122, w * 0.218, 0.472, bg, fg, sub.split(' •')[0], '', 0, 0)
       }
     }
-    const number = String(
-      id < 20 ? 101 + 2 * (id < 10 ? -1 - id : id - 10) : 100 + 2 * (id < 30 ? id - 30 : 39 - id),
-    )
+    const number =
+      address ||
+      String(id < 20 ? 101 + 2 * (id < 10 ? -1 - id : id - 10) : 100 + 2 * (id < 30 ? id - 30 : 39 - id))
     const covered = id % 4 !== 1
     const bladeSign = !far && (id % 3 === 1 || id === 0 || id === 30)
     const reach = covered ? [1.04, 0.89, 1.12, 0.81, 0.97][id % 5] : 0.19
@@ -396,7 +396,10 @@ export function boulevard({
     const center = (fasciaTop + bottom) / 2
     // Put the fascia on the front beam. All canvas stays behind its face.
     bar(steel, 0, center, face - 0.087, w - 0.035, height, 0.146)
-    sign(0, center, face, w - 0.074, height - 0.039, bg, fg, title, sub, 0, 0, { number })
+    sign(0, center, face, w - 0.074, height - 0.039, bg, fg, title, sub, 0, 0, {
+      number,
+      street: address ? 'NGUYỄN KIỆM' : undefined,
+    })
     if (covered) {
       const cloth = pick([0x8a3927, 0x1d5852, 0x213855, 0xa07b48])
       const drop = 0.174,
@@ -485,7 +488,7 @@ export function boulevard({
   // Opposite facades at the junctions beyond the construction barriers.
   for (const side of [-1, 1])
     for (let k = -1; k <= 1; k++)
-      local(side * 54, 0, streetZ + k * 5.1, (-side * pi) / 2, () => building(id++, 5.1, true))
+      local(side > 0 ? 281 : -54, 0, streetZ + k * 5.1, (-side * pi) / 2, () => building(id++, 5.1, true))
   // Shop parking stays on the raised apron.
   for (const [i, x] of [-29, -22, -17.28, -16.4, -7.1, -3.48, 4.5, 10, 17, 18, 25.41, 32].entries()) {
     const side = i % 3 === 0 ? 1 : -1
@@ -526,4 +529,5 @@ export function boulevard({
   }
   sign(-2.05, 3.02, -34.54, 1.3, 0.58, '#124586', '#ffffff', 'ĐƯỜNG SỐ 8', 'P. 11 • GÒ VẤP')
   sign(2.05, 3, -34.66, 1.28, 0.58, '#124586', 'white', 'HẺM 47', 'ĐƯỜNG SỐ 8', pi)
+  return { building, surface, edges, stripe }
 }
