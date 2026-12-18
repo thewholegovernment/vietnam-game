@@ -497,9 +497,10 @@ export function localModel(a, shade) {
       lean = 0.18
       nod = 0.38
     }
-    if (a.reaction || (dist < 2.8 && Math.sin(t * 0.41) > 0.76)) {
+    if (a.greeting || a.reaction || (dist < 2.8 && Math.sin(t * 0.41) > 0.76)) {
       const delta = Math.atan2(viewer.x - a.x, viewer.z - a.z) - yaw
       turn = Math.max(-0.89, Math.min(0.89, Math.atan2(Math.sin(delta), Math.cos(delta))))
+      if (a.greeting && k === 'chat') right.set(0.28 + 0.035 * Math.sin(time * 14), 1.42, 0.24)
       if (a.reaction && !onBike) right.set(0.22, 1.32, 0.28)
     }
     // Keep the contact point on a hand-held prop during a pose blend.

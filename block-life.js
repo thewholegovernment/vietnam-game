@@ -1,3 +1,4 @@
+import { canChat, conversation } from './ties.mjs'
 import { shifts, separate } from './population.mjs'
 import * as T from 'three'
 import { rainfall } from './rain.js'
@@ -34,6 +35,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
     aisle: position(0, -1.689),
   }
   const { step, roster, save } = community(s, diningRoom)
+  Object.assign(game.street, { roster, audio: life.audio })
   const population = shifts(s, game.shops, life.people, life.pool)
   const doors = restaurants
     .filter((r) => r.reachable)
@@ -77,6 +79,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
     // Spread the off-screen work across frames. Never advance footsteps at
     // the accelerated café rate while a resident is in the shot.
     const far = s.inside
+    if (far) life.audio.update(life.pool, camera, time, s.time % 1440, true)
     if (far && time - last < 0.6) return
     const elapsed = time - last
     last = time
@@ -86,6 +89,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
     }
     const jump = previous !== undefined && Math.abs(s.time - previous) > 45
     previous = s.time
+    game.street.wet = rainfall.value > 0.2
     population.update(roster, far)
     step(elapsed, far ? { x: 999, z: 999 } : watch, rainfall.value, blocked, parked)
     separate(roster, population.staff, blocked)
@@ -98,6 +102,16 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
       if (!a.model) {
         a.model = localModel(a, shade)
         scene.add(a.model.actor)
+      }
+      a.greeting = Math.max(0, (a.greeting || 0) - elapsed)
+      if (!ride.mounted && !game.seated && dist < 2.5 && time > voiceAt && canChat(a)) {
+        const reply = conversation(s, a, game.street.wet, true)
+        if (reply) {
+          a.greeting = 1.8
+          voiceAt = time + 10
+          life.audio.speak(reply.audio, dist, a, camera)
+          game.street.greet(a.p.name + ' · ' + reply.text)
+        }
       }
       a.elapsed = (a.elapsed || 0) + elapsed
       if (entering || jump || dist < 8 || a.elapsed > 0.09) {
@@ -122,7 +136,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
                     ? 'Đi làm hả con?'
                     : null
         if (text && time > (a.lastLine || 0)) {
-          life.audio.speak(text, dist)
+          life.audio.speak(text, dist, a, camera)
           voiceAt = time + 8
           a.lastLine = time + 55
         }

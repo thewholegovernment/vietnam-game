@@ -1,3 +1,4 @@
+import { soundscape } from './street-audio.js'
 import { rainfall, shelter } from './rain.js'
 import { dusk, late } from './evening.js'
 // One firing pulse per two revolutions of the four-stroke single.
@@ -52,12 +53,16 @@ export function bikeAudio() {
 // birds use short descending chirps, all synthesized after user input.
 export function neighborhoodAudio() {
   const toggle = document.querySelector('#ambient')
-  let ctx,
+  const engines = [],
+    close = []
+  let street,
+    ctx,
     master,
     bed,
     rainBed,
     bird,
     singer,
+    backing,
     television,
     chirping = false,
     next = 0,
@@ -73,7 +78,7 @@ export function neighborhoodAudio() {
     gain.gain.value = 0
     osc.connect(filter).connect(gain).connect(pan).connect(master)
     osc.start()
-    return { osc, gain: gain.gain, pan: pan.pan, filter }
+    return { osc, gain: gain.gain, pan: pan.pan, output: pan, filter }
   }
   function unlock() {
     if (!toggle.checked || !window.AudioContext) return
@@ -99,9 +104,17 @@ export function neighborhoodAudio() {
       rainBed = ctx.createGain()
       rainBed.gain.value = 0
       src.connect(hiss).connect(rainBed).connect(master)
+      street = soundscape(ctx, master, buffer)
       src.start()
       bird = voice('sine', 4700)
       singer = voice('triangle', 840)
+      backing = voice('sine', 480)
+      // A small room echo on the lead, upstream of the mute control.
+      const delay = ctx.createDelay(0.5),
+        send = ctx.createGain()
+      delay.delayTime.value = 0.16
+      send.gain.value = 0.21
+      singer.output.connect(delay).connect(send).connect(master)
       television = voice('sawtooth', 520)
     }
     ctx.resume().catch(() => {})
@@ -128,9 +141,11 @@ export function neighborhoodAudio() {
       v.osc.stop(t + 0.25)
     }
   }
-  function update(pool, camera, time) {
-    if (!ctx || !toggle.checked || time - last < 0.045) return
-    last = time
+  function update(pool, camera, time, minute = 420, inside = false) {
+    if (!ctx || !toggle.checked || document.hidden || ctx.currentTime - last < 0.045) return
+    last = ctx.currentTime
+    street.update(camera, minute, rainfall.value, inside)
+    time = last
     const t = ctx.currentTime,
       eye = camera.position,
       yaw = camera.rotation.y
@@ -140,24 +155,31 @@ export function neighborhoodAudio() {
       0.19,
     )
     bed.gain.setTargetAtTime(
-      (1 - 0.63 * late.value) * (0.022 + 0.086 / (1 + Math.abs(eye.z + 41) * 0.13)),
+      (inside ? 0.19 : 1) * (1 - 0.76 * late.value) * (0.018 + 0.075 / (1 + Math.abs(eye.z + 41) * 0.13)),
       t,
       0.25,
     )
     // Two muffled sources behind house fronts. Shape a sung melody
     // and the changing syllable envelope of a TV without audio files.
-    const evening = dusk.value * (1 - late.value)
-    if (evening > 0 || singer.gain.value > 0.00001 || television.gain.value > 0.00001) {
-      const melody = [0, 2, 4, 7, 9, 7, 4, 2, 4, 2, 0, -3, 0, 0, 0, 0]
+    const evening = minute >= 1050 && minute < 1320 ? (inside ? 0.28 : 1) * dusk.value : 0
+    if (
+      evening > 0 ||
+      backing.gain.value > 0.00001 ||
+      singer.gain.value > 0.00001 ||
+      television.gain.value > 0.00001
+    ) {
+      const melody = [
+        0, 2, 4, 7, 9, 7, 4, 2, 4, 2, 0, -3, 0, 0, 0, 0, 4, 7, 9, 12, 11, 9, 7, 7, 4, 2, 4, 2, 0, 0, 0, 0,
+      ]
       const beat = time * 2.2
       for (const v of [singer, television]) {
         const music = v === singer,
-          dx = (music ? -3.4 : 3.6) - eye.x,
-          dz = (music ? -9 : 8) - eye.z
+          dx = (eye.x > 150 ? 216 : 0) + (music ? -3.4 : 3.6) - eye.x,
+          dz = (eye.x > 150 ? -84 : 0) + (music ? -9 : 8) - eye.z
         const dist = Math.max(1, Math.hypot(dx, dz))
         v.pan.setTargetAtTime((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / dist, t, 0.09)
         const hz = music
-          ? 218 * 2 ** (melody[Math.floor(beat) % 16] / 12) + 2 * Math.sin(time * 32)
+          ? 218 * 2 ** (melody[Math.floor(beat) % melody.length] / 12) + 2 * Math.sin(time * 32)
           : 137 + 29 * Math.sin(time * 17) + 14 * Math.cos(time * 29)
         v.osc.frequency.setTargetAtTime(hz, t, 0.049)
         const gate = music
@@ -165,6 +187,19 @@ export function neighborhoodAudio() {
             ? 0.72 + 0.28 * Math.sin(beat * 6.28)
             : 0
           : Math.max(0, Math.sin(time * 16) + 0.4 * Math.cos(time * 7))
+        if (music) {
+          backing.pan.setTargetAtTime(v.pan.value, t, 0.09)
+          backing.osc.frequency.setTargetAtTime(
+            109 * 2 ** ([0, -3, 5, -5][Math.floor(beat / 4) % 4] / 12),
+            t,
+            0.035,
+          )
+          backing.gain.setTargetAtTime(
+            (0.014 * evening * Math.exp(-(beat % 2))) / (1 + dist * dist * 0.069),
+            t,
+            0.04,
+          )
+        }
         v.gain.setTargetAtTime((0.019 * gate * evening) / (1 + dist * dist * 0.069), t, 0.038)
       }
     }
@@ -181,7 +216,7 @@ export function neighborhoodAudio() {
       bird.gain.setTargetAtTime(0, t, 0.03)
       chirping = false
     } else if (t > next) {
-      next = t + 5 + Math.random() * 11
+      next = t + (minute < 550 ? 2 : 6) + Math.random() * (minute < 550 ? 4 : 12)
       bird.pan.setValueAtTime(Math.random() * 1.6 - 0.8, t)
       for (const start of [t, t + 0.21]) {
         bird.osc.frequency.setValueAtTime(2900, start)
@@ -190,21 +225,49 @@ export function neighborhoodAudio() {
         bird.gain.setTargetAtTime(0, start + 0.084, 0.024)
       }
     }
+    // Retain voices on the nearest riders, recycling slots only at
+    // the edge of earshot. Avoid running 70 oscillators on the avenue.
+    close.length = 0
     for (const b of pool) {
-      if (b.offDuty) {
-        if (b.voice) b.voice.gain.setTargetAtTime(0, t, 0.11)
-        continue
+      b.distance = Math.max(0.5, b.p.distanceTo(eye))
+      if (!b.offDuty && b.distance < 32) close.push(b)
+    }
+    close.sort((a, b) => a.distance - b.distance)
+    if (close.length > 8) close.length = 8
+    for (const v of engines)
+      if (v.rider && !close.includes(v.rider)) {
+        v.rider.voice = null
+        v.rider = null
+        v.gain.setTargetAtTime(0, t, 0.055)
       }
-      const d = (b.distance = Math.max(0.5, b.p.distanceTo(eye)))
-      if (d > 36 && !b.voice) continue
-      const v = (b.voice ??= voice('sawtooth', 460))
+    for (const b of close) {
+      const d = b.distance
+      if (!b.voice) {
+        let free = engines.find((v) => !v.rider)
+        if (!free) {
+          free = voice('sawtooth', 460)
+          engines.push(free)
+        }
+        free.rider = b
+        b.voice = free
+      }
+      const v = b.voice
       const dx = b.p.x - eye.x,
         dz = b.p.z - eye.z
       const approach = -(dx * b.dir.x + dz * b.dir.z) / d
       v.pan.setTargetAtTime((dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d, t, 0.042)
-      v.osc.frequency.setTargetAtTime((27 + 8 * b.speed + b.i * 1.6) * (1 + 0.04 * approach), t, 0.067)
-      v.filter.frequency.setTargetAtTime(180 + 640 / (1 + d * 0.21), t, 0.07)
-      v.gain.setTargetAtTime(d > 35 ? 0 : (0.053 + 0.012 * b.speed) / (1 + d * 0.51), t, 0.07)
+      v.osc.frequency.setTargetAtTime(
+        (28 + 6 * b.speed + b.variant * 2.4 + 1.4 * Math.sin(t * 4 + b.i)) *
+          (1 + Math.min(0.075, b.speed / 125) * approach),
+        t,
+        0.067,
+      )
+      v.filter.frequency.setTargetAtTime((inside ? 0.34 : 1) * (180 + 640 / (1 + d * 0.21)), t, 0.07)
+      v.gain.setTargetAtTime(
+        ((inside ? 0.16 : 1) * (0.046 + 0.009 * b.speed)) / (1 + d * 0.48 + 0.014 * d * d),
+        t,
+        0.07,
+      )
     }
   }
   let nextSound = 0,
@@ -262,17 +325,17 @@ export function neighborhoodAudio() {
     src.start(now)
     src.stop(now + 1)
   }
-  function speak(text, d) {
-    if (!toggle.checked || !window.speechSynthesis || speechSynthesis.speaking || document.hidden) return
-    const voice = speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith('vi'))
-    if (!voice) return
-    const phrase = new SpeechSynthesisUtterance(text)
-    phrase.voice = voice
-    phrase.lang = voice.lang
-    phrase.volume = 0.38 / (1 + d * 0.65)
-    speechSynthesis.speak(phrase)
+  function speak(text, d, p, camera) {
+    if (!toggle.checked || document.hidden) return
+    return street?.say(text, d, p, camera, false, p?.p?.age > 45 ? 0.91 : 1)
   }
   return {
+    get street() {
+      return street
+    },
+    get engines() {
+      return engines.length
+    },
     foley,
     speak,
     update,

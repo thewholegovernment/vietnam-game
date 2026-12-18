@@ -26,7 +26,7 @@ Appointments vary by several minutes each day.
   are built on demand and retained, with shared accessory geometry.
 - `traffic.js` uses persistent staff and drivers from `population.mjs`.
   Vehicles slow down in rain and yield to nearby residents.
-  Speech uses an installed local Vietnamese voice only. Effects use Web Audio.
+  Short Vietnamese phrases use a local audio sprite. Effects use Web Audio.
   No remote calls are required for behavior or audio.
 
 ## Reproducing the checks
@@ -77,3 +77,37 @@ synchronization on a shared software renderer. They cannot predict phone
 FPS. The five-minute check saw 11 identities within four metres, including
 the school pair. The combined resident and traffic update averaged 1.67 ms
 per 100 ms simulation step in that run, excluding rasterization.
+
+## Familiar faces and sound
+
+Walk up and face a stationary resident, then use the existing Talk action.
+A neighbor you have spoken to can call out later. Khải is the courier's
+name. The game stores contacts by resident name, counter position or
+customer address so two people with the same given name stay separate.
+Shop purchases and collections made within 30 game minutes count as one
+visit. After two visits a shop can take 2,000₫ off the most frequently
+purchased item once a day. Ties favor the most recent item. Delivery
+customers remember which shop you brought food from. These memories
+begin when you first play this build and are included in existing saves.
+
+Shared chats and chess encounters leave one memory per pair per day.
+After getting to know each other the retirees come out earlier for chess.
+These meetings depend on the existing scheduled encounters. Residents
+do not invent new locations, relationships or open-ended conversations.
+
+Street sounds in Audio controls the neighborhood mix. Use headphones,
+walk out in the morning, listen around the café and market, and return
+in the evening. The nearest eight passing engines share audio slots.
+Real time controls sound playback even while the game clock accelerates.
+Sounds use distance, stereo pan, and approximate indoor filtering.
+
+The short Vietnamese phrases in `voices/street.mp3` are synthetic.
+They were generated offline using [Piper](https://github.com/OHF-Voice/piper1-gpl)
+and [vais1000 medium](https://huggingface.co/rhasspy/piper-voices/blob/main/vi/vi_VN/vais1000/medium/MODEL_CARD)
+trained on the [VAIS-1000 Vietnamese Speech Synthesis Corpus](https://ieee-dataport.org/documents/vais-1000-vietnamese-speech-synthesis-corpus)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+The script concatenates the original scripted phrases and encodes an MP3
+with a timing index. To regenerate, install piper-tts 1.9.2 and FFmpeg,
+put the model and matching .onnx.json together, and run
+`python3 voices/render.py /path/to/vi_VN-vais1000-medium.onnx`.
+No model download or external voice service is used at runtime.

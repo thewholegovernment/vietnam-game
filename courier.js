@@ -1,3 +1,4 @@
+import { price, bought, welcome, exchange, canChat, conversation, recall, shopId } from './ties.mjs'
 import { order as buyServing, portions, duration } from './seated.mjs'
 import { dining } from './dining.js'
 import { sliders, bindTuning } from './ride-settings.js'
@@ -35,6 +36,21 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   s.building = 1
   s.inside = s.mounted == null && indoors(player)
   let route
+  const street = { roster: [] }
+  function nearbyLocal() {
+    let best,
+      range = 1.9
+    for (const a of street.roster) {
+      if (!canChat(a)) continue
+      const dist = distance(player, a)
+      const facing = (player.x - a.x) * Math.sin(player.yaw) + (player.z - a.z) * Math.cos(player.yaw)
+      if (dist < range && facing > dist * 0.82) {
+        best = a
+        range = dist
+      }
+    }
+    return best
+  }
 
   const bed = { key: 'bed' },
     kitchen = { key: 'kitchen' },
@@ -122,6 +138,9 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     el.textContent = msg
     flash(el)
   }
+  street.greet = (msg) => {
+    if (!$('#receipt').getAnimations().length) notify(msg)
+  }
   ride.notify = (k) => notify(t(k))
   ride.destination = () => route || target()
   dialog.addEventListener('close', () => {
@@ -179,13 +198,16 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
     if (target() && distance(player, target()) < 2.4) return target()
 
+    const local = nearbyLocal()
+    if (local && distance(player, local) < 1.25) return local
     if (distance(player, pump) < 2.7) return pump
     return (
       shops.find((o) => distance(o, player) < 2.3) ||
-      (distance(customers[0], player) < 1.55 ? customers[0] : null)
+      (distance(customers[0], player) < 1.55 ? customers[0] : local)
     )
   }
   function action(c) {
+    if (c.p) return t('talk') + ' · ' + c.p.name
     if (c === leaf) return t(s.doorOpen ? 'shut' : 'door') + ' · 201'
     if (c.key) return t(c.key)
     if (c === pump) return t(fuelBike() ? 'refuel' : 'parkNear')
@@ -544,7 +566,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           c.person,
           c === pump
             ? t('repair')
-            : t(c.type === 'coffee' ? 'ice' : c.type === 'bread' ? 'fresh' : c.type ? 'hello' : 'neighbor'),
+            : (c.type && open(c, s) && welcome(s, c, t)) ||
+                t(c.type === 'coffee' ? 'ice' : c.type === 'bread' ? 'fresh' : c.type ? 'hello' : 'neighbor'),
         )
         if (c.type)
           html += open(c, s)
@@ -559,7 +582,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
                             ' · ' +
                             t(k) +
                             ' · ' +
-                            money(B[k]) +
+                            money(price(s, c, k)) +
                             ' · ' +
                             duration(k, s.time) +
                             tr(' min', ' phút'),
@@ -570,7 +593,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
                       (c.seat ? tr('Takeaway', 'Mang đi') + ' · ' : '') +
                         t(k) +
                         ' · ' +
-                        money(B[k]) +
+                        money(price(s, c, k)) +
                         ' · ' +
                         {
                           meal: '+68 ' + icon('meal') + ' +8 ' + icon('coffee') + ' +6 ' + iconEnergy + '',
@@ -670,7 +693,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
     if (ride.transitioning) return
     const before = s.cash
-    let speaker
+    let speaker, response
     if (['east', 'toHome', 'toFood', 'toWater', 'toPump', 'end'].includes(k)) {
       route = {
         east: hem,
@@ -707,6 +730,27 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         if (s.time < s.job.ready) return
         // The contextual action already names the exchange. Keep both people in view.
         return act(s.job.picked ? 'handoff' : 'pickup')
+      }
+      if (context?.p) {
+        const reply = conversation(s, context, street.wet)
+        context.greeting = 1.8
+        notify(context.p.name + ' · ' + reply.text)
+        street.audio?.speak(reply.audio, distance(context, player), context, camera)
+        persist()
+        return
+      }
+      if (context?.type && open(context, s)) {
+        const regular = recall(s, shopId(context))?.usual
+        street.audio?.speak(
+          regular
+            ? 'Cũng như mọi bữa hả em?'
+            : context.type === 'coffee'
+              ? 'Cà phê sữa đá, ai uống không?'
+              : null,
+          1,
+          context.counter,
+          camera,
+        )
       }
       if (context === leaf) {
         s.doorOpen = !s.doorOpen
@@ -776,18 +820,28 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       if (!c || (k === 'handoff') !== !!s.job.picked) return
       speaker = c.person
       if (ride.mounted && find() !== c) return
+      const shop = shops[s.job.p]
       const result = deliver(s, shops, pos())
       if (!result) return
       route = null
-      if (result === 'pickup') notify(c.person + ' · ' + t('ready'))
+      response = exchange(s, c, result === 'pickup', shop)
+      street.audio?.speak(
+        response ? 'Lại gặp em rồi!' : result === 'paid' ? 'Cảm ơn em nha!' : null,
+        1,
+        c.counter,
+        camera,
+      )
+      if (result === 'pickup') notify(c.person + ' · ' + (response || t('ready')))
     }
     if (['water', 'meal', 'bread', 'coffee'].includes(k)) {
+      const amount = price(s, context, k)
       if (sitting) {
-        if (!buyServing(s, k, shops.indexOf(context))) notify(t('low'))
-      } else if (pay(s, 'food', B[k])) {
+        if (!buyServing(s, k, shops.indexOf(context), amount)) notify(t('low'))
+      } else if (pay(s, 'food', amount)) {
         s.snack = portions[k].map((v, i) => v + (s.snack?.[i] || 0))
         s.snackTime = 1.6
       } else notify(t('low'))
+      if (before > s.cash) bought(s, context, k, before - s.cash)
     }
     if (k === 'pay' && !pay(s, 'other', B.rent)) notify(t('low'))
     else if (k === 'pay') s.paid++
@@ -804,7 +858,10 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         $('#receipt'),
         s.cash - before,
         t(k === 'handoff' ? 'paid' : k === 'fill' ? 'fuel' : k),
-        t('cash') + ' · ' + money(s.cash) + (k === 'handoff' ? ' · ' + speaker + ' · ' + t('thanks') : ''),
+        t('cash') +
+          ' · ' +
+          money(s.cash) +
+          (k === 'handoff' ? ' · ' + speaker + ' · ' + (response || t('thanks')) : ''),
         money,
       )
     if (k === 'accept') route = null
@@ -1090,6 +1147,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   tick(0, false)
   return {
     poll,
+    street,
     state: s,
     player,
     tick,

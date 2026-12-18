@@ -372,7 +372,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     neighbors = locals
     const n = Math.ceil(dt / 0.025)
     for (let j = 0; j < n; j++) step(dt / n, seatedPlayer)
-    audio.update(pool, camera, time)
+    audio.update(pool, camera, time, minute)
   }
   return { display, update, pool, clear, people, audio }
 }

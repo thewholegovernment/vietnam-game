@@ -1,3 +1,4 @@
+import { meeting, chessFriends } from './ties.mjs'
 import { balance } from './economy.mjs'
 import { pathTo } from './network.mjs'
 import { clearOf } from './garage.mjs'
@@ -300,6 +301,10 @@ export function community(s, diningRoom) {
       minute = s.time % 1440
     if (a.day !== day) {
       a.agenda = agenda(p, i, day)
+      // The two retirees meet earlier for their evening game once familiar.
+      if (chessFriends(s, p.name)) {
+        for (const e of a.agenda) if (e.action === 'chess') e.minute -= 12
+      }
       a.day = day
     }
     const n = a.agenda.findLastIndex((e) => e.minute <= minute)
@@ -493,6 +498,7 @@ export function community(s, diningRoom) {
       if (a.action !== 'chat' && a.action !== 'chess') continue
       const peer = roster.find((b) => b !== a && b.action === a.action && dist(a, b) < 1.55)
       if (peer) {
+        if (a.i < peer.i) meeting(s, a, peer)
         a.partner = peer.i
         a.yaw = Math.atan2(peer.x - a.x, peer.z - a.z)
       }

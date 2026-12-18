@@ -6,8 +6,8 @@ export const portions = { meal: [68, 8, 6], bread: [36, 0, 0], coffee: [0, 18, 1
 export function duration(item, time) {
   return { water: 4, coffee: 20, meal: time % 1440 < 600 ? 15 : 30, bread: 12 }[item]
 }
-export function order(s, item, venue) {
-  if (s.activity || !portions[item] || !pay(s, 'food', balance[item])) return false
+export function order(s, item, venue, cost = balance[item]) {
+  if (s.activity || !portions[item] || !pay(s, 'food', cost)) return false
   s.activity = { item, venue, total: duration(item, s.time), elapsed: 0, speed: 1 }
   return true
 }

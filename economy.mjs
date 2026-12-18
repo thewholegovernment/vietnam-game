@@ -15,6 +15,7 @@ export const balance = {
   short: 14000,
   long: 24000,
   bonus: 2000,
+  regular: 2000,
   minutesPerSecond: 0.6,
 }
 export const ledger = () => ({ gross: 0, food: 0, fuel: 0, other: 0, done: [] })
