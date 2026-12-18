@@ -170,9 +170,11 @@ let frame = new T.Matrix4()
 const lights = luminaires(scene, () => frame)
 const batches = new Map(),
   obj = new T.Object3D()
-function local(x, y, z, a, fn) {
+function local(x, y, z, a, fn, pitch = 0) {
   const old = frame
-  frame = old.clone().multiply(new T.Matrix4().makeRotationY(a).setPosition(x, y, z))
+  frame = old
+    .clone()
+    .multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, a, 0, 'YXZ')).setPosition(x, y, z))
   fn()
   frame = old
 }
@@ -434,12 +436,12 @@ function bay(w, H, id, counter) {
     return
   }
   for (let j = 0; j < 4; j++) {
-    const y = 0.93 + j * 0.371
-    bar(0x966841, 0, y, -2.09, w - 0.24, 0.036, 0.36)
+    const y = 0.948 + j * 0.371
+    bar(0x966841, 0, y - 0.018, -2.09, w - 0.24, 0.036, 0.36)
     for (let k = 0; k < 19; k++) {
       const x = ((k - 9) * (w - 0.48)) / 19,
         c = pick([0x9c2617, 0xf5c62a, 0x3c7553, 0xeece99, 0x203774, 0xc96a31])
-      const height = r(0.14, 0.28)
+      const height = r(0.14, 0.25)
       if (id === 23 || id === 38) {
         if ((j === 0 && k > 7) || (k + 2 * j) % 7 === 0) continue
         if ((j === 2 && k < 8) || j === 3) {
@@ -742,7 +744,7 @@ function house(w, low = false) {
       for (let i of [-1, 1]) rod(steel, [i * 0.081, 1, -0.005], [i * 0.081, 1.37, 0.02], 0.017)
     }
   }
-  sign(-edge + 0.23, 1.98, 0.18, 0.37, 0.22, '#16428a', 'white', '47/' + id, 'P. 11  •  GÒ VẤP')
+  sign(-edge + 0.23, 1.98, 0.225, 0.37, 0.22, '#16428a', 'white', '47/' + id, 'P. 11  •  GÒ VẤP')
   if (shop || r() < 0.46) {
     const depth = r(0.69, 1.43),
       fabric = pick([0x366c66, 0xe4ac38, 0x56777e, 0x923931])
@@ -764,16 +766,20 @@ function house(w, low = false) {
         0.019,
       )
   }
-  if (shop) {
-    const [title, sub, bg, fg] = business[id]
-    bar(dark, 0, H + 0.015, 0.32, w - 0.18, 0.93, 0.12)
-    sign(0, H + 0.015, 0.39, w - 0.2, 0.91, bg, fg, title, sub, 0, 0, { number: '47/' + id })
-  }
   const floorHeight = 3.14 + 0.24 * Math.cos(id * 3.8)
   const offset = r(-0.59, 0.135),
     bal = r(0.42, 1.24),
     rail = pick([dark, white, gate]),
     solid = r() < 0.32
+  if (shop) {
+    // Fit to the projecting balcony edge, clear of the slab and railing.
+    const [title, sub, bg, fg] = business[id]
+    const face = N ? bal + 0.165 : 0.345
+    const y = H + 0.014
+    for (const side of [-1, 1]) bar(steel, side * (edge - 0.29), H + 0.06, face - 0.147, 0.054, 0.09, 0.21)
+    bar(dark, 0, y, face - 0.07, w - 0.18, 0.78, 0.12)
+    sign(0, y, face, w - 0.21, 0.745, bg, fg, title, sub, 0, 0, { number: '47/' + id })
+  }
   for (let k = 0; k < N; k++) {
     const Y = H + k * floorHeight,
       L = k === 0 && shop ? 0.51 : 0
@@ -1080,7 +1086,10 @@ for (let t of [-1, 1]) {
   for (let i = 0; i < 6; i++)
     cable([0, 4.6 + i * 0.041, 1.3 * t], [20 * t, 4.73 + i * 0.083, 1.44 * t], r(0.48, 1.15), 0.012)
   local(3.88 * t, 0, -1.62 * t, t === 1 ? 0 : pi, () => {
-    sign(0, 2.28, 0.071, 1.24, 0.49, '#124590', 'white', 'HẺM 47', 'ĐƯỜNG SỐ 8 • P. 11')
+    // Stand the lane plate on its own post ahead of the window grilles.
+    rod(steel, [0.31, 0, 0.55], [0.31, 2.48, 0.55], 0.037)
+    bar(steel, 0.31, 2.28, 0.61, 1.28, 0.53, 0.047)
+    sign(0.31, 2.28, 0.642, 1.24, 0.49, '#124590', 'white', 'HẺM 47', 'ĐƯỜNG SỐ 8 • P. 11', 0, 0)
     for (let j = 0; j < 2; j++) {
       let x = j * 0.63
       box(j ? 0x2a6348 : 0x40685d, x, 0.386, 0.36, 0.53, 0.76, 0.49)

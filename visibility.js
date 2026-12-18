@@ -183,28 +183,30 @@ export function visibility(scene, blade, shade) {
       const a = pieces[i],
         b = a.b
       const data = a.full.geo.userData
-      if (data.request && b.distanceToPoint(pos) < (mobile ? 9 : 15)) data.request()
+      const d = b.distanceToPoint(pos)
+      if (data.request && d < (mobile ? 9 : 15)) data.request()
       if (
         !frustum.intersectsBox(b) ||
-        (Math.abs(pos.x) > 18 &&
-          pos.z > -30 &&
-          pos.z < 3 &&
-          (pos.x > 0 ? b.max.x < 16 : b.min.x > -16) &&
-          (b.max.z < -5 || b.min.z > 5 || pos.z < -4)) ||
-        (Math.abs(pos.x) > 14 && b.distanceToPoint(pos) > 36 && b.min.z > -32) ||
-        (Math.abs(pos.x) < 14 &&
-          ((pos.z > -23 && b.max.z < -33 && (b.min.x > 3.4 || b.max.x < -3.4)) ||
-            (Math.abs(pos.z) > 3.6 &&
-              (b.min.x > Math.max(4.5, pos.x + 3.8) || b.max.x < Math.min(-4.5, pos.x - 3.8)) &&
-              (b.min.z > -27 || (pos.z > -28 && (b.min.x > 8 || b.max.x < -8)))) ||
-            (Math.abs(pos.x) > 3.6 &&
-              (Math.abs(pos.z) < 3 || pos.z < -30) &&
-              (pos.z < -30 ? b.min.z > -27 : b.min.z > 4.8 || b.max.z < -4.8))))
+        // Cross-street occlusion is only conservative beyond a room's depth.
+        (d > 7 &&
+          ((Math.abs(pos.x) > 18 &&
+            pos.z > -30 &&
+            pos.z < 3 &&
+            (pos.x > 0 ? b.max.x < 16 : b.min.x > -16) &&
+            (b.max.z < -5 || b.min.z > 5 || pos.z < -4)) ||
+            (Math.abs(pos.x) > 14 && d > 36 && b.min.z > -32) ||
+            (Math.abs(pos.x) < 14 &&
+              ((pos.z > -23 && b.max.z < -33 && (b.min.x > 3.4 || b.max.x < -3.4)) ||
+                (Math.abs(pos.z) > 3.6 &&
+                  (b.min.x > Math.max(4.5, pos.x + 3.8) || b.max.x < Math.min(-4.5, pos.x - 3.8)) &&
+                  (b.min.z > -27 || (pos.z > -28 && (b.min.x > 8 || b.max.x < -8)))) ||
+                (Math.abs(pos.x) > 3.6 &&
+                  (Math.abs(pos.z) < 3 || pos.z < -30) &&
+                  (pos.z < -30 ? b.min.z > -27 : b.min.z > 4.8 || b.max.z < -4.8))))))
       ) {
         a.last = null
         continue
       }
-      const d = b.distanceToPoint(pos)
       if (a.full.near && d > (mobile ? 5 : 9)) {
         a.last = null
         continue
