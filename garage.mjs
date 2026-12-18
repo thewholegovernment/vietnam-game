@@ -1,15 +1,15 @@
-// Game-scale speeds in m/s, mass in kg, consumption in L/100 km.
+// Top speeds in km/h, converted to m/s for Drive, mass in kg, consumption in L/100 km.
 export const specs = Object.fromEntries(
   [
-    ['Dream', 'semi', 6, 3.4, 10, 98, 0.69, 6, 3.8, 1.9, 0.78, 0.91],
-    ['Wave', 'semi', 6.1, 3.65, 11, 97, 0.72, 6.2, 3.7, 1.75, 0.88, 0.95],
-    ['Vision', 'auto', 6.6, 3.5, 10, 99, 0.74, 6.4, 4.9, 1.85, 0.92, 0.98],
-    ['AirBlade', 'auto', 9, 4.1, 12, 113, 0.64, 7, 4.4, 2.2, 0.94, 0.97],
-    ['SHMode', 'auto', 8.2, 3.8, 11, 116, 0.66, 6.8, 5.6, 2.15, 0.96, 0.99],
-    ['Exciter', 'manual', 13, 5, 15, 121, 0.59, 7.6, 5.4, 2.35, 0.92, 0.96],
+    ['Dream', 'semi', 6, 3.4, 72, 98, 0.69, 6, 3.8, 1.9, 0.78, 0.91],
+    ['Wave', 'semi', 6.1, 3.65, 82, 97, 0.72, 6.2, 3.7, 1.75, 0.88, 0.95],
+    ['Vision', 'auto', 6.6, 3.5, 78, 99, 0.74, 6.4, 4.9, 1.85, 0.92, 0.98],
+    ['AirBlade', 'auto', 9, 4.1, 96, 113, 0.64, 7, 4.4, 2.2, 0.94, 0.97],
+    ['SHMode', 'auto', 8.2, 3.8, 90, 116, 0.66, 6.8, 5.6, 2.15, 0.96, 0.99],
+    ['Exciter', 'manual', 13, 5, 115, 121, 0.59, 7.6, 5.4, 2.35, 0.92, 0.96],
   ].map(([name, type, power, accel, max, mass, turn, brakes, tank, usage, condition, reliability]) => [
     name,
-    { name, type, power, accel, max, mass, turn, brakes, tank, usage, condition, reliability },
+    { name, type, power, accel, max: max / 3.6, mass, turn, brakes, tank, usage, condition, reliability },
   ]),
 )
 export function permission(id) {

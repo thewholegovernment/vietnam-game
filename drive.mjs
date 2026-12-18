@@ -154,9 +154,17 @@ export class Drive {
     this.pressure = follow(this.pressure, pedal, pedal ? 16 : 32)
     this.throttle = follow(this.throttle, back || pedal ? 0 : clamp(gas, 0, 1), gas ? 13 : 24)
     const ratio = this.manual ? this.gear : 1
-    const max = m ? Math.min(m.max, this.manual ? ratio * 3.3 : m.max) : 9
+    const top = m?.max ?? 9
+    const gears = m?.type === 'manual' ? 6 : 4
+    const max = this.manual ? (top * ratio) / gears : top
     const force = m
-      ? (m.accel * m.condition * (100 / m.mass) * (1 + m.power * 0.018) * grip * (this.energy ?? 1)) /
+      ? (m.accel *
+          m.condition *
+          m.reliability *
+          (100 / m.mass) *
+          (1 + m.power * 0.018) *
+          grip *
+          (this.energy ?? 1)) /
         (1 + 0.12 * (ratio - 1))
       : 3.55
     const rolling = 0.32 + 0.004 * v * v
@@ -172,7 +180,10 @@ export class Drive {
     else if (gas) {
       // Small trigger openings settle at walking pace. Full throttle still
       // follows each motor's torque curve and the selected transmission.
-      const target = this.push ? 1.4 * gas : slow ? 1.32 : max * Math.min(1, gas ** 1.22)
+      // Preserve alley-scale speed control on the lower part of R2.
+      const low = Math.min(max, 10)
+      const extra = clamp((gas - 0.4) / 0.6, 0, 1)
+      const target = this.push ? 1.4 * gas : slow ? 1.32 : low * gas ** 1.22 + (max - low) * extra * extra
       const pull = this.push ? 1 : force * tune.power * (1 - (0.57 * v) / max) * Math.sqrt(this.throttle)
       this.speed =
         this.push && v <= target
@@ -198,12 +209,11 @@ export class Drive {
     const road = 0.006 * Math.sin(this.z * 3.1 + this.x * 2.3) + 0.003 * Math.sin(this.x * 9 - this.z * 7.1)
     this.spring += ((road - this.heave) * 235 - 23 * tune.damping * this.spring) * dt
     this.heave += this.spring * dt
-    if (!this.manual && this.gear < 4 && this.speed > this.gear * 2.55 + 0.6) this.gear++
-    if (!this.manual && this.gear > 1 && this.speed < (this.gear - 1) * 2.55 - 0.35) this.gear--
-    const rpm =
-      1450 +
-      Math.max(0, this.speed) * (m?.type === 'auto' ? 490 : [0, 1160, 705, 510, 398, 340, 300][this.gear]) +
-      gas * 680
+    const band = top / gears
+    if (!this.manual && this.gear < gears && this.speed > this.gear * band * 0.89) this.gear++
+    if (!this.manual && this.gear > 1 && this.speed < (this.gear - 1) * band * 0.74) this.gear--
+    const load = Math.max(0, this.speed) / (m?.type === 'auto' ? top : band * this.gear)
+    const rpm = 1450 + Math.min(1, load) * (gears === 6 ? 8200 : 6400) + gas * 680
     this.rpm += (rpm - this.rpm) * (1 - Math.exp(-8 * dt))
   }
 }

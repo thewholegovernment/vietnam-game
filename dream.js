@@ -100,7 +100,7 @@ export function vehicleModel(scene, materials, shade, name, options) {
       c.lineTo(w / 2 + 158 * x, 182 - 145 * y)
       c.stroke()
       c.fillStyle = c.strokeStyle
-      if (!(i % 4)) c.fillText(String(i * 3), w / 2 + 129 * x, 190 - 122 * y)
+      if (!(i % 4)) c.fillText(String(i * 6), w / 2 + 129 * x, 190 - 122 * y)
     }
     c.fillStyle = '#eee5cb'
     c.font = '18px Arial'
@@ -147,7 +147,7 @@ export function vehicleModel(scene, materials, shade, name, options) {
     steering.rotation.y = riding ? d.steer : initial ? -0.19 : 0
     front.rotation.x = d.travel / 0.279
     rear.rotation.x = d.travel / 0.286
-    needle.rotation.z = -1.4 + Math.abs(d.speed) * 3.6 * (2.8 / 60)
+    needle.rotation.z = -1.4 + Math.abs(d.speed) * 3.6 * (2.8 / 120)
     root.updateMatrixWorld(true)
     for (const { mesh, pivot } of parts) {
       mesh.visible = !(riding && pivot === stand)

@@ -154,10 +154,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   }
   function find() {
     if (ride.mounted) {
-      const customer = s.job?.picked && target()
-      return customer && !ride.transitioning && Math.abs(d.speed) < 0.16 && distance(d, customer) < 2.4
-        ? customer
-        : null
+      const stop = target()
+      return stop && !ride.transitioning && Math.abs(d.speed) < 0.16 && distance(d, stop) < 2.4 ? stop : null
     }
     if (indoors(player)) {
       const x = player.x,
@@ -377,7 +375,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           '<br>' +
           tr('Riding', 'Lái xe') +
           '　✕ · ' +
-          tr('Deliver / turn around', 'Giao hàng / quay xe') +
+          tr('Collect, deliver or turn around', 'Nhận đơn, giao hàng hoặc quay xe') +
           '<br>R2 / L2 · ' +
           t('gas') +
           ' / ' +
@@ -909,8 +907,16 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         : t(s.job.picked ? 'handoff' : 'pickup') + ' · ' + j.name
       msg = direction(aim) + ' ' + label + ' · ' + Math.ceil(dist) + ' m'
       if (ride.mounted && distance(d, j) < 2.4) {
-        const slow = !route && s.job?.picked ? tr('Stop to deliver', 'Dừng để giao hàng') : t('slow')
-        msg = (Math.abs(d.speed) >= 0.16 ? slow + ' · ' : '') + j.name
+        const slow = route
+          ? t('slow')
+          : s.job.picked
+            ? tr('Stop to deliver', 'Dừng để giao hàng')
+            : tr('Stop to collect', 'Dừng để nhận món')
+        const wait =
+          !route && preparing
+            ? ' · ' + t('wait') + ' ' + Math.ceil((s.job.ready - s.time) / B.minutesPerSecond) + ' s'
+            : ''
+        msg = (Math.abs(d.speed) >= 0.16 ? slow + ' · ' : '') + j.name + wait
       } else if (!route && c === j)
         msg =
           direction(j.counter || j) +

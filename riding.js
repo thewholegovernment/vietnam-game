@@ -409,7 +409,6 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     drive.manual = drive.real && drive.spec.type !== 'auto'
     drive.push = !drive.engine
     if (drive.engine && drive.clutch) input.gas = 0
-    if (drive.engine) input.gas *= drive.spec.reliability
     const old = drive.travel
     drive.braking = !!brake
     drive.brakeAmount = Number(brake)

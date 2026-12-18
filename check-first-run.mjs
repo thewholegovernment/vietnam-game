@@ -89,17 +89,6 @@ try {
       framesFor(113)
       pad.axes[1] = 0
       framesFor(10)
-      pad.axes[0] = 1
-      framesFor(34)
-      pad.axes[0] = 0
-      framesFor(10)
-      press(0)
-      framesFor(17)
-      check(g.game.state.job?.picked, 'collect on foot')
-      pad.axes[0] = -1
-      framesFor(34)
-      pad.axes[0] = 0
-      framesFor(10)
       press(3)
       check(document.querySelector('dialog').open, 'tap opens phone')
       press(3)
@@ -154,6 +143,17 @@ try {
       hold(1, 1, 5)
       check(ride.drive.speed < 0, 'walk back')
       hold(1, 0, 10)
+      hold(7, 0.42)
+      for (let i = 0; i < 150 && ride.drive.z > 4.55; i++) framesFor(1)
+      hold(7, 0)
+      check(document.querySelector('#use').hidden && !g.game.state.job.picked, 'no moving pickup')
+      hold(6, 1)
+      for (let i = 0; i < 20 && ride.drive.speed > 0; i++) framesFor(1)
+      hold(6, 0, 3)
+      check(document.querySelector('#use').innerText.includes('Collect food'), 'pickup prompt')
+      press(0)
+      framesFor(15)
+      check(ride.mounted && g.game.state.job.picked, 'mounted collection')
       hold(7, 0.42)
       for (let i = 0; i < 260 && ride.drive.z > -3.35; i++) framesFor(1)
       hold(7, 0)
@@ -350,12 +350,10 @@ try {
       assert(await page.evaluate(() => g.ride.drive.speed === 0))
     }
     await snap('park')
-    await action('e', 'mount')
-    await step(19)
     assert.match(await page.innerText('#use'), /Collect food/)
     await use()
     await step(22)
-    assert(await page.evaluate(() => g.game.state.job.picked))
+    assert(await page.evaluate(() => g.ride.mounted && g.game.state.job.picked))
     assert.match(await page.innerText('#target'), /Thư/)
     console.log(
       await page.evaluate(() => [
