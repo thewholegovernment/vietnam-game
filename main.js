@@ -1,3 +1,4 @@
+import { districtLife } from './block-life.js'
 import { pavement as pavementHeight } from './surface.mjs'
 import { tune } from './handling.mjs'
 import { footprints } from './hud.js'
@@ -1087,7 +1088,7 @@ put(new T.CylinderGeometry(1, 1, 1, 36), chrome, 0xe5e6e8, 1.61, 0.47, 3.98, 0.3
 objects.cafe()
 for (const [id, z, angle] of [
   // The near stool at Liên’s table is available to the player.
-  [5, 4.52, -2.29],
+  // The other stool is occupied according to residents’ coffee runs.
   [7, -13.6, -1.97],
   [0, 23.5, -1.42],
 ]) {
@@ -1667,6 +1668,8 @@ export const game = courier({
     mx = mz = 0
   },
 })
+export const locals = districtLife({ scene, camera, ride, game, life, shade, restaurants, mobile, ok, lane })
+game.persist.before = locals.save
 ride.onChange = () => {
   if (!ride.mounted)
     Object.assign(game.player, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y })
@@ -1706,7 +1709,10 @@ function frameLoop(now) {
   if (!document.hidden) {
     if (!inside && rainTick(dt) && animate) moving = dirty = true
     tickClock(dt)
-    if (!inside) life.update(dt, game.seated ? game.seatPosition : null)
+    const observer = game.seated ? game.seatPosition : game.player
+    locals.update(dt, observer || game.player)
+    if (!inside)
+      life.update(dt, game.seated ? game.seatPosition : null, game.state.time % 1440, locals.roster)
     if (camera.position.z < -24 || (animate && camera.position.z < -15)) dirty = true
   }
   if (updateGesture(dt)) dirty = true

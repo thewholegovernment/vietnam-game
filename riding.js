@@ -410,6 +410,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     drive.push = !drive.engine
     if (drive.engine && drive.clutch) input.gas = 0
     const old = drive.travel
+    drive.horn = !!honk
     drive.braking = !!brake
     drive.brakeAmount = Number(brake)
     drive.fraction = current.fuel / drive.spec.tank

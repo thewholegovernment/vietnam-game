@@ -1,0 +1,162 @@
+import * as T from 'three'
+import { rainfall } from './rain.js'
+import { localModel } from './local-model.js'
+import { community } from './routines.mjs'
+
+// Retractable steel curtains at restaurant thresholds. Ribs share one mesh.
+function curtain(shop) {
+  const panel = new T.BoxGeometry(1, 1, 0.037, 1, 96)
+  const v = panel.attributes.position
+  for (let i = 0; i < v.count; i++) v.setZ(i, v.getZ(i) + 0.009 * Math.cos(v.getY(i) * 96 * Math.PI))
+  panel.computeVertexNormals()
+  const mesh = new T.Mesh(
+    panel,
+    new T.MeshStandardMaterial({ color: 0x66726c, roughness: 0.68, metalness: 0.26 }),
+  )
+  mesh.receiveShadow = true
+  mesh.applyMatrix4(shop.matrix)
+  mesh.translateZ(0.158)
+  mesh.scale.x = shop.w - 0.26
+  mesh.visible = false
+  return mesh
+}
+export function districtLife({ scene, camera, ride, game, life, shade, restaurants, mobile, ok, lane }) {
+  const s = game.state
+  const kitchen = restaurants[0].matrix
+  const position = (x, z) => new T.Vector3(x, 0, z).applyMatrix4(kitchen)
+  const place = position(-restaurants[0].w / 2 + 0.599, -1.689)
+  const diningRoom = {
+    x: place.x,
+    z: place.z,
+    yaw: Math.atan2(kitchen.elements[8], kitchen.elements[10]),
+    entry: position(0, 0),
+    aisle: position(0, -1.689),
+  }
+  const { step, roster, save } = community(s, diningRoom)
+  const doors = restaurants
+    .filter((r) => r.reachable)
+    .map((r, i) => {
+      const panel = curtain(r)
+      scene.add(panel)
+      return { panel, shop: game.shops[i + 2], y: r.matrix.elements[13] }
+    })
+  let time = 0,
+    last = 0,
+    previous,
+    voiceAt = 0
+  const parked = []
+  // Bucket the registered street furniture once. Leave the restaurant
+  // doorway and the two designated seat approaches to the room path.
+  const furniture = new Map()
+  for (const o of lane.solids) {
+    for (let z = Math.floor(o.z - o.d - 0.4); z <= Math.floor(o.z + o.d + 0.4); z++) {
+      if (!furniture.has(z)) furniture.set(z, [])
+      furniture.get(z).push(o)
+    }
+  }
+  const blocked = (x, z, r) => {
+    if (!ok(x, z) || !life.clear(x, z, r)) return true
+    const nearby = furniture.get(Math.floor(z))
+    return nearby && !lane.free(nearby, x, z, r)
+  }
+  function update(dt, player) {
+    time += dt
+    const d = ride.drive
+    const watch = ride.mounted
+      ? {
+          x: d.x,
+          z: d.z,
+          rider: true,
+          speed: d.speed,
+          braking: d.brakeAmount > 0.65 && d.speed > 2,
+          horn: d.horn,
+        }
+      : player
+    // Spread the off-screen work across frames. Never advance footsteps at
+    // the accelerated café rate while a resident is in the shot.
+    const far = s.inside
+    if (far && time - last < 0.6) return
+    const elapsed = time - last
+    last = time
+    if (!far) {
+      parked.length = 0
+      for (const b of ride.garage) if (!ride.mounted || b !== ride.current) parked.push(b)
+    }
+    const jump = previous !== undefined && Math.abs(s.time - previous) > 45
+    previous = s.time
+    step(elapsed, far ? { x: 999, z: 999 } : watch, rainfall.value, blocked, parked)
+    for (const a of roster) {
+      const dist = Math.hypot(a.x - camera.position.x, a.z - camera.position.z)
+      a.visible = !far && a.action !== 'inside' && dist < (mobile ? 17 : 25)
+      const entering = a.visible && !a.model?.actor.visible
+      if (a.model) a.model.actor.visible = a.visible
+      if (!a.visible) continue
+      if (!a.model) {
+        a.model = localModel(a, shade)
+        scene.add(a.model.actor)
+      }
+      a.model.display(time, jump || entering ? 1 : elapsed, dist, watch)
+      if (dist < 8 && time > voiceAt) {
+        const other = a.partner !== null
+        const text = a.reaction
+          ? 'Coi chừng nghen!'
+          : a.action === 'chat' && other
+            ? a.i % 2
+              ? 'Đi chợ về hả chị?'
+              : 'Bữa nay khỏe không?'
+            : a.action === 'buy' && a.place === 'lien'
+              ? 'Cho em ly cà phê sữa đá nghen.'
+              : a.action === 'pickup'
+                ? 'Có đơn chưa chị?'
+                : a.action === 'setup'
+                  ? 'Ghé mua đi cô ơi!'
+                  : a.i === 0 && dist < 2 && Math.sin(time * 0.13) > 0.96
+                    ? 'Đi làm hả con?'
+                    : null
+        if (text && time > (a.lastLine || 0)) {
+          life.audio.speak(text, dist)
+          voiceAt = time + 8
+          a.lastLine = time + 55
+        }
+      }
+      if (a.lastAction !== a.action) {
+        if (!entering && dist < 9) {
+          if (a.action === 'travel' && a.p.bike !== null) life.audio.foley('start', a, camera, false)
+          else if (a.action === 'coffee' || a.action === 'eat') life.audio.foley('chair', a, camera, false)
+        }
+        a.lastAction = a.action
+      }
+      if (time > (a.soundAt || 0) && dist < 9) {
+        const midX = (camera.position.x + a.x) * 0.5,
+          midZ = (camera.position.z + a.z) * 0.5
+        life.audio.foley(a.action, a, camera, !ok(midX, midZ))
+        a.soundAt = time + 2.4 + 2 * Math.sin(a.i + time) ** 2
+      }
+    }
+    const min = s.time % 1440
+    for (const door of doors) {
+      const { panel, shop, y } = door
+      const near = !far && camera.position.distanceToSquared(panel.position) < 33 ** 2
+      const closed = min < shop.open || min >= shop.close
+      const active =
+        s.activity?.venue === game.shops.indexOf(shop) ||
+        (s.job?.p === game.shops.indexOf(shop) && !s.job.picked)
+      const target =
+        closed && !active && Math.hypot(player.x - shop.counter.x, player.z - shop.counter.z) > 1.4 ? 1 : 0
+      if (near && door.target !== undefined && target !== door.target)
+        life.audio.foley('shutter', panel.position, camera, false)
+      door.target = target
+      door.amount =
+        door.amount === undefined || !near || jump
+          ? target
+          : door.amount + T.MathUtils.clamp(target - door.amount, -dt * 0.4, dt * 0.4)
+      panel.visible = near && door.amount > 0.001
+      if (panel.visible) {
+        panel.scale.y = door.amount * 2.6
+        panel.position.y = y + 2.75 - panel.scale.y * 0.5
+        panel.updateMatrixWorld(true)
+      }
+    }
+  }
+  return { roster, update, save }
+}

@@ -113,6 +113,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   let restoring = false
   function persist() {
     if (restoring) return
+    persist.before?.()
     if (!save(s, ride, player)) notify(t('error'))
   }
   function notify(msg) {
@@ -648,6 +649,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
     if (k === 'save') {
       dialog.close()
+      persist.before?.()
       notify(t(save(s, ride, player) && snapshot() ? 'saved' : 'error'))
       return
     }

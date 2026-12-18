@@ -1,4 +1,5 @@
-import { litMaterial, late, bikeLights } from './evening.js'
+import { rainfall } from './rain.js'
+import { litMaterial, bikeLights } from './evening.js'
 import { idleMotion } from './tailoring.js'
 import { characterMaterial } from './portrait.js'
 import * as T from 'three'
@@ -100,6 +101,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   const clothing = litMaterial(idleMotion(characterMaterial(), clock))
   const people = places.map(({ id, pose, matrix }) => {
     const mesh = resident(id, pose, clothing)
+    mesh.userData.pose = pose
     mesh.applyMatrix4(matrix)
     mesh.updateMatrixWorld(true)
     scene.add(mesh)
@@ -145,7 +147,9 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     }
   })
   const lamps = bikeLights(scene, ride, pool)
-  let time = 0
+  let time = 0,
+    minute = 420,
+    neighbors = []
   function step(dt, seatedPlayer) {
     time += dt
     const player = seatedPlayer || (ride.mounted ? ride.drive : camera.position)
@@ -153,7 +157,19 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     const noseZ = ride.mounted ? 0.66 * Math.cos(player.yaw) : 0
     for (const b of pool) {
       const { p, path, length, dir, i } = b
-      b.offDuty = ((i * 17) % 53) / 53 < late.value * 0.52
+      const local = (minute + ((i * 7) % 41) - 20 + 1440) % 1440
+      const reduction =
+        local < 300 || local >= 1320
+          ? 0.82
+          : local < 410 || local >= 1170
+            ? 0.48
+            : local >= 780 && local < 960
+              ? 0.56
+              : local < 540 || (local >= 960 && local < 1140)
+                ? 0.02
+                : 0.26
+      if (b.offDuty === undefined || camera.position.distanceToSquared(p) > 66 ** 2)
+        b.offDuty = i !== 0 && ((i * 17) % 53) / 53 < reduction
       if (b.offDuty) {
         b.speed = 0
         continue
@@ -179,6 +195,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         )
           goal = Math.min(goal, Math.max(0, (ahead - 9) * 1.34))
       }
+      goal *= 1 - 0.31 * rainfall.value
       let target = 0
       function avoid(x, z, r, human) {
         const dx = x - p.x,
@@ -200,6 +217,9 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         if (along < -0.25 || along > 8 || Math.abs(side) > r + 0.24) return
         if (Math.abs(side) < r) goal = Math.min(goal, Math.max(0, (along - (human ? 1.68 : 2.32)) * 1.24))
       }
+      if (b.band !== 2)
+        for (const a of neighbors)
+          if (a.visible && Math.abs(a.x - p.x) < 9 && Math.abs(a.z - p.z) < 9) avoid(a.x, a.z, 0.76, false)
       if (b.band !== 2) avoid(player.x, player.z, ride.mounted ? 1.07 : 0.84, true)
       if (b.band !== 2 && !ride.mounted) avoid(ride.drive.x, ride.drive.z, 1, true)
       for (const other of pool)
@@ -274,7 +294,9 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     let built = false
     for (const mesh of people) {
       const d = eye.distanceTo(mesh.position)
-      mesh.visible = d < (economy ? 18 : 28)
+      const shift = minute + Math.round(16 * Math.sin(mesh.position.z))
+      mesh.visible =
+        d < (economy ? 18 : 28) && shift >= (mesh.userData.pose === 'seated' ? 357 : 302) && shift < 1335
       if (mesh.visible) mesh.userData.select(d)
     }
     for (const b of pool) {
@@ -310,7 +332,9 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     }
     return true
   }
-  function update(dt, seatedPlayer) {
+  function update(dt, seatedPlayer, now = 420, locals = []) {
+    minute = now
+    neighbors = locals
     const n = Math.ceil(dt / 0.025)
     for (let j = 0; j < n; j++) step(dt / n, seatedPlayer)
     audio.update(pool, camera, time)

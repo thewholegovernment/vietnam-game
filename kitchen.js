@@ -142,7 +142,8 @@ export function kitchen({
         local(tx + s * 0.047, 0, Z + s * 0.569, s > 0 ? Math.PI : 0, () => {
           stool(0, 0, (index + j) % 3 === 0 ? 0x17549c : red)
           if (j === 0 && s === 1) reserve()
-          if (s === -1 && j === 0 && index !== 3 && index !== 8) seat([2, 5, 3, 6, 1, 4][index % 6], 'seated')
+          if (s === -1 && j === 0 && index !== 0 && index !== 3 && index !== 8)
+            seat([2, 5, 3, 6, 1, 4][index % 6], 'seated')
           if (s > 0 && j === 1 && index === 2) seat(4, 'seated')
         })
       }

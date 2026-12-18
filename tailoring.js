@@ -7,7 +7,7 @@ const V = T.Vector3,
   ivory = 0xe9e6d9
 // Section profiles follow the bone between their end points. Rings share
 // vertices around the circumference so normals stay continuous at the seam.
-function tools(parent) {
+export function tools(parent) {
   const simple = parent.userData.simple
   function add(color, geometry, roughness = 0.78) {
     const m = new T.Mesh(geometry, new T.MeshStandardMaterial({ color, roughness }))
@@ -134,8 +134,8 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
   const driver = pose === 'ride',
     passenger = pose === 'passenger',
     bike = driver || passenger,
-    vendor = pose === 'vendor',
-    market = !bike && id >= 9
+    vendor = pose === 'vendor' || pose === 'local',
+    market = pose !== 'local' && !bike && id >= 9
   const long = passenger || id % 2 === 1
   const skin = [0xb87851, 0xd29a73, 0xbf845d, 0xd69e75][id % 4],
     pants = id % 2 ? 0x343039 : 0x303948
@@ -181,6 +181,11 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     (v, a, j) => {
       const fold = 0.005 * Math.sin(a * 8 + j * 0.53 + id) + 0.002 * Math.cos(a * 13 - j)
       v.x = (v.x + fold * Math.sin(a)) * width
+      // Let the shirt hem hang over the articulated trouser waistband.
+      if (pose === 'local' && j < 4) {
+        v.x *= Math.max(1.12, 1.18 / width)
+        v.z *= 1.16
+      }
       v.z +=
         fold * Math.cos(a) +
         (lean * v.y) / 0.463 +
@@ -242,7 +247,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
       v.y -= (bike ? 0.026 : 0.033) * Math.cos(a)
     },
   ).position.copy(collar)
-  if (vendor && id !== 11 && id < 17) {
+  if (pose === 'vendor' && id !== 11 && id < 17) {
     const apron = market ? (id === 10 ? 0x1b574f : 0x812836) : 0x40382d
     rings(
       apron,
@@ -337,6 +342,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
       )
   }
   for (const s of [-1, 1]) {
+    const limbStart = root.children.length
     const hip = p(0.086 * s, 0, 0),
       knee = p(
         (bike ? 0.194 : 0.137) * s,
@@ -390,6 +396,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     foot.oval(bike || id % 4 === 0 ? 0x413e39 : skin, 0, -0.032, 0.045, 0.049, 0.034, 0.111)
     foot.oval(bike ? hair : 0x382c25, 0, -0.024, 0.076, 0.055, 0.04, bike || id % 4 === 0 ? 0.088 : 0.042)
     if (!low) foot.cord(trim, 0.004, [-0.05, -0.024, 0.057], [0, 0.017, 0.066], [0.05, -0.024, 0.057])
+    const armStart = root.children.length
     const shoulder = p(s * 0.159 * width, h - 0.063 + s * 0.009 * Math.sin(id), lean)
     if (rig && s === -1) {
       Object.assign(rig, { shoulder, skin, sleeve: tools })
@@ -488,6 +495,11 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
           0.037 - 0.004 * Math.abs(k - 1),
         ).rotation.x = driver ? 1.04 : 0.36 + k * 0.084
     fingers.oval(skin, -s * 0.034, -0.004, 0.007, 0.014, 0.014, 0.039).rotation.y = -s * 0.38
+    if (pose === 'local') {
+      for (let n = limbStart; n < root.children.length; n++)
+        root.children[n].userData.joint = s * (n < armStart ? 1 : 2)
+      head.userData.joint = 3
+    }
   }
   root.traverse((m) => {
     if (!m.isMesh) return

@@ -207,7 +207,74 @@ export function neighborhoodAudio() {
       v.gain.setTargetAtTime(d > 35 ? 0 : (0.053 + 0.012 * b.speed) / (1 + d * 0.51), t, 0.07)
     }
   }
+  let nextSound = 0,
+    noise
+  function foley(kind, source, camera, muffled) {
+    if (!ctx || !toggle.checked || ctx.currentTime < nextSound) return
+    const freq = {
+      start: 160,
+      chair: 770,
+      sweep: 1200,
+      wash: 2400,
+      water: 1800,
+      coffee: 2350,
+      eat: 1780,
+      shutter: 245,
+      repair: 960,
+      setup: 400,
+      greens: 650,
+    }[kind]
+    if (!freq) return
+    const dx = source.x - camera.position.x,
+      dz = source.z - camera.position.z,
+      dist = Math.hypot(dx, dz)
+    if (dist > 10) return
+    const now = ctx.currentTime
+    nextSound = now + 0.45
+    if (!noise) {
+      noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+      const v = noise.getChannelData(0)
+      for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1
+    }
+    const strike = ['eat', 'coffee', 'repair'].includes(kind)
+    const src = strike ? ctx.createOscillator() : ctx.createBufferSource()
+    if (strike) src.frequency.value = freq
+    else src.buffer = noise
+    const filter = ctx.createBiquadFilter(),
+      g = ctx.createGain(),
+      pan = ctx.createStereoPanner()
+    filter.frequency.value = muffled ? 300 : freq
+    if (kind === 'start' || kind === 'chair') {
+      filter.Q.value = 5
+      filter.frequency.exponentialRampToValueAtTime(freq * 0.46, now + 0.38)
+    }
+    pan.pan.value = Math.max(
+      -1,
+      Math.min(1, (dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y)) / Math.max(1, dist)),
+    )
+    src.connect(filter).connect(g).connect(pan).connect(master)
+    g.gain.value = 0
+    g.gain.linearRampToValueAtTime(
+      (strike ? 0.012 : 0.06) / (1 + 0.42 * dist * dist),
+      now + (strike ? 0.006 : 0.15),
+    )
+    g.gain.exponentialRampToValueAtTime(0.00001, now + (strike ? 0.21 : 0.93))
+    src.start(now)
+    src.stop(now + 1)
+  }
+  function speak(text, d) {
+    if (!toggle.checked || !window.speechSynthesis || speechSynthesis.speaking || document.hidden) return
+    const voice = speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith('vi'))
+    if (!voice) return
+    const phrase = new SpeechSynthesisUtterance(text)
+    phrase.voice = voice
+    phrase.lang = voice.lang
+    phrase.volume = 0.38 / (1 + d * 0.65)
+    speechSynthesis.speak(phrase)
+  }
   return {
+    foley,
+    speak,
     update,
     beep,
     get state() {

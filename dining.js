@@ -1,4 +1,3 @@
-import { visitor } from './patrons.js'
 import { diner } from './diner.js'
 import { seatedCamera } from './seated-camera.js'
 import { spendTime } from './seated.mjs'
@@ -9,8 +8,7 @@ export function dining({ scene, camera, s, shops, root, clock, tr, persist }) {
   const bar = document.createElement('div')
   bar.id = 'breakBar'
   root.append(bar)
-  let extra,
-    actor,
+  let actor,
     shot,
     t = 0,
     exit,
@@ -30,10 +28,6 @@ export function dining({ scene, camera, s, shops, root, clock, tr, persist }) {
     }
     g.updateMatrixWorld(true)
     shot = seatedCamera(scene, camera, g, seat, s.firstPerson)
-    if (!seat.matrix) {
-      extra ??= visitor()
-      scene.add(extra.guest)
-    }
     scene.add(g)
     g.visible = false
     t = cycle = 0
@@ -60,7 +54,6 @@ export function dining({ scene, camera, s, shops, root, clock, tr, persist }) {
     const phase = actor.pose(a.item, seat.height, Math.max(0, t - 1.18), first, blend)
     if (cycle < 3.93 && phase >= 3.93) clink(actor.root.position, camera, a.item === 'meal')
     cycle = phase
-    if (!seat.matrix) extra.walk(t)
     actor.root.updateMatrixWorld(true)
     if (exit === null && (t >= 1.18 || skip) && spendTime(s, skip ? 100 : dt, hot)) exit = t
     const mode = document.body.dataset.input
@@ -82,7 +75,6 @@ export function dining({ scene, camera, s, shops, root, clock, tr, persist }) {
     }
     bar.style.setProperty('--progress', (100 * a.elapsed) / a.total + '%')
     if (exit !== null && t - exit >= 0.88) {
-      extra?.guest.removeFromParent()
       actor.root.removeFromParent()
       shot = null
       delete s.activity
