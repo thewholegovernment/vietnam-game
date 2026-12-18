@@ -3,6 +3,7 @@ import { rainfall, cloudCover } from './rain.js'
 import * as T from 'three'
 const riderBeam = { value: new T.Vector4() }
 export const dusk = { value: 0 }
+export const blackout = { value: 0 }
 export const late = { value: 0 }
 const smooth = T.MathUtils.smoothstep
 // Half-metre voxels, quadratic falloff encoded in linear RGB.
@@ -76,14 +77,14 @@ export function luminaires(scene, frame) {
   function finish() {
     const meshes = [windows, lamps].map((items, j) => {
       const mat = new T.ShaderMaterial({
-        uniforms: { night: dusk, late },
+        uniforms: { night: dusk, late, blackout },
         transparent: true,
         depthWrite: false,
         side: T.DoubleSide,
-        vertexShader: `varying vec2 st;varying vec3 hue;varying float seed;
- void main(){st=uv;hue=instanceColor;seed=fract(dot(instanceMatrix[3].xyz,vec3(.173,.346,.257)));
+        vertexShader: `varying vec2 st;varying vec3 hue;varying float seed,grid;
+ void main(){grid=step(abs(instanceMatrix[3].x),6.)*step(-25.,instanceMatrix[3].z);st=uv;hue=instanceColor;seed=fract(dot(instanceMatrix[3].xyz,vec3(.173,.346,.257)));
  gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
-        fragmentShader: `varying vec2 st;varying vec3 hue;varying float seed;uniform float night,late;
+        fragmentShader: `varying vec2 st;varying vec3 hue;varying float seed,grid;uniform float night,late,blackout;
  void main(){
  float f=1.;
  ${
@@ -97,7 +98,7 @@ export function luminaires(scene, frame) {
  f*=1.-late*step(.4,seed)*.94;
  `
  }
- gl_FragColor=vec4(hue*f,night*.91);}`,
+ gl_FragColor=vec4(hue*f,night*.91*(1.-grid*blackout));}`,
       })
       const mesh = new T.InstancedMesh(new T.PlaneGeometry(), mat, items.length)
       items.forEach(({ matrix, c }, i) => {
@@ -117,6 +118,7 @@ export function luminaires(scene, frame) {
 // Share one interpolated sample across the static and mobile shading paths.
 export function spill(shader, staticSite = false) {
   shader.uniforms.riderBeam = riderBeam
+  shader.uniforms.blackout = blackout
   shader.uniforms.night = dusk
   shader.uniforms.eastLight = { value: eastField }
   shader.uniforms.nightMap = { value: field }
@@ -133,13 +135,14 @@ export function spill(shader, staticSite = false) {
   }
   shader.fragmentShader =
     (staticSite ? '' : 'varying vec3 lampSite;\n') +
-    'uniform vec4 riderBeam; uniform float night,quiet; uniform highp sampler3D nightMap,eastLight;\n' +
+    'uniform vec4 riderBeam; uniform float night,quiet,blackout; uniform highp sampler3D nightMap,eastLight;\n' +
     shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `
  if(night>0.){
  vec3 lightPos=${staticSite ? 'site' : 'lampSite'};
  vec3 localGlow=lightPos.x>47.?texture(eastLight,(lightPos+vec3(-40.,0.,128.))/vec3(256.,16.,144.)).rgb:texture(nightMap,(lightPos+vec3(48.,0.,52.))/vec3(96.,16.,86.)).rgb;
+ if(abs(lightPos.x)<6. && lightPos.z>-25.)localGlow*=1.-blackout;
  vec2 delta=lightPos.xz-riderBeam.xy;
  float reach=dot(delta,riderBeam.zw)-.53;
  if(reach>0. && reach<8.){

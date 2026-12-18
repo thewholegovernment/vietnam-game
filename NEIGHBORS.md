@@ -1,3 +1,35 @@
+# A day in Hẻm 47
+
+These are in-game captures from the Mobile preset. The schedule uses game time. Activities run without accepting a job. Turn on ambient sound to hear voices, tools, kitchen sounds and music.
+
+| When to visit | What to look for |
+| --- | --- |
+| 06:57 | Produce delivery on the main road, coffee regulars in the alley |
+| Around 08:30 | A lottery seller walking through the lane |
+| 10:00 | A motorbike repair on odd days |
+| 11:20 | Wedding canopy on day one and every third day afterward. On other mornings look for bricks and scaffolding instead. |
+| 13:00 | A hammock break near the badminton court |
+| 17:05 | Badminton in dry weather. Approach on a bike and the children clear the lane. |
+| 17:54 | Coffee on low stools across from Cà Phê Hẻm |
+| 19:24 | Supper outside the shop and an onlooker near the chess game |
+| 19:36–19:50 | On day two and every fourth day afterward, local lights and entertainment cut out. Headlights still work. |
+
+![Badminton](review/day-rally.jpg)
+![Meeting for coffee](review/day-tea.jpg)
+![The same corner in a downpour](review/day-rain.jpg)
+![Supper](review/day-beer.jpg)
+![Wedding canopy](review/day-wedding.jpg)
+![Produce truck](review/day-truck.jpg)
+![Alley dog](review/day-dog.jpg)
+
+## Implementation and limits
+
+The existing resident and traffic simulations continue to run. The additional visitors use appointments derived from the saved day and time in `daily.mjs`. Their short approaches and departures are local animations. Their individual paths across town are not saved. The fruit truck is staged during unloading. Temporary structures appear and disappear on schedule. Animals have local routines and proximity reactions. Evening music is synthesized.
+
+## Checks
+
+Run `node check-alley-life.mjs` for the seven-day simulation. With the Vite server on port 5173, run `node check-daylife.mjs` for the browser captures and `node check-flow.mjs --rain` for street traffic. The capture script sets the clock, weather and viewpoint in an isolated browser. Pass a shot name such as `tea` to render just one view.
+
 # Residents of Hẻm 47
 
 Start a normal game and watch from the second stool at Liên’s café. Around

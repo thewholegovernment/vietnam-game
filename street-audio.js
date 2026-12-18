@@ -1,3 +1,4 @@
+import { blackout } from './evening.js'
 import lines from './voices/lines.json'
 import url from './voices/street.mp3?url'
 
@@ -100,6 +101,27 @@ export function soundscape(ctx, output, noise) {
   site(23, -8, 340, 990, 'call', 43, 'Rau tươi mới về nè!')
   site(1.56, 4, 330, 1320, 'ice', 8)
   site(215, -87, 360, 1170, 'ice', 11)
+  for (const [x, z] of [
+    [-1.6, -12],
+    [23, -8],
+    [215, -87],
+    [1.6, -5],
+  ]) {
+    site(x, z, 334, 1280, 'kitchen', 7)
+    site(x, z, 368, 1260, 'ice', 13)
+  }
+  site(-2.2, 6, 1095, 1285, 'karaoke', 5)
+  site(217, -78, 1110, 1300, 'karaoke', 6)
+  site(1.5, -18, 492, 648, 'hammer', 6)
+  site(0, 6, 320, 1090, 'sparrow', 12)
+  let works = false,
+    phrase = 0
+  function tap(p, camera) {
+    if (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 10) return
+    const out = channel(p.x, p.z, camera, 0.7, 5600)
+    hit(out, 0, 820, 280, 0.056, 0.076)
+    hit(out, 0, 3400, 0, 0.09, 0.24, 'noise')
+  }
   function update(camera, min, rain, indoor) {
     inside = indoor
     const now = ctx.currentTime
@@ -109,6 +131,9 @@ export function soundscape(ctx, output, noise) {
       if (now < s.due || min < s.start || min >= s.end) continue
       const d = Math.hypot(s.x - camera.position.x, s.z - camera.position.z)
       if (d > 10 || (s.kind === 'tin' && rain < 0.08)) continue
+      if (blackout.value && Math.abs(s.x) < 6 && ['tv', 'karaoke'].includes(s.kind)) continue
+      if (s.kind === 'hammer' && !works) continue
+      if (rain > 0.2 && (s.kind === 'sparrow' || s.kind === 'hens')) continue
       if (['tv', 'call', 'chat'].includes(s.kind)) {
         if (now < busy || now < (previous || 0)) continue
         const line =
@@ -132,6 +157,29 @@ export function soundscape(ctx, output, noise) {
       } else {
         const out = channel(s.x, s.z, camera, 1, 6800)
         if (s.kind === 'ice') clink(out)
+        if (s.kind === 'sparrow' && !rain)
+          for (let i = 0; i < 3; i++) hit(out, 0.18 * i, 2700 + i * 120, 4200, 0.114, 0.027)
+        if (s.kind === 'kitchen' || s.kind === 'hammer') {
+          const tools = s.kind === 'hammer'
+          if (!tools) for (let i = 0; i < 4; i++) hit(out, i * 0.43, 5200, 0, 0.81, 0.23, 'noise', 0.14)
+          for (let i = 0; i < 5; i++) {
+            const t = i * (tools ? 0.49 : 0.182) + 0.02 * Math.random()
+            hit(out, t, tools ? 945 : 351, tools ? 764 : 115, tools ? 0.31 : 0.088, 0.062, 'triangle')
+            hit(out, t, 1700, 0, 0.069, 0.17, 'noise')
+          }
+        }
+        if (s.kind === 'karaoke') {
+          const tune = [
+            [0, 4, 7, 9, 7, 4, 2, 4],
+            [7, 9, 12, 9, 7, 4, 2, 0],
+          ][phrase++ % 2]
+          for (const [j, n] of tune.entries()) {
+            const f = 196 * 2 ** (n / 12)
+            hit(out, j * 0.44, f * 0.98, f, 0.67, 0.042, 'triangle', 0.1)
+            hit(out, j * 0.44, f * 2, f * 2, 0.54, 0.013, 'sine', 0.08)
+            if (j % 2 === 0) hit(out, j * 0.44, 98, 96, 0.77, 0.048, 'sine')
+          }
+        }
         if (s.kind === 'dog')
           for (const t of [0, 0.31]) {
             hit(out, t, 335, 118, 0.24, 0.052, 'sawtooth', 0.027)
@@ -156,6 +204,10 @@ export function soundscape(ctx, output, noise) {
     }
   }
   return {
+    tap,
+    set works(v) {
+      works = v
+    },
     say,
     update,
     ready,

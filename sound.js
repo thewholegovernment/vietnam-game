@@ -1,6 +1,6 @@
 import { soundscape } from './street-audio.js'
 import { rainfall, shelter } from './rain.js'
-import { dusk, late } from './evening.js'
+import { blackout, dusk, late } from './evening.js'
 // One firing pulse per two revolutions of the four-stroke single.
 export function bikeAudio() {
   let ctx, motor, gain, volume
@@ -161,7 +161,10 @@ export function neighborhoodAudio() {
     )
     // Two muffled sources behind house fronts. Shape a sung melody
     // and the changing syllable envelope of a TV without audio files.
-    const evening = minute >= 1050 && minute < 1320 ? (inside ? 0.28 : 1) * dusk.value : 0
+    const evening =
+      !(blackout.value && eye.x < 150) && minute >= 1050 && minute < 1320
+        ? (inside ? 0.28 : 1) * dusk.value
+        : 0
     if (
       evening > 0 ||
       backing.gain.value > 0.00001 ||

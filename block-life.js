@@ -1,3 +1,4 @@
+import { alleyLife } from './alley-life.js'
 import { canChat, conversation } from './ties.mjs'
 import { shifts, separate } from './population.mjs'
 import * as T from 'three'
@@ -48,6 +49,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
     last = 0,
     previous,
     voiceAt = 0
+  const extras = alleyLife(scene, shade, ride, life, s, camera)
   const parked = []
   // Bucket the registered street furniture once. Leave the restaurant
   // doorway and the two designated seat approaches to the room path.
@@ -155,6 +157,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
         a.soundAt = time + 2.4 + 2 * Math.sin(a.i + time) ** 2
       }
     }
+    extras.status = extras.update(time, elapsed, watch, game.street.wet, roster, population.staff)
     const min = s.time % 1440
     for (const door of doors) {
       const { panel, shop, y } = door
@@ -182,6 +185,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
   }
   return {
     roster,
+    extras,
     update,
     population,
     save() {

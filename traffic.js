@@ -487,7 +487,9 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     if (coats.visible) coats.instanceMatrix.needsUpdate = coats.instanceColor.needsUpdate = true
     lamps(time)
   }
+  const temporary = []
   function clear(x, z, r) {
+    for (const b of temporary) if (Math.abs(x - b.x) < r + b.w && Math.abs(z - b.z) < r + b.d) return false
     if (z > -29) return true
     for (const a of crossing) if (Math.hypot(x - a.x, z - a.z) < r + 0.24 && a.visible) return false
     for (const b of pool) {
@@ -538,5 +540,5 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     for (let j = 0; j < n; j++) step(dt / n, seatedPlayer)
     audio.update(pool, camera, time, minute)
   }
-  return { display, update, pool, clear, people, audio, crossing }
+  return { temporary, display, update, pool, clear, people, audio, crossing }
 }

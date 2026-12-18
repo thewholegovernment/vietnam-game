@@ -71,6 +71,7 @@ export function staticLook(id, pose) {
   ][id % 17]
 }
 export function look(a) {
+  if (a.p?.look) return a.p.ride && a.action === 'travel' ? 'zip' : a.p.look
   const i = a.i,
     k = a.action
   const home = a.place === 'h' && k !== 'travel'

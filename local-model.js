@@ -17,7 +17,7 @@ function body(a, low) {
     group.userData.years = a.p.age
     group.userData.outfit = outfit
     group.userData.riding = riding
-    group.userData.feminine = [1, 2, 4, 7, 8, 12, 15, 20, 22, 24, 35].includes(a.i)
+    group.userData.feminine = a.p.woman || [1, 2, 4, 7, 8, 12, 15, 20, 22, 24, 35].includes(a.i)
     group.userData.full = [6, 7, 9].includes(a.i)
     tailor(group, [8, 5, 1, 6, 3, 0, 2, 7, 3, 4, 8, 2, 5, 0, 6, 7][a.i % 16], 'local', 0.79, a.p.shirt, low)
     for (const part of group.children)
@@ -116,6 +116,40 @@ function accessory(kind) {
       for (const part of g.children) {
         part.position.multiplyScalar(0.49)
         part.scale.multiplyScalar(0.49)
+      }
+    }
+    if (kind === 'racket') {
+      cord(0x2c437b, 0.009, [0, 0, 0], [0, 0.31, 0])
+      const edge = Array.from({ length: 25 }, (_, j) => [
+        0.107 * Math.sin((j * Math.PI) / 12),
+        0.46 + 0.15 * Math.cos((j * Math.PI) / 12),
+        0,
+      ])
+      cord(0xd44522, 0.009, ...edge)
+      for (let j = -4; j <= 4; j++) {
+        const r = Math.sqrt(1 - (j / 5) ** 2)
+        cord(0xffefcd, 0.002, [j * 0.021, 0.46 - 0.15 * r, 0], [j * 0.021, 0.46 + 0.15 * r, 0])
+        cord(0xffefcd, 0.002, [-0.107 * r, 0.46 + j * 0.03, 0], [0.107 * r, 0.46 + j * 0.03, 0])
+      }
+    }
+    if (kind === 'crate') {
+      const m = new T.Mesh(
+        new T.BoxGeometry(0.39, 0.22, 0.31),
+        new T.MeshStandardMaterial({ color: 0x286e4b }),
+      )
+      g.add(m)
+      for (let j = -1; j <= 1; j++)
+        for (let i = -1; i <= 1; i++) oval(0xe69228, j * 0.116, 0.13, i * 0.093, 0.052, 0.056, 0.053)
+    }
+    if (kind === 'tickets') {
+      for (let i = -4; i <= 4; i++) {
+        const m = new T.Mesh(
+          new T.BoxGeometry(0.081, 0.16, 0.003),
+          new T.MeshStandardMaterial({ color: [0xe0a336, 0xc94340, 0x91bbac][(i + 4) % 3] }),
+        )
+        m.position.set(i * 0.018, 0.05, 0.004 * i)
+        m.rotation.z = -i * 0.16
+        g.add(m)
       }
     }
     if (kind === 'cat') {
@@ -371,6 +405,10 @@ export function localModel(a, shade) {
     if ((!a.ownChassis && a.p.bike !== null) || k === 'repair' || k === 'wash') {
       const bike = put('bike' + (a.p.bike ?? 0), -0.24 * (1 - ride), 0, 0.61 * (1 - ride) + 0.025)
       bike.rotation.y = (1 - ride) * Math.PI * 0.5
+      if (a.p.ride) {
+        bike.position.set(1.24 * (1 - ride), 0, 0.025)
+        bike.rotation.y = -a.yaw * (1 - ride)
+      }
     }
 
     if (a.wet && !a.stop && (onBike || a.moving)) put(onBike ? 'poncho' : 'slicker', 0, 0, 0)
@@ -404,6 +442,11 @@ export function localModel(a, shade) {
       const puff = Math.max(0, Math.sin(t * 0.8))
       right.set(0.19 - 0.15 * puff, 1 + 0.41 * puff, 0.25 - 0.054 * puff)
       put('cigarette', right.x, right.y, right.z)
+    } else if (k === 'crate') {
+      const y = 0.94 + 0.09 * Math.sin(t * 2)
+      left.set(-0.2, y, 0.33)
+      right.set(0.2, y, 0.33)
+      put('crate', 0, y, 0.33)
     } else if (k === 'carry') {
       left.set(-0.17, 1, 0.27)
       right.set(0.073, 1.17, 0.232)
@@ -440,6 +483,17 @@ export function localModel(a, shade) {
       put('hose', -0.13, 0.88, 0.34)
       put('pail', -0.38, 0, 0.16)
       nod = 0.33
+    } else if (k === 'rally') {
+      right.set(0.18, 1.14 + 0.33 * a.stroke, 0.28 + 0.21 * a.stroke)
+      nod = -0.32 * (1 - a.stroke)
+      put('racket', right.x, right.y, right.z, 0.17 + 0.45 * a.stroke)
+    } else if (k === 'tickets') {
+      right.set(0.13, 1.16 + 0.06 * Math.sin(t * 3), 0.34)
+      put('tickets', right.x, right.y, right.z)
+    } else if (k === 'watch') {
+      left.set(0.036, 1.02, 0.21)
+      right.set(-0.073, 1.08, 0.23)
+      nod = 0.29
     } else if (k === 'phone') {
       left.set(-0.075, 1.24, 0.326)
       right.set(0.045, 1.214 + idle, 0.318)
@@ -526,7 +580,7 @@ export function localModel(a, shade) {
       if (item?.visible) item.position.add(L).sub(left)
     }
     if (k === 'fan') parts.sheet.position.add(L).sub(left)
-    for (const name of ['spanner', 'sticks', 'cigarette']) {
+    for (const name of ['spanner', 'sticks', 'cigarette', 'racket', 'tickets']) {
       const item = parts[name]
       if (item?.visible) item.position.add(R).sub(right)
     }
