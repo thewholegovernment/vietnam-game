@@ -250,7 +250,7 @@ kbd,
   content: 'E';
 }
 [data-input='pad'] #mount:before {
-  content: '✕';
+  content: '△';
   border-radius: 50%;
 }
 #mount,
@@ -868,4 +868,19 @@ body:not([data-input='touch']) #controls button[aria-pressed='false'] {
 }
 body:has(dialog[open]) #receipt {
   visibility: hidden;
+}
+.tuning label {
+  display: block;
+  margin: 12px 0;
+}
+.tuning output,
+.tuning input[type='checkbox'] {
+  float: right;
+  color: var(--gold);
+}
+.tuning input[type='range'] {
+  display: block;
+  width: 100%;
+  padding: 0;
+  accent-color: var(--gold);
 }

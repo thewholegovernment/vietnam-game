@@ -1,3 +1,4 @@
+import { tune } from './handling.mjs'
 import { footprints } from './hud.js'
 import { eastBound } from './network.mjs'
 import { avenue } from './avenue.js'
@@ -1555,14 +1556,14 @@ function applySize() {
   canvas.style.width = width + 'px'
   canvas.style.height = height + 'px'
   camera.aspect = width / height
-  camera.fov = ride.mounted && camera.aspect < 0.75 ? 83 : 63
+  camera.fov = ride.mounted ? Math.min(100, tune.fov + (camera.aspect < 0.75 ? 14 : 0)) : 63
   camera.updateProjectionMatrix()
   resizePending = false
 }
 onkeydown = (e) => {
   if (game.paused || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('details')) return
   keys[e.code] = 1
-  if (dev && !game.state.inside && e.code === 'KeyR') {
+  if (dev && !ride.mounted && !game.state.inside && e.code === 'KeyR') {
     reset()
     ride.reset()
     Object.assign(game.player, { x: camera.position.x, z: camera.position.z })
@@ -1660,8 +1661,12 @@ export const game = courier({
 ride.onChange = () => {
   if (!ride.mounted)
     Object.assign(game.player, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y })
+  resizePending = true
   game.persist()
 }
+document.addEventListener('handlingchange', () => {
+  resizePending = dirty = true
+})
 const body = embodiment(scene, camera),
   stride = new V()
 let phase = 0,

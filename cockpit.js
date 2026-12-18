@@ -21,6 +21,10 @@ export function cockpit(steering, h) {
     part(skin, x - s * 43, h - 4, -286, 14, 15, 39)
     const hand = new T.Group()
     hand.add(...arms.children.slice(start))
+    for (const child of hand.children) {
+      child.position.y -= h
+      child.position.z += 270
+    }
     hands.push(hand)
     arms.add(hand)
   }
@@ -35,7 +39,12 @@ export function cockpit(steering, h) {
     hands.forEach((hand, i) => {
       const away = 1 - Math.min(1, (d.reach ?? 1) * (i === 0 ? 1.16 : 1))
       hand.visible = away < 0.995
-      hand.position.set((i ? 1 : -1) * 78 * away, -246 * away + 98 * Math.sin(Math.PI * away), -426 * away)
+      hand.rotation.x = i === 0 ? -0.26 * (d.throttle || 0) : 0
+      hand.position.set(
+        (i ? 1 : -1) * 78 * away,
+        h - 246 * away + 98 * Math.sin(Math.PI * away),
+        -270 - 426 * away,
+      )
     })
     fuel.scale.x = Math.max(0.001, d.fraction * 35)
     fuel.position.x = -87 + fuel.scale.x
@@ -44,7 +53,9 @@ export function cockpit(steering, h) {
     )
     fingers.forEach(
       (f, i) =>
-        (f.rotation.x = 0.39 + (i < 4 ? (d.braking ? 0.55 : -(d.throttle || 0) * 0.2) : d.clutch ? 0.55 : 0)),
+        (f.rotation.x =
+          0.39 +
+          (i < 4 ? (d.braking ? 0.55 * (d.pressure || 0) : -(d.throttle || 0) * 0.2) : d.clutch ? 0.55 : 0)),
     )
     key.visible = d.key
     key.rotation.z = d.engine ? 1.45 : 0.1

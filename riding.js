@@ -1,3 +1,5 @@
+import { tune } from './handling.mjs'
+import { fleet } from './fleet.js'
 import { clip, ease } from './motion.js'
 import { specs, permission, consume, clearance, clearOf } from './garage.mjs'
 import { rainfall } from './rain.js'
@@ -30,21 +32,32 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     pan = 0,
     tilt = 0,
     paused = false
-  const buttons = new Map()
+  const pad = { gas: 0, brake: 0 },
+    buttons = new Map()
+  let idle = 0,
+    behind = 0,
+    reverseDelay = 0
+  const neutral = -0.245
   const clamp = (v, n) => Math.min(n, Math.max(-n, v))
   function sync() {
     if (!mounted) return
     drive.fraction = current.fuel / drive.spec.tank
     model.sync(drive, true, false)
     const { x, z, yaw, lean, pitch, heave, speed, gear, blocked } = drive
-    const side = Math.sin(lean) * 0.58,
-      seat = camera.aspect < 0.75 ? 0.54 : 0.425
+    const side = Math.sin(lean) * 0.57,
+      seat = (camera.aspect < 0.75 ? 0.5 : 0.395) + pitch * 1.15
     camera.position.set(
       x - seat * Math.sin(yaw) + side * Math.cos(yaw),
-      1.395 + heave - 0.08 * lean * lean,
+      1.414 + (fleet[current.name][1] - 750) / 1000 + 0.65 * heave - 0.08 * lean * lean,
       z - seat * Math.cos(yaw) - side * Math.sin(yaw),
     )
-    camera.rotation.set(-0.31 + pitch + tilt, yaw - Math.PI + pan, 0.48 * lean, 'YXZ')
+    const anticipation = clamp(drive.yawRate * tune.lead, 0.14) * Math.min(1, Math.abs(speed) * 0.45)
+    camera.rotation.set(
+      neutral + 0.54 * pitch + tilt + behind * 0.17,
+      yaw - Math.PI + pan * (1 - behind) + behind * Math.PI + anticipation,
+      tune.roll * lean,
+      'YXZ',
+    )
     const number = String(Math.round(Math.abs(speed) * 3.6))
     const info = blocked
       ? drive.vi
@@ -129,7 +142,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       p.z = foot.z + (p.z - lateral * Math.sin(yaw) - foot.z) * approach
       p.y = foot.y + (p.y - foot.y) * seat + 0.105 * lift - 0.033 * settle
       camera.rotation.set(
-        foot.pitch + (-0.31 + tilt - foot.pitch) * ease(u) - 0.35 * Math.sin(Math.PI * u),
+        foot.pitch + (neutral + tilt - foot.pitch) * ease(u) - 0.35 * Math.sin(Math.PI * u),
         foot.yaw + angleDelta(view, foot.yaw) * ease(u, 0, 0.87),
         side * 0.082 * lift,
       )
@@ -181,6 +194,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       drive.reset({ x: pose.x, z: pose.z, yaw: pose.yaw })
       Object.assign(drive, {
         spec: specs[b.name],
+        base: fleet[b.name][0] / 1000,
         mounted: true,
         key: !drive.real,
         engine: !drive.real && b.fuel > 0,
@@ -188,7 +202,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         signal: 0,
         clutch: false,
       })
-      pan = tilt = 0
+      pan = tilt = behind = idle = reverseDelay = 0
       mounted = true
       paused = false
       audio.start()
@@ -279,7 +293,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       },
       [
         [0.18, 'step'],
-        [0.58, 'step'],
+        [0.57, 'step'],
       ],
     )
     transition = (dt) => {
@@ -294,8 +308,12 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   for (const button of panel.querySelectorAll('button')) {
     button.onpointerdown = (e) => {
       button.setPointerCapture(e.pointerId)
-      buttons.set(e.pointerId, button.dataset.key)
+      buttons.set(e.pointerId, { key: button.dataset.key, y: e.clientY, value: 1 })
       button.classList.add('held')
+    }
+    button.onpointermove = (e) => {
+      const held = buttons.get(e.pointerId)
+      if (held) held.value = Math.max(0.13, Math.min(1, 1 - (e.clientY - held.y) / 38))
     }
     button.onlostpointercapture =
       button.onpointerup =
@@ -306,7 +324,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         }
   }
   const input = { turn: 0, gas: 0, brake: false, back: false }
-  let reverseDelay = 0
+
   function tick(dt, mx, mz) {
     if (!mounted) {
       prompt()
@@ -318,15 +336,15 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     }
     if (paused) return false
     let steer = (keys.KeyA || 0) - (keys.KeyD || 0) - mx
-    let throttle = Math.max(keys.KeyW || 0, Math.min(1, -mz)),
-      brake = keys.Space || mz > 0.15
-    let back = keys.KeyB,
-      honk = keys.KeyH
-    for (const value of buttons.values()) {
+    let throttle = Math.max(pad.gas, keys.KeyW || 0, Math.min(1, -mz)),
+      brake = keys.Space || Math.max(pad.brake, Math.min(1, mz))
+    let back = keys.KeyB || pad.back,
+      honk = keys.KeyH || pad.horn
+    for (const { key: value, value: pressure } of buttons.values()) {
       if (value === 'left') steer++
       if (value === 'right') steer--
-      if (value === 'gas') throttle = 1
-      if (value === 'brake') brake = true
+      if (value === 'gas') throttle = pressure
+      if (value === 'brake') brake = pressure
       if (value === 'back') back = true
       if (value === 'horn') honk = true
     }
@@ -341,12 +359,34 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       brake = true
     } else back = true
     if (drive.speed < 0 && !back) brake = true
+    const rear = keys.KeyR || pad.rear ? 1 : 0
+    if (Math.abs(behind - rear) > 0.0001) {
+      behind += (rear - behind) * (1 - Math.exp(-18 * dt))
+      looking = true
+    }
+    idle += dt
+    if (
+      tune.center &&
+      idle > 0.85 &&
+      Math.abs(drive.speed) > 0.45 &&
+      !rear &&
+      Math.abs(pan) + Math.abs(tilt) > 0.001
+    ) {
+      pan *= Math.exp(-4 * dt)
+      tilt *= Math.exp(-4 * dt)
+      looking = true
+    }
+    input.slow = !!(keys.ShiftLeft || keys.ShiftRight)
     input.turn = steer
     input.gas = brake || back ? 0 : throttle
     input.brake = brake
     input.back = back
     const active = !!(
       drive.speed ||
+      looking ||
+      drive.support < 0.995 ||
+      drive.throttle > 0.001 ||
+      Math.abs(drive.yawRate) > 0.001 ||
       input.gas ||
       brake ||
       back ||
@@ -362,14 +402,14 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     if (drive.engine) input.gas *= drive.spec.reliability
     const old = drive.travel
     drive.braking = !!brake
-    drive.throttle = input.gas
+    drive.brakeAmount = Number(brake)
     drive.fraction = current.fuel / drive.spec.tank
     drive.advance(dt, input)
     if (drive.engine) {
       consume(current, drive.travel - old, dt, input.gas)
       if (!current.fuel) drive.engine = false
     }
-    audio.update(drive.rpm * (0.88 + drive.spec.power * 0.02), input.gas, honk, drive.engine)
+    audio.update(drive.rpm * (0.88 + drive.spec.power * 0.02), drive.throttle, honk, drive.engine)
     if (active || looking || drive.signal) sync()
     prompt()
     looking = false
@@ -415,8 +455,9 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   function look(dx, dy) {
     if (transition) return
     looking = true
-    pan = clamp(pan - dx * 0.004, 1.45)
-    tilt = clamp(tilt - dy * 0.004, 1.13)
+    idle = 0
+    pan = clamp(pan - dx * 0.004 * tune.look, 1.62)
+    tilt = clamp(tilt - dy * 0.004 * tune.look, 1.21)
   }
   addEventListener('blur', () => {
     paused = true
@@ -429,6 +470,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   sync()
   action.textContent = (touch ? '' : 'E · ') + 'Ride Honda Dream'
   const api = {
+    pad,
     tick,
     turnAround,
     silence() {

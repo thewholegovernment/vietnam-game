@@ -1,0 +1,137 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Hẻm 47 · Chassis test</title>
+<style>
+  body {
+    background: #10171e;
+    color: #f8fafc;
+    font: 14px system-ui;
+    margin: auto;
+    display: flex;
+    max-width: 1100px;
+    gap: 26px;
+  }
+  main {
+    flex: 1;
+  }
+  aside {
+    width: 270px;
+    max-height: 96vh;
+    overflow: auto;
+    padding: 12px;
+  }
+  canvas {
+    width: 100%;
+    max-height: 78vh;
+  }
+  label {
+    display: block;
+    margin: 9px 0;
+  }
+  output {
+    float: right;
+    color: #ffd28a;
+  }
+  button,
+  select {
+    padding: 9px;
+    background: #263646;
+    color: white;
+    border: 0;
+  }
+  input[type='range'] {
+    width: 100%;
+    accent-color: #ffd28a;
+  }
+  strong {
+    color: #ffd28a;
+    float: right;
+  }
+</style>
+<main>
+  <h2>Hẻm 47　 /　 Chassis test</h2>
+  <select></select>
+  <button>Restart</button><strong></strong>
+  <p>W · throttle　A / D · steer　Shift · crawl　Space · brake　B · reverse</p>
+  <canvas width="800" height="700"></canvas>
+</main>
+<aside></aside>
+<script type="module">
+  import { course, courses } from './course.mjs'
+  import { sliders, bindTuning } from './ride-settings.js'
+  import { analog, tune } from './handling.mjs'
+  const $ = (s) => document.querySelector(s),
+    select = $('select'),
+    ctx = $('canvas').getContext('2d')
+  select.innerHTML = Object.keys(courses)
+    .map((k) => '<option>' + k + '</option>')
+    .join('')
+  $('aside').innerHTML = sliders(true) + sliders()
+  bindTuning($('aside'))
+  let state,
+    time,
+    keys = {},
+    last = performance.now()
+  function reset() {
+    state = course(select.value)
+    time = 0
+  }
+  select.onchange = $('button').onclick = reset
+  reset()
+  onkeydown = (e) => {
+    keys[e.code] = 1
+    if (e.code === 'Space') e.preventDefault()
+  }
+  onkeyup = (e) => delete keys[e.code]
+  onblur = () => (keys = {})
+  function update(now) {
+    const dt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    const { bike: b, points, traffic } = state
+    const pad = navigator.getGamepads()[0]
+    const trigger = (i) => analog(pad?.buttons[i]?.value || 0, 0.035, tune.trigger)
+    state.update((time += dt))
+    b.advance(dt, {
+      turn: (keys.KeyA || 0) - (keys.KeyD || 0) - analog(pad?.axes[0] || 0),
+      gas: keys.KeyW || trigger(7),
+      slow: keys.ShiftLeft,
+      brake: keys.Space || trigger(6),
+      back: keys.KeyB || pad?.buttons[1]?.pressed,
+    })
+    $('strong').textContent =
+      (3.6 * b.speed).toFixed(1) +
+      ' km/h　' +
+      ((b.steer * 180) / Math.PI).toFixed(1) +
+      '°　' +
+      (b.blocked ? 'Contact' : '')
+    const scale = 34
+    ctx.setTransform(-scale, 0, 0, -scale, 400 + b.x * scale, 490 + b.z * scale)
+    ctx.fillStyle = '#1c2831'
+    ctx.fillRect(b.x - 14, b.z - 8, 28, 24)
+    ctx.fillStyle = '#4b5c66'
+    for (let x = Math.floor(b.x) - 12; x < b.x + 12; x += 0.25)
+      for (let z = Math.floor(b.z) - 7; z < b.z + 16; z += 0.25)
+        if (!b.lane.clear(x, z, 0.125)) ctx.fillRect(x - 0.125, z - 0.125, 0.26, 0.26)
+    ctx.beginPath()
+    for (const p of points) ctx.lineTo(...p)
+    ctx.lineWidth = 0.05
+    ctx.strokeStyle = '#ffd28a'
+    ctx.stroke()
+    ctx.fillStyle = '#ef9071'
+    for (const p of traffic) {
+      ctx.beginPath()
+      ctx.arc(...p, 0.48, 0, 2 * Math.PI)
+      ctx.fill()
+    }
+    ctx.translate(b.x, b.z)
+    ctx.rotate(-b.yaw)
+    ctx.fillStyle = '#eff7ff'
+    ctx.fillRect(-0.25, -0.88, 0.5, 1.76)
+    ctx.translate(0, 0.605)
+    ctx.rotate(-b.steer)
+    ctx.fillStyle = '#da9522'
+    ctx.fillRect(-0.36, -0.08, 0.72, 0.16)
+    requestAnimationFrame(update)
+  }
+  requestAnimationFrame(update)
+</script>

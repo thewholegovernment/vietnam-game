@@ -62,7 +62,65 @@ try {
     else await page.keyboard.up(key)
     await step(10)
   }
-  if (process.argv.includes('--pad')) {
+  if (process.argv.includes('--bike-pad')) {
+    await page.evaluate(() => {
+      const { ride, camera } = g
+      const pad = {
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })),
+      }
+      Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] })
+      function hold(i, value, n = 1) {
+        pad.buttons[i] = { value, pressed: value > 0.5 }
+        framesFor(n)
+      }
+      function press(i) {
+        hold(i, 1)
+        hold(i, 0)
+      }
+      function check(ok, name) {
+        if (!ok) throw Error(name)
+      }
+      press(0)
+      pad.axes[1] = -1
+      framesFor(113)
+      pad.axes[1] = 0
+      framesFor(10)
+      press(3)
+      framesFor(23)
+      check(ride.mounted, 'triangle mount')
+      const yaw = camera.rotation.y
+      pad.axes[2] = 0.5
+      framesFor(5)
+      pad.axes[2] = 0
+      check(Math.abs(camera.rotation.y - yaw) > 0.1, 'independent look')
+      hold(5, 1, 10)
+      check(Math.abs(camera.rotation.y - yaw) > 3, 'rear view')
+      hold(5, 0, 12)
+      hold(2, 1)
+      check(ride.pad.horn, 'square')
+      hold(2, 0)
+      pad.axes[0] = 0.45
+      framesFor(8)
+      check(ride.drive.steer < -0.05 && ride.drive.steer > -0.45, 'steering curve')
+      pad.axes[0] = 0
+      framesFor(10)
+      hold(7, 0.33, 10)
+      check(ride.input.gas > 0 && ride.input.gas < 0.33, 'partial trigger')
+      hold(7, 0)
+      hold(6, 0.4)
+      check(ride.input.brake > 0 && ride.input.brake < 0.4, 'partial brake')
+      hold(6, 1, 12)
+      hold(6, 0)
+      hold(1, 1, 5)
+      check(ride.drive.speed < 0, 'walk back')
+      hold(1, 0, 10)
+      press(3)
+      framesFor(21)
+      check(!ride.mounted, 'triangle park')
+    })
+    console.log('Simulated standard gamepad bike controls passed')
+  } else if (process.argv.includes('--pad')) {
     await page.evaluate(() => {
       const pad = {
         axes: [0, 0, 0, 0],
@@ -92,7 +150,7 @@ try {
       press(9)
       choose('save')
       if (!localStorage.getItem('hem47.courier.1.manual')) throw Error('No manual save')
-      press(3)
+      press(8)
       choose('map')
       choose('phone')
       choose('accept')

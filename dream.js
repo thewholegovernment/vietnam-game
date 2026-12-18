@@ -1,6 +1,6 @@
 import { cockpit } from './cockpit.js'
 import * as T from 'three'
-import { motorcycle, pack } from './fleet.js'
+import { motorcycle, pack, fleet } from './fleet.js'
 
 // Each moving part gets a single packed draw per finish. Keep model-space
 // pivots in millimetres, then submit metre-scale transforms to the alley shader.
@@ -142,8 +142,8 @@ export function vehicleModel(scene, materials, shade, name, options) {
     chassis.rotation.set(-d.pitch, 0, riding ? -d.lean : 0.13)
     chassis.position.y = d.heave * 1000
     // Offset wheel travel against chassis heave and brake dive.
-    front.position.y = fy - 1000 * d.heave - 605 * d.pitch
-    rear.position.y = ry - 1000 * d.heave + 605 * d.pitch
+    front.position.y = fy - 1000 * d.heave - (fleet[name][0] / 2) * d.pitch
+    rear.position.y = ry - 1000 * d.heave + (fleet[name][0] / 2) * d.pitch
     steering.rotation.y = riding ? d.steer : initial ? -0.19 : 0
     front.rotation.x = d.travel / 0.279
     rear.rotation.x = d.travel / 0.286

@@ -185,6 +185,16 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
           dz = z - p.z
         const along = dx * dir.x + dz * dir.z,
           side = dx * dir.z - dz * dir.x
+        // Across an alley mouth, keep the crossing corridor clear instead
+        // of swerving along it and stopping beside the rider's front tyre.
+        if (human && ride.mounted && Math.abs(noseX * dir.x + noseZ * dir.z) < 0.4) {
+          const approach = (dx * noseX + dz * noseZ) / 0.66
+          const range = 1.7 + Math.min(3.5, Math.max(0, player.speed) * 0.75)
+          if (along > 1.18 && along < 9 && approach < 1.5 && approach > -range) {
+            goal = Math.min(goal, Math.max(0, (along - 2.25) * 1.55))
+          }
+          return
+        }
         if (human && along >= -2.1 && along < 7 && !corner && Math.abs(side + b.offset) < r + 0.24)
           target = side + b.offset > 0 ? -1.32 : 1.32
         if (along < -0.25 || along > 8 || Math.abs(side) > r + 0.24) return

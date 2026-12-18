@@ -1,3 +1,4 @@
+import { analog, tune } from './handling.mjs'
 export function inputs({ act, dialog, ride, look, keys }) {
   const body = document.body
   let mode,
@@ -24,17 +25,26 @@ export function inputs({ act, dialog, ride, look, keys }) {
     const n = items.indexOf(document.activeElement)
     items[(n + step + items.length) % items.length]?.focus()
   }
+  let reverse = false
   function poll(dt) {
+    ride.pad.brake = ride.pad.gas = 0
+    ride.pad.back = ride.pad.rear = ride.pad.horn = false
+
     const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean)
     axis = [0, 0]
     if (!pad) {
+      reverse = false
       if (mode === 'pad') change('keys')
       prev = []
       return axis
     }
     const held = pad.buttons.map((b) => b.pressed),
       tap = (i) => held[i] && !prev[i]
-    const a = pad.axes.map((x) => (Math.abs(x) < 0.17 ? 0 : x))
+    const a = pad.axes.map((x, i) =>
+      i < 2 ? analog(x, tune.dead, ride.mounted ? tune.curve : 1) : analog(x, tune.lookDead, tune.curve),
+    )
+    const trigger = (i) => analog(pad.buttons[i]?.value || 0, 0.035, tune.trigger)
+    if (trigger(6) || trigger(7)) change('pad')
     if (held.some((v, i) => v && tap(i)) || a.some(Boolean)) change('pad')
     if (mode === 'pad') {
       if (tap(9)) act(dialog.open ? 'close' : 'pause')
@@ -51,20 +61,31 @@ export function inputs({ act, dialog, ride, look, keys }) {
             el.selectedIndex = Math.max(0, Math.min(el.length - 1, el.selectedIndex + n))
             el.dispatchEvent(new Event('change'))
           } else if (el?.type === 'number' || el?.type === 'range') {
-            el.value = +el.value + n * (el.id === 'amount' ? 1000 : 1)
+            el.value = +el.value + n * (el.id === 'amount' ? 1000 : Number(el.step) || 1)
             el.dispatchEvent(new Event('input'))
           } else navigate(n)
         }
         dialog.scrollTop += (a[3] || 0) * dt * 550
       } else {
-        if (tap(3)) act('phone')
-        else if (tap(0)) act('primary')
-        else if (tap(2)) act('alternate')
-        else if (ride.mounted) {
+        if (tap(8)) act('phone')
+        else if (tap(3)) ride.toggle()
+        else if (!ride.mounted) {
+          if (tap(0)) act('primary')
+          else if (tap(2)) act('alternate')
+        } else {
+          if (tap(1)) reverse = Math.abs(ride.drive.speed) < 0.16
+          if (!held[1]) reverse = false
+          Object.assign(ride.pad, {
+            gas: trigger(7),
+            brake: trigger(6),
+            horn: held[2],
+            back: reverse,
+            rear: held[5],
+          })
           for (const [i, k] of [
-            [1, 'turn'],
+            [0, 'turn'],
             [4, 'clutch'],
-            [5, 'start'],
+            [10, 'start'],
             [12, 'up'],
             [13, 'down'],
             [14, 'left'],
@@ -73,18 +94,12 @@ export function inputs({ act, dialog, ride, look, keys }) {
           ])
             if (tap(i)) act(k)
         }
-        if (a[2] || a[3]) look((a[2] || 0) * dt * 640, (a[3] || 0) * dt * 480)
-        axis = [a[0], ride.mounted ? (held[6] ? 1 : -pad.buttons[7].value) : a[1]]
+        if (a[2] || a[3]) look(a[2] * dt * 640, a[3] * dt * 480)
+        axis = [a[0], ride.mounted ? 0 : a[1]]
       }
     }
-    for (const [k, i] of [
-      ['KeyH', 10],
-      ['KeyB', 8],
-      ['ShiftLeft', 10],
-    ]) {
-      if (mode === 'pad' && held[i] && !dialog.open) keys[k] = 1
-      else if (prev[i]) delete keys[k]
-    }
+    if (mode === 'pad' && held[10] && !ride.mounted && !dialog.open) keys.ShiftLeft = 1
+    else if (prev[10]) delete keys.ShiftLeft
     prev = held
     return axis
   }

@@ -127,12 +127,29 @@ export function embodiment(scene, camera) {
     for (const side of [-1, 1]) {
       const stride = Math.sin(phase) * side * gait
       const swing = side === d.swingSide ? Math.sin(Math.PI * p) : 0
-      const knee = side * (0.118 + p * 0.078 + swing * 0.18)
-      const ky = -1.04 + 0.21 * p + 0.31 * swing - 0.075 * Math.max(0, stride) + 0.07 * sit
+      const down = seated ? p * p * d.support : 0
+      const paddle = down * Math.min(1, Math.max(0, -d.speed * 1.6))
+      const step = d.steps + (side === 1 ? Math.PI : 0)
+      const knee = side * (0.118 + p * 0.078 + 0.06 * down + swing * 0.18)
+      const ky = -1.04 + 0.21 * p - 0.12 * down + 0.31 * swing - 0.075 * Math.max(0, stride) + 0.07 * sit
       const kz = -0.104 - 0.39 * p - 0.19 * stride - 0.31 * sit + 0.25 * swing
-      const fx = knee + 0.012 * side,
-        fy = -1.42 + 0.265 * p + 0.69 * swing + 0.095 * Math.max(0, Math.cos(phase) * side) * gait + drop
-      const fz = -0.085 - 0.34 * p - 0.26 * stride + 0.43 * swing - 0.26 * sit
+      const fx = knee + (0.012 + 0.06 * down) * side,
+        fy =
+          -1.42 +
+          0.265 * p +
+          down * (1.231 - camera.position.y) +
+          paddle * 0.08 * Math.max(0, Math.cos(step)) +
+          0.69 * swing +
+          0.095 * Math.max(0, Math.cos(phase) * side) * gait +
+          drop
+      const fz =
+        0.21 * down +
+        0.14 * paddle * Math.sin(step) -
+        0.085 -
+        0.34 * p -
+        0.26 * stride +
+        0.43 * swing -
+        0.26 * sit
       limb(denim, side * 0.098, -0.61, -0.028, knee, ky, kz, 0.09, 0.1)
       limb(denim, knee, ky, kz, fx, fy, fz, 0.068)
       limb(shoe, fx, fy, fz + 0.055, fx, fy - 0.016, fz - 0.16, 0.055, 0.053)

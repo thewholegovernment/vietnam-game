@@ -1,3 +1,4 @@
+import { tune } from './handling.mjs'
 import { eastBound } from './network.mjs'
 import { district } from './lanes.mjs'
 // Metres, seconds and radians. Position is midway between the Dream's axles.
@@ -49,6 +50,13 @@ export class Drive {
   }
   reset(pose) {
     Object.assign(this, pose, {
+      base: 1.21,
+      remainder: 0,
+      pressure: 0,
+      throttle: 0,
+      yawRate: 0,
+      support: 1,
+      steps: 0,
       speed: 0,
       steer: 0,
       lean: 0,
@@ -62,57 +70,107 @@ export class Drive {
     })
   }
   advance(seconds, input) {
-    const steps = Math.ceil(seconds * 120)
-    for (let i = 0; i < steps; i++) this.step(seconds / steps, input)
+    // Retain fractional time, including 144 Hz and uneven display frames.
+    this.remainder += seconds
+    while (this.remainder + 1e-10 >= 1 / 120) {
+      this.step(1 / 120, input)
+      this.remainder -= 1 / 120
+    }
   }
-  step(dt, { turn, gas, brake, back }) {
-    const v = this.speed
-    const m = this.spec,
-      grip = this.grip ?? 1
-    const ratio = this.manual ? this.gear : 1
-    const limit = m ? Math.min(m.max, this.manual ? this.gear * 3.3 : m.max) : 9
-    const force = m
-      ? (m.accel * m.condition * (100 / m.mass) * (1 + m.power * 0.018) * grip * (this.energy ?? 1)) /
-        (1 + 0.12 * (ratio - 1))
-      : 3.55
-    const steering = (clamp(turn, -1, 1) * (m?.turn ?? 0.66) * grip) / (1 + 0.045 * v * v)
-    this.steer += (steering - this.steer) * (1 - Math.exp(-10 * dt))
-    const drag = 0.38 + 0.034 * v * v
-    if (brake || (back && v > 0) || (gas && v < 0))
-      this.speed = Math.sign(v) * Math.max(0, Math.abs(v) - (m?.brakes ?? 6.1) * grip * dt)
-    else if (back) this.speed = Math.max(-1.25, v - 1.7 * dt)
-    else if (this.push && gas) this.speed = Math.min(1.4, v + gas * dt)
-    else if (gas)
-      this.speed =
-        v > limit
-          ? Math.max(limit, v - 2 * dt)
-          : Math.min(limit, v + force * (1 - (0.65 * v) / limit) * gas * dt)
-    else this.speed = Math.sign(v) * Math.max(0, Math.abs(v) - drag * dt)
-    // Rear contact follows the bike heading, front contact follows the fork.
-    const ds = this.speed * dt,
-      dy = (ds * Math.tan(this.steer)) / 1.21
-    const mid = this.yaw + dy / 2
-    const x = this.x + ds * Math.sin(mid) + 0.605 * dy * Math.cos(mid)
-    const z = this.z + ds * Math.cos(mid) - 0.605 * dy * Math.sin(mid)
-    this.blocked =
-      !!ds &&
-      (!this.lane.fits(x, z, this.yaw + dy) ||
-        (this.dynamicClear &&
-          (!this.dynamicClear(x, z, 0.33) ||
-            !this.dynamicClear(x + 0.66 * Math.sin(mid), z + 0.66 * Math.cos(mid), 0.28) ||
-            !this.dynamicClear(x - 0.66 * Math.sin(mid), z - 0.66 * Math.cos(mid), 0.28))))
-    if (this.blocked) this.speed = 0
-    else {
+  fits(x, z, yaw) {
+    if (!this.lane.fits(x, z, yaw)) return false
+    if (!this.dynamicClear) return true
+    const dx = 0.66 * Math.sin(yaw),
+      dz = 0.66 * Math.cos(yaw)
+    return (
+      this.dynamicClear(x, z, 0.33) &&
+      this.dynamicClear(x + dx, z + dz, 0.28) &&
+      this.dynamicClear(x - dx, z - dz, 0.28)
+    )
+  }
+  move(ds, dy, dt) {
+    this.blocked = false
+    if (!ds) return
+    const mid = this.yaw + dy / 2,
+      sn = Math.sin(mid),
+      cs = Math.cos(mid),
+      side = (this.base * dy) / 2
+    const x = this.x + ds * sn + side * cs,
+      z = this.z + ds * cs - side * sn
+    if (this.fits(x, z, this.yaw + dy)) {
       this.x = x
       this.z = z
       this.yaw += dy
       this.travel += ds
+      return
     }
-    const lateral = (this.speed * this.speed * Math.tan(this.steer)) / 1.21
-    this.lean += (clamp(Math.atan(lateral / 9.81), -0.39, 0.39) - this.lean) * (1 - Math.exp(-6 * dt))
-    this.pitch += (clamp((this.speed - v) / dt, -6, 4) * 0.008 - this.pitch) * (1 - Math.exp(-7 * dt))
-    const road = 0.004 * Math.sin(this.travel * 3.8) + 0.002 * Math.sin(this.travel * 11)
-    this.spring += ((road - this.heave) * 225 - 21 * this.spring) * dt
+    // At grazing angles seek the nearest clear tangent. Never turn the
+    // rider to fit a gap or advance through a head-on obstruction.
+    for (const offset of [0.12, -0.12, 0.29, -0.29, 0.47, -0.47]) {
+      const along = ds / (1 + offset * offset)
+      const X = this.x + along * (sn + offset * cs),
+        Z = this.z + along * (cs - offset * sn)
+      if (!this.fits(X, Z, this.yaw)) continue
+      this.x = X
+      this.z = Z
+      this.travel += along
+      this.speed *= Math.exp(-dt * (1 + Math.abs(offset) * 5))
+      return
+    }
+    this.speed = 0
+    this.blocked = true
+  }
+  step(dt, { turn = 0, gas = 0, brake = 0, back = false, slow = false }) {
+    const v = this.speed,
+      speed = Math.abs(v),
+      m = this.spec,
+      grip = this.grip ?? 1
+    const follow = (a, b, k) => a + (b - a) * (1 - Math.exp(-k * dt))
+    const lock = Math.min(0.82, (m?.turn ?? 0.69) * tune.lock)
+    // Blend mechanical fork lock with the lateral grip envelope.
+    const curvature = Math.tan(lock) / this.base
+    const limit = curvature / Math.sqrt(1 + ((curvature * v * v * tune.stability) / (6.1 * grip)) ** 2)
+    const desired = Math.atan(this.base * limit * clamp(turn * tune.sensitivity, -1, 1))
+    const returning = this.steer * desired <= 0 || Math.abs(desired) < Math.abs(this.steer)
+    this.steer = follow(this.steer, desired, (returning ? 19 : 10 + Math.min(speed, 6)) * tune.response)
+    const pedal = clamp(Number(brake) || 0, 0, 1)
+    this.pressure = follow(this.pressure, pedal, pedal ? 16 : 32)
+    this.throttle = follow(this.throttle, back || pedal ? 0 : clamp(gas, 0, 1), gas ? 13 : 24)
+    const ratio = this.manual ? this.gear : 1
+    const max = m ? Math.min(m.max, this.manual ? ratio * 3.3 : m.max) : 9
+    const force = m
+      ? (m.accel * m.condition * (100 / m.mass) * (1 + m.power * 0.018) * grip * (this.energy ?? 1)) /
+        (1 + 0.12 * (ratio - 1))
+      : 3.55
+    const rolling = 0.32 + 0.004 * v * v
+    const drag = rolling + (this.push || this.clutch ? 0 : 0.155 * speed)
+    if (pedal || (back && v > 0) || (gas && v < 0)) {
+      const power = pedal ? this.pressure : 1
+      this.speed =
+        Math.sign(v) * Math.max(0, speed - dt * (rolling + (m?.brakes ?? 6.1) * grip * tune.brakes * power))
+    } else if (back) this.speed = Math.max(-1.18, v - 1.65 * dt)
+    else if (v < 0) this.speed = Math.min(0, v + dt * 4)
+    else if (gas) {
+      // Small trigger openings settle at walking pace. Full throttle still
+      // follows each motor's torque curve and the selected transmission.
+      const target = this.push ? 1.4 * gas : slow ? 1.32 : max * Math.min(1, gas ** 1.22)
+      const pull = this.push ? 1 : force * tune.power * (1 - (0.57 * v) / max) * Math.sqrt(this.throttle)
+      this.speed =
+        this.push && v <= target
+          ? Math.min(target, v + dt * gas)
+          : v + dt * clamp((target - v) * 3, -drag - (slow ? 1.3 : 0), pull)
+    } else this.speed = Math.max(0, v - drag * dt)
+    const ds = this.speed * dt,
+      dy = (ds * Math.tan(this.steer)) / this.base
+    const before = this.yaw
+    this.move(ds, dy, dt)
+    this.yawRate = follow(this.yawRate, (this.yaw - before) / dt, 12)
+    this.lean = follow(this.lean, clamp(Math.atan((this.speed * this.yawRate) / 9.81), -0.46, 0.46), 9)
+    this.pitch = follow(this.pitch, clamp((this.speed - v) / dt, -7, 5) * 0.009, 9)
+    this.support = follow(this.support, clamp((1.45 - this.speed) / 1.15, 0, 1), 10)
+    if (this.speed < 0) this.steps -= ds * 7.2
+    const road = 0.006 * Math.sin(this.z * 3.1 + this.x * 2.3) + 0.003 * Math.sin(this.x * 9 - this.z * 7.1)
+    this.spring += ((road - this.heave) * 235 - 23 * tune.damping * this.spring) * dt
     this.heave += this.spring * dt
     if (!this.manual && this.gear < 4 && this.speed > this.gear * 2.55 + 0.6) this.gear++
     if (!this.manual && this.gear > 1 && this.speed < (this.gear - 1) * 2.55 - 0.35) this.gear--

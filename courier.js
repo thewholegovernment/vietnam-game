@@ -1,3 +1,4 @@
+import { sliders, bindTuning } from './ride-settings.js'
 import { icon, radar } from './hud.js'
 import { inputs } from './input.js'
 import { hem, pathTo, lengthOf, waypoint } from './network.mjs'
@@ -357,14 +358,18 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           '<br>✕ / □ · ' +
           tr('Action / Alternate', 'Thao tác / Khác') +
           '<br>△ · ' +
+          tr('Mount / park', 'Lên / xuống xe') +
+          '<br>Create · ' +
           t('phone') +
-          '　○ · ' +
+          '　✕ · ' +
           t('turn') +
           '<br>R2 / L2 · ' +
           t('gas') +
           ' / ' +
           t('brake') +
-          '<br>R1 / L1 · ' +
+          '<br>R1 · ' +
+          tr('Look behind', 'Nhìn sau') +
+          '<br>L3 / L1 · ' +
           t('start') +
           ' / ' +
           t('clutch') +
@@ -372,16 +377,16 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           t('gear') +
           '　← → · ' +
           t('left') +
-          '<br>L3 · ' +
+          '<br>□ · ' +
           t('horn') +
           '　R3 · ' +
           t('lights') +
-          '<br>Share · ' +
+          '<br>○ · ' +
           t('back')
         : mode === 'touch'
           ? tr(
-              'Slide left to walk. Swipe right to look. Hold an action for the alternate.',
-              'Vuốt bên trái để đi, bên phải để nhìn. Giữ để chọn thao tác khác.',
+              'Slide left to move or steer. Swipe right to look. Slide down on Gas or Brake for lighter pressure. Hold an action for the alternate.',
+              'Vuốt bên trái để đi hoặc lái, bên phải để nhìn. Kéo nút ga hoặc phanh xuống để giảm lực. Giữ để chọn thao tác khác.',
             )
           : 'WASD · Shift<br>E / F · ' +
             tr('Action / Alternate', 'Thao tác / Khác') +
@@ -390,7 +395,9 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             '<br>' +
             t('keys') +
             '<br>' +
-            t('guide')) +
+            t('guide') +
+            '<br>' +
+            tr('Shift + W · Crawl　R · Look behind', 'Shift + W · Đi chậm　R · Nhìn sau')) +
       '</p>'
     )
   }
@@ -423,7 +430,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           ]
             .map((k) => btn(k, n[k]))
             .join('')
-        else if (which === 'gameplay') html += config
+        else if (which === 'gameplay') html += config + sliders(false, s.vi)
+        else if (which === 'developer' && dev) html += sliders(true)
         else if (which === 'controls') html += controlGuide()
         else if (which === 'map') html += map(s.job)
         else if (which === 'load')
@@ -741,6 +749,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     } else if (['decline', 'cancel'].includes(k)) show('phone')
     else dialog.close()
   }
+  bindTuning(root)
   root.addEventListener('click', (e) => {
     const k = e.target.dataset.do || e.target.id
     if (e.target.tagName === 'BUTTON') act(k)
@@ -819,7 +828,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     if (available) html('#use', key('E', '✕') + action(c))
     html(
       '#phone',
-      key('P', '△') + icon('phone') + (s.inbox?.length ? '<sup>' + s.inbox.length + '</sup>' : ''),
+      key('P', 'Create') + icon('phone') + (s.inbox?.length ? '<sup>' + s.inbox.length + '</sup>' : ''),
     )
     html('#pause', key('Esc', 'Options') + icon('pause'))
     shownCash += (s.cash - shownCash) * (1 - Math.exp(-dt * 9))
