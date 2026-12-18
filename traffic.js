@@ -18,8 +18,9 @@ function route(i) {
   }
   const width = cross ? 7.6 : high ? 2.3 : east ? (i === 8 ? 2.25 : 5.31) : 2.1 + 0.43 * Math.sin(i * 5)
   function straight(a, b, s) {
-    for (let j = 0; j <= 6; j++) {
-      const x = a + ((b - a) * j) / 6
+    const n = Math.max(6, Math.ceil(Math.abs(b - a) / 8))
+    for (let j = 0; j <= n; j++) {
+      const x = a + ((b - a) * j) / n
       add(x, s * (width + 0.22 * Math.sin(x * 0.29 + i)))
     }
   }
@@ -28,13 +29,20 @@ function route(i) {
       add(x + r * Math.sin(a + (j * Math.PI) / 8), z + r * Math.cos(a + (j * Math.PI) / 8))
   }
   if (east || high || cross) {
-    const left = cross ? -40 : high ? -46 : i === 8 ? 37 : 62,
+    const left = cross ? -40 : high ? -46 : -29,
       right = cross ? 40 : high ? 46 : i === 8 ? 261 : 266
     for (let j = 0; j < 2; j++) {
       const s = j ? -1 : 1
-      for (let k = 0; k <= 24; k++)
-        add((j ? right : left) + (s * (right - left) * k) / 24, s * (width + 0.25 * Math.sin(k * 0.71 + i)))
-      turn(j ? left : right, 0, width, j ? Math.PI : 0)
+      // Carry both flows through the old map seam. A U-turn here used to
+      // block the courier between opposing streams at the start of the avenue.
+      const westWidth = i === 9 ? 3.84 : width
+      const samples = east ? 36 : 24
+      for (let k = 0; k <= samples; k++) {
+        const x = (j ? right : left) + (s * (right - left) * k) / samples
+        const lane = westWidth + (width - westWidth) * T.MathUtils.smoothstep(x, 55, 68)
+        add(x, s * (lane + 0.18 * Math.sin(k * 0.71 + i)))
+      }
+      turn(j ? left : right, 0, j ? westWidth : width, j ? Math.PI : 0)
     }
   } else {
     if (i === 0) {
@@ -47,10 +55,10 @@ function route(i) {
       add(1, 5)
       add(1.55, 3.21)
       add(3, 2.22)
-      straight(5, 29, 1)
-    } else straight(-29, 29, 1)
-    turn(29, 0, width, 0)
-    straight(29, -29, -1)
+      straight(5, 261, 1)
+    } else straight(-29, 261, 1)
+    turn(261, 0, width, 0)
+    straight(261, -29, -1)
     turn(-29, 0, width, Math.PI)
   }
   points.pop()
@@ -61,6 +69,11 @@ function route(i) {
 }
 const forward = new T.Vector3(),
   ahead = new T.Vector3()
+// Measure clearance from the whole moving scooter, including the fork and rack.
+function gapSquared(dx, dz, dir) {
+  const t = T.MathUtils.clamp(dx * dir.x + dz * dir.z, -0.68, 0.68)
+  return (dx - t * dir.x) ** 2 + (dz - t * dir.z) ** 2
+}
 export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   const audio = neighborhoodAudio()
   const clock = { value: 0 }
@@ -136,6 +149,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   function step(dt) {
     time += dt
     const player = ride.mounted ? ride.drive : camera.position
+    const noseX = ride.mounted ? 0.66 * Math.sin(player.yaw) : 0
+    const noseZ = ride.mounted ? 0.66 * Math.cos(player.yaw) : 0
     for (const b of pool) {
       const { p, path, length, dir, i } = b
       b.offDuty = ((i * 17) % 53) / 53 < late.value * 0.52
@@ -149,11 +164,11 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       const sideRoad = i === 0 && p.z > Z + 3.2,
         corner =
           b.band >= 0
-            ? p.x > 260 || (b.band < 2 && p.x < (b.band ? 64 : 39))
-            : Math.abs(p.x) > 26 || sideRoad || (!i && p.z > Z && Math.abs(p.x) < 5)
+            ? p.x > 260 || (b.band < 2 && p.x < -26)
+            : p.x < -26 || p.x > 260 || sideRoad || (!i && p.z > Z && Math.abs(p.x) < 5)
       if (!i && p.z > Z && p.x < -3.4 && p.x + dir.x * b.speed * dt >= -3.4) audio.beep(b)
       let goal = corner ? (sideRoad ? 1.37 : 2.48) : 4.8 + 0.76 * Math.sin(i * 2.57 + time * 0.23)
-      if (b.band >= 0 && !corner) goal += 2.85
+      if ((b.band >= 0 || p.x > 32) && !corner) goal += 2.85
       if (b.band === 3) {
         // Cross traffic yields to the commercial road before entering it.
         const ahead = (Z - p.z) * dir.z
@@ -198,7 +213,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
           ? corner
             ? -1
             : 0
-          : Math.abs(p.x) > 25
+          : p.x < -25 || p.x > 259
             ? -1
             : !i && p.z > Z && Math.abs(p.x) < 6
               ? p.z > Z + 6
@@ -216,11 +231,17 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       p.z -= dir.x * b.offset
       const dx = player.x - p.x,
         dz = player.z - p.z
-      const along = T.MathUtils.clamp(dx * dir.x + dz * dir.z, -0.67, 0.67)
+      // The rider controller checks three contact points. Traffic must yield to
+      // the same envelope or a turning scooter can pin the rear wheel in place.
       if (
         b.band !== 2 &&
-        (dx - along * dir.x) ** 2 + (dz - along * dir.z) ** 2 < (ride.mounted ? 0.86 : 0.51) ** 2 &&
-        dx * dir.x + dz * dir.z > 0
+        Math.abs(dx) < 3 &&
+        Math.abs(dz) < 3 &&
+        dx * dir.x + dz * dir.z > 0 &&
+        (gapSquared(dx, dz, dir) < (ride.mounted ? 0.86 : 0.51) ** 2 ||
+          (ride.mounted &&
+            (gapSquared(dx + noseX, dz + noseZ, dir) < 0.68 ** 2 ||
+              gapSquared(dx - noseX, dz - noseZ, dir) < 0.68 ** 2)))
       ) {
         b.speed = 0
         b.d = d
@@ -274,8 +295,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       if (b.offDuty || b.band === 2) continue
       const dx = x - b.p.x,
         dz = z - b.p.z
-      const t = T.MathUtils.clamp(dx * b.dir.x + dz * b.dir.z, -0.68, 0.68)
-      if ((dx - t * b.dir.x) ** 2 + (dz - t * b.dir.z) ** 2 < (r + 0.305) ** 2) return false
+      if (Math.abs(dx) < 2 + r && Math.abs(dz) < 2 + r && gapSquared(dx, dz, b.dir) < (r + 0.305) ** 2)
+        return false
     }
     return true
   }

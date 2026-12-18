@@ -49,3 +49,13 @@ for (let i = 0; i < 44; i++) {
 assert.equal(served.size, customers.length)
 assert.equal(pickups.size, shops.length)
 console.log('Eastern walk and bike clearances, routes and deliveries passed')
+
+// Starting at 201, exit by the staircase before heading to the cafe.
+const first = pathTo({ x: 10.93, z: 7.37 }, { x: 0.5, z: 4 })
+assert(first.some((p) => p.x === 0 && p.z === 7.37))
+const east = pathTo({ x: 0, z: 12 }, { x: 216, z: -71 })
+assert(east.some((p) => p.x === 0 && p.z === -41))
+assert(east.some((p) => p.x === 216 && p.z === -41))
+const back = pathTo({ x: 36, z: -10 }, { x: 2.25, z: 7.37 })
+assert(back.some((p) => p.x === 36 && p.z === 0))
+assert(back.some((p) => p.x === 0 && p.z === 0))

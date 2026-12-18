@@ -2,7 +2,7 @@ import { eastBound } from './network.mjs'
 import { avenue } from './avenue.js'
 import { embodiment, gesture, updateGesture } from './motion.js'
 import { sound } from './feedback.js'
-import { passage, height, indoors } from './building.mjs'
+import { passage, height, indoors, centre, door } from './building.mjs'
 import { clearOf } from './garage.mjs'
 import { courier } from './courier.js'
 import { seller } from './neighborhood.js'
@@ -1549,7 +1549,7 @@ function applySize() {
   resizePending = false
 }
 onkeydown = (e) => {
-  if (game.paused || e.target.closest?.('details')) return
+  if (game.paused || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('details')) return
   keys[e.code] = 1
   if (dev && !game.state.inside && e.code === 'KeyR') {
     reset()
@@ -1602,8 +1602,9 @@ onpointermove = (e) => {
   let dx = e.clientX - p.x,
     dy = e.clientY - p.y
   if (p.walk) {
-    mx = dx / 44
-    mz = dy / 44
+    const dead = Math.hypot(dx, dy) < 4
+    mx = dead || Math.abs(dx) < 0.15 * Math.abs(dy) ? 0 : dx / 44
+    mz = dead || Math.abs(dy) < 0.15 * Math.abs(dx) ? 0 : dy / 44
     return
   }
   look(dx, dy)
@@ -1637,8 +1638,9 @@ export const game = courier({
   restaurants,
   keys,
   dev,
-  refresh() {
+  refresh(resetInput = false) {
     dirty = true
+    if (!resetInput) return
     touches.clear()
     mx = mz = 0
   },
@@ -1699,8 +1701,20 @@ function frameLoop(now) {
     const p = game.player,
       px = p.x,
       pz = p.z
+    // Guide a nearly straight approach through the narrow landing/door.
+    // Leave strafing and deliberate turns fully under player control.
+    const through = game.state.doorOpen && !(gesture.kind === 'door' && gesture.phase < 0.61)
+    if (
+      inside &&
+      Math.abs(v.x) > Math.abs(v.z) * 1.65 &&
+      Math.abs(centre - p.z) < 0.86 &&
+      ((through && Math.abs(p.x - door) < 1.32) || (p.x > 2.8 && p.x < 8.86))
+    ) {
+      const limit = Math.abs(v.x) * 0.8
+      v.z = T.MathUtils.clamp((centre - p.z) * Math.min(1, dt * 7), -limit, limit)
+    }
     const fits = (x, z) =>
-      (passage(x, z, game.state.doorOpen) || (ok(x, z) && life.clear(x, z, 0.18))) &&
+      (passage(x, z, through) || (ok(x, z) && life.clear(x, z, 0.18))) &&
       garage.every((b) => clearOf(b, x, z, 0.14) || !clearOf(b, p.x, p.z, 0.14))
     if (fits(p.x + v.x, p.z)) p.x += v.x
     if (fits(p.x, p.z + v.z)) p.z += v.z

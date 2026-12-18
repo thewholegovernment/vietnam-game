@@ -47,6 +47,10 @@ export function receipt(el, delta, reason, balance, money) {
     '<small>' +
     balance +
     '</small>'
+  flash(el)
+  sound(delta > 0 ? 'pay' : 'buy')
+}
+export function flash(el) {
   el.getAnimations().forEach((a) => a.cancel())
   el.animate(
     [
@@ -57,7 +61,6 @@ export function receipt(el, delta, reason, balance, money) {
     ],
     3500,
   )
-  sound(delta > 0 ? 'pay' : 'buy')
 }
 const icons = [
   'M3 11h18c0 5-4 9-9 9s-9-4-9-9ZM6 10a6 6 0 0 1 12 0M8 22h8',

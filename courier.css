@@ -271,3 +271,67 @@ body.riding #advice {
   opacity: 0;
   background: #111515;
 }
+#receipt.notice {
+  color: #fff;
+}
+#shift dialog > svg {
+  margin: 10px 0 6px;
+  max-height: min(225px, 32dvh);
+}
+#shift dialog button[data-do='decline'] {
+  color: #15483d;
+  background: #dce9df;
+}
+#shift button:active,
+#mount:active {
+  filter: brightness(1.35);
+}
+#shift dialog button[data-do='close'] {
+  position: sticky;
+  top: 0;
+}
+@media (pointer: coarse) {
+  #shift button,
+  #shift #controls button {
+    min-height: 42px;
+    min-width: 42px;
+  }
+}
+@media (max-height: 480px) {
+  body.riding #shift .actions {
+    top: 8px;
+    right: 118px;
+  }
+  body.riding #mount {
+    bottom: 70px;
+  }
+  #shift #receipt {
+    top: auto;
+    bottom: 32%;
+  }
+}
+#shift .trip {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+#shift .trip span {
+  max-width: 47%;
+  opacity: 1;
+}
+#shift .bearing {
+  display: inline-block;
+  color: #ffdf93;
+  font: bold 21px/14px Arial;
+  vertical-align: -1px;
+  margin-right: 4px;
+  opacity: 1;
+}
+#shift .actions {
+  width: max-content;
+  max-width: 98vw;
+}
+#receipt small {
+  line-height: 1.5;
+}

@@ -27,7 +27,6 @@ try {
   await key('p')
   await click('real')
   await click('accept')
-  await click('close')
   await key('f')
   assert(await p.evaluate(() => g.game.state.doorOpen))
   await p.keyboard.down('w')
@@ -51,7 +50,6 @@ try {
   await p.waitForFunction(() => !g.ride.mounted)
   console.log('After braking', await p.evaluate(() => [g.game.player, g.ride.drive.z, g.ride.current.fuel]))
   await key('f')
-  await click('pickup')
   const saved = await p.evaluate(() => {
     g.game.persist()
     return g.game.state

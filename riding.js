@@ -1,5 +1,5 @@
 import { clip, ease } from './motion.js'
-import { specs, permission, consume, clearance } from './garage.mjs'
+import { specs, permission, consume, clearance, clearOf } from './garage.mjs'
 import { rainfall } from './rain.js'
 import { Drive } from './drive.mjs'
 import { vehicleModel } from './dream.js'
@@ -165,7 +165,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       const b = nearby()
       if (!b || (!b.loan && b.owner !== 'player')) return
       const pose = b.fresh ? clearance(lane, b, garage) : b
-      if (!pose) return
+      if (!pose) return api.notify?.('moveBike')
       current = b
       if (models.size > 1 && !models.has(b.id)) {
         const oldest = models.keys().next().value
@@ -200,28 +200,43 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       api.onChange?.()
       return
     } else {
-      if (Math.abs(drive.speed) >= 0.16) return
+      if (Math.abs(drive.speed) >= 0.16) return api.notify?.('slow')
       const { x, z, yaw } = drive
-      let exit
-      for (const angle of [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) {
-        const distance = angle === 0 || angle === Math.PI ? 1.27 : 1.02
-        const px = x + distance * Math.sin(yaw + angle),
-          pz = z + distance * Math.cos(yaw + angle)
-        if (walkable(px, pz) && lane.clear(px, pz, 0.16)) {
+      // Favour the destination side of the bike. Offset side steps fit a
+      // narrow alley where a full stride would land outside the walkable strip.
+      const target = api.destination?.()
+      const near = target && Math.hypot(target.x - x, target.z - z) < 4
+      let exit,
+        best = Infinity
+      function tryStep(angle, radius, penalty) {
+        const px = x + radius * Math.sin(yaw + angle),
+          pz = z + radius * Math.cos(yaw + angle)
+        if (
+          !walkable(px, pz) ||
+          !lane.clear(px, pz, 0.16) ||
+          !clearOf(drive, px, pz, 0.16) ||
+          garage.some((b) => b !== current && !clearOf(b, px, pz, 0.16))
+        )
+          return
+        const score = penalty + (near ? Math.hypot(px - target.x, pz - target.z) : 0)
+        if (score < best) {
+          best = score
           exit = [px, pz]
-          break
         }
       }
-      if (!exit) {
-        // At a dead end the centreline may be the only safe place to stand.
-        for (let i = 0; i < 24 && !exit; i++) {
-          const a = (i * Math.PI) / 12,
-            px = x + 1.2 * Math.sin(a),
-            pz = z + 1.2 * Math.cos(a)
-          if (walkable(px, pz) && lane.clear(px, pz, 0.16)) exit = [px, pz]
-        }
+      for (const side of [1, -1]) {
+        tryStep((side * Math.PI) / 2, 0.76, 0)
+        tryStep((side * Math.PI) / 2, 1.02, 0.1)
+        for (const a of [0.86, Math.PI - 0.86]) tryStep(side * a, 0.93, 0.17)
       }
-      if (!exit) return
+      if (!exit) for (let i = 0; i < 24; i++) tryStep((i * Math.PI) / 12, 1.23, 0)
+      if (!exit) return api.notify?.('moveBike')
+      const face = target?.counter || target
+      const facing =
+        near && Math.hypot(exit[0] - face.x, exit[1] - face.z) > 0.45
+          ? Math.atan2(exit[0] - face.x, exit[1] - face.z)
+          : Math.atan2(exit[0] - x, exit[1] - z)
+      const pitch = near ? -0.16 : -0.34
       const finish = () => {
         Object.assign(current, { x, z, y: 0, yaw, fresh: false })
         park(current)
@@ -232,18 +247,46 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         audio.stop()
         drive.reset({ x, z, yaw })
         camera.position.set(exit[0], 1.5, exit[1])
-        camera.rotation.set(-0.61, Math.atan2(exit[0] - x, exit[1] - z), 0)
+        camera.rotation.set(pitch, facing, 0)
         show()
         api.onChange?.()
       }
       if (instant === true) finish()
-      else
-        transfer(
-          { x: exit[0], y: 1.5, z: exit[1], pitch: -0.61, yaw: Math.atan2(exit[0] - x, exit[1] - z) },
-          true,
-          finish,
-        )
+      else transfer({ x: exit[0], y: 1.5, z: exit[1], pitch, yaw: facing }, true, finish)
     }
+  }
+  function turnAround() {
+    if (!mounted || transition) return
+    if (Math.abs(drive.speed) >= 0.16) return api.notify?.('slow')
+    const { x, z, yaw } = drive
+    for (let i = 1; i <= 12; i++) {
+      if (!lane.fits(x, z, yaw + (Math.PI * i) / 12)) return api.notify?.('moveBike')
+    }
+    drive.speed = 0
+    action.hidden = true
+    const startPan = pan,
+      startTilt = tilt
+    const sample = clip(
+      0.78,
+      (t) => {
+        const u = ease(t)
+        drive.yaw = yaw + Math.PI * u
+        pan = startPan * (1 - u) + 0.15 * Math.sin(t * Math.PI)
+        tilt = startTilt * (1 - u) - 0.055 * Math.sin(t * Math.PI)
+        sync()
+      },
+      [
+        [0.18, 'step'],
+        [0.58, 'step'],
+      ],
+    )
+    transition = (dt) => {
+      if (!sample(dt)) return
+      transition = null
+      prompt()
+      api.onChange?.()
+    }
+    invalidate()
   }
   action.onclick = () => toggle()
   for (const button of panel.querySelectorAll('button')) {
@@ -373,7 +416,12 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   action.textContent = (touch ? '' : 'E · ') + 'Ride Honda Dream'
   const api = {
     tick,
-    silence: audio.stop,
+    turnAround,
+    silence() {
+      buttons.clear()
+      panel.querySelectorAll('.held').forEach((b) => b.classList.remove('held'))
+      audio.stop()
+    },
     display,
     garage,
     park,

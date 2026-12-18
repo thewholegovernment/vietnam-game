@@ -33,7 +33,6 @@ try {
   await p.tap('#phone')
   await shot('phone')
   await p.tap('[data-do=accept]')
-  await p.tap('[data-do=close]')
   await p.tap('#use')
   assert(await p.evaluate(() => g.game.state.doorOpen))
   const touch = await p.context().newCDPSession(p)
@@ -83,6 +82,10 @@ try {
       const visit = (x, z, k) => {
         go(x, z)
         click('use')
+        if (k === 'pickup' || k === 'handoff') {
+          if (k === 'pickup' ? !s.job?.picked : s.job) throw Error('Failed ' + k)
+          return
+        }
         if (!document.querySelector('dialog[open] [data-do=' + k + ']'))
           throw Error('Missing ' + k + ' ' + document.querySelector('dialog').innerText)
         click(k)
@@ -112,7 +115,6 @@ try {
         if (!s.job) {
           click('phone')
           click('accept')
-          click('close')
         }
         s.time += 5
         const r = game.shops[s.job.p]

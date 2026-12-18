@@ -6,6 +6,8 @@ Start in a rented room, take food orders and ride the neighborhood. [See the cou
 
 Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on port 5173 and Chromium installed at /usr/bin/chromium, run `node check.mjs` to capture twelve views. Run `npm run build` to regenerate the static Pages site under docs.
 
+[First delivery review and regression checks](qa/first-run.md)
+
 ## Nguyễn Kiệm and Hẻm 182
 
 Open the phone (P on desktop) and select **Hẻm 182**. From room 201, go downstairs and follow Hẻm 47 to Đường số 8. Turn right and continue east. Pass Hẻm 86, go underneath the flyover and turn left at the blue Hẻm 182 sign, 216 metres east of the original junction. Follow the cross lanes to return via Hẻm 196. Select **⌂ 201** for directions home.
@@ -68,7 +70,7 @@ Both versions used six draw calls. Baseline a766085 used the same harness with t
 
 ## Courier day
 
-A new save opens at 07:00 in room **201** at **47/24**. Use **F** for the nearby action and **P** for Giao Hẻm. Touch the matching prompts on a phone. Slide the numbered door open, walk straight down the stairs to the alley, face the red Dream and press **E** to mount. The first offer takes you to the café a few metres down the lane. Get off before talking to the staff. Pick up the bag, follow the distance arrow to the customer, then use F again for payment. The arrow indicates bearing, so follow the streets on the map around buildings.
+A new save opens at 07:00 in room **201** at **47/24**. Use **F** for the nearby action and **P** to open or close Giao Hẻm. Accepting an order puts the phone away. Touch the matching prompts on a phone. Slide the numbered door open, walk straight down the stairs to the alley, face the red Dream and press **E** to mount. The first offer takes you to the café a few metres down the lane. Get off before talking to the staff. Pick up the bag, follow the distance arrow to the customer, then use F again for payment. The arrow follows the street route, then points at the person or counter within reach. Each exchange takes one press.
 
 - Walk with WASD, sprint with Shift, click for mouse look and press Escape to release. Touch left to move and right to look. Phone and interaction menus pause play.
 - W accelerates, S or Space brakes, B backs up, A/D steer, H honks, T turns around at a stop, L switches lights, Z/V toggle signals. E parks at a stop. If the lane is blocked, reverse and park toward the edge. Walk near a parked bike to rest from the phone. Loan permission is enabled for all 27 bikes in this build.

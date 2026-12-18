@@ -109,6 +109,7 @@ try {
     ])
     console.log('QA reached back lane', d.x, d.z, d.travel, stream.stats.built)
     game.act('turn')
+    for (let i = 0; i < 20; i++) frame()
     follow([
       [252, -41],
       [0, -41],

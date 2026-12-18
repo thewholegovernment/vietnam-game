@@ -32,6 +32,7 @@ export function locations(restaurants) {
       const [x, , z] = matrix.elements.slice(12)
       return {
         name,
+        counter: { x, z },
         x: x > 200 ? (x < 234 ? 216 : 252) : Math.abs(x) < 5 ? 0 : x,
         z: x > 200 ? z : z > 29 ? 28 : z < -30 ? streetZ + Math.sign(z - streetZ) * 4 : z,
         person:
@@ -42,8 +43,26 @@ export function locations(restaurants) {
       }
     })
   shops.unshift(
-    { name: 'Cà phê • Hẻm 47', person: 'Liên', x: 0.5, z: 4, type: 'coffee', open: 330, close: 1320 },
-    { name: 'Tạp hóa 47/3', person: 'Nga', x: -0.6, z: 12, type: 'bread', open: 360, close: 1350 },
+    {
+      name: 'Cà phê • Hẻm 47',
+      person: 'Liên',
+      counter: { x: 1.56, z: 4 },
+      x: 0.5,
+      z: 4,
+      type: 'coffee',
+      open: 330,
+      close: 1320,
+    },
+    {
+      name: 'Bánh mì 47/3',
+      person: 'Nga',
+      counter: { x: -1.6, z: 12 },
+      x: -0.6,
+      z: 12,
+      type: 'bread',
+      open: 360,
+      close: 1350,
+    },
   )
   return shops
 }
@@ -63,6 +82,8 @@ for (const [person, x, z] of [
   ['Nga', 252, -107],
 ])
   customers.push({ person, x, z, name: person + ' · Hẻm ' + (x === 252 ? 196 : 182) })
+// Keep arrival radii in the lane, but guide the player's gaze to the person.
+customers.forEach((c, i) => (c.counter = { x: c.x + (i % 2 ? 1.09 : -1.09), z: c.z }))
 export const open = (shop, s) => s.time % 1440 >= shop.open && s.time % 1440 < shop.close
 export function offer(s, shops) {
   for (let i = 0; i < shops.length; i++) {

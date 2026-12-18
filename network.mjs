@@ -42,9 +42,51 @@ const junctions = [
   [252, -114],
   [84, -68],
   [270, -78],
+  // Original hẻm, rental passage, and the two doglegs onto Đường số 8.
+  [0, 0],
+  [0, 7.37],
+  [0, 30],
+  [11, 7.37],
+  [-26, -41],
+  [26, -41],
+  [-24, 0],
+  [24, 0],
+  [-24, -12],
+  [-26, -20],
+  [24, -12],
+  [26, -20],
+  [-24, 12],
+  [25.5, -18],
+  [36, -18],
+  [36, 0],
+  [40, 0],
+  [-35, -41],
+  [274, -41],
 ]
 const links = [
-  [0, 1],
+  [29, 16],
+  [16, 0],
+  [0, 17],
+  [17, 1],
+  [3, 30],
+  [0, 12],
+  [12, 13],
+  [13, 14],
+  [13, 15],
+  [18, 12],
+  [12, 19],
+  [18, 24],
+  [18, 20],
+  [20, 21],
+  [21, 16],
+  [19, 22],
+  [22, 25],
+  [25, 23],
+  [23, 17],
+  [25, 26],
+  [26, 27],
+  [19, 27],
+  [27, 28],
   [1, 2],
   [2, 3],
   [1, 10],
@@ -64,7 +106,10 @@ const via = cost.map((row) => row.map((_, j) => j))
 for (const [i, j] of links) {
   const [x, z] = junctions[i],
     [u, v] = junctions[j]
-  cost[i][j] = cost[j][i] = Math.hypot(x - u, z - v)
+  // A small routing cost for narrow doglegs favours the direct exit when
+  // the shortcut only saves a couple of metres. Displayed distances stay geometric.
+  const dogleg = x !== u && z !== v
+  cost[i][j] = cost[j][i] = Math.hypot(x - u, z - v) + (dogleg ? 4 : 0)
 }
 for (let k = 0; k < cost.length; k++)
   for (let i = 0; i < cost.length; i++)
@@ -77,30 +122,36 @@ for (let k = 0; k < cost.length; k++)
     }
 const point = (i) => ({ x: junctions[i][0], z: junctions[i][1] })
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+// Project onto the actual lane, including diagonal stretches. Being on the
+// far side of a block should never send a courier straight through a wall.
+const segments = links.map((ends) => {
+  const [a, b] = ends.map(point),
+    dx = b.x - a.x,
+    dz = b.z - a.z
+  return { ends, a, dx, dz, len2: dx * dx + dz * dz }
+})
 function attach(p) {
-  if (p.x < 34 && p.z > -34) {
-    const q = Math.abs(p.x) > 17 ? { x: 0, z: 0 } : { x: 0, z: p.z }
-    return { ends: [0], q }
-  }
   let best = Infinity,
-    result
-  for (const ends of links) {
-    const [a, b] = ends.map(point)
-    const q = { x: Math.max(a.x, Math.min(b.x, p.x)), z: Math.max(b.z, Math.min(a.z, p.z)) }
-    const d = dist(p, q)
+    ends,
+    x,
+    z
+  for (const seg of segments) {
+    const { a, dx, dz, len2 } = seg
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / len2))
+    const u = a.x + t * dx,
+      v = a.z + t * dz,
+      d = (u - p.x) ** 2 + (v - p.z) ** 2
     if (d < best) {
       best = d
-      result = { ends, q }
+      ends = seg.ends
+      x = u
+      z = v
     }
   }
-  return result
+  return { ends, q: { x, z } }
 }
 export function pathTo(start, end) {
-  if (start.x < 34 && end.x < 34) {
-    if (start.z > -34 && end.z > -34) return [start, end]
-    if (start.z <= -34 && end.z <= -34) return [start, end]
-    return [start, point(0), end]
-  }
+  if (dist(start, end) < 2.5) return [start, end]
   const a = attach(start),
     b = attach(end)
   if (a.ends === b.ends) return [start, a.q, b.q, end]
@@ -124,3 +175,20 @@ export function pathTo(start, end) {
   return [...result, b.q, end]
 }
 export const lengthOf = (path) => path.reduce((n, p, i) => (i ? n + dist(p, path[i - 1]) : 0), 0)
+
+// Pass intermediate nodes on a straight without steering across the road.
+// Only point at the next turn once the player is actually near the corner.
+export function waypoint(path, riding) {
+  const start = path[0],
+    end = path.at(-1)
+  if (dist(start, end) < 3) return end
+  let aim = end
+  for (let i = 1; i < path.length; i++) {
+    const p = path[i]
+    if (dist(start, p) < (riding ? 2.6 : 1.1)) continue
+    if (i === 1 && path.length > 2 && dist(start, p) < 8 && Math.abs(start.z + 41) < 8) continue
+    aim = p
+    break
+  }
+  return aim
+}

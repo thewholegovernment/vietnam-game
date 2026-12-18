@@ -31,12 +31,14 @@ export function neighbors(scene) {
   }
   const attendant = add(11, 13.25, -46.82, 0.13, 0)
   const waiting = customers.map((c, i) =>
-    add(17 + (i % 2), c.x + (i % 2 ? 1.09 : -1.09), c.z, 0, i % 2 ? -1.57 : 1.57),
+    add(17 + (i % 2), c.counter.x, c.counter.z, 0, i % 2 ? -1.57 : 1.57),
   )
+  const residents = [attendant, ...waiting]
   return (player, s) => {
-    for (const [i, m] of [attendant, ...waiting].entries()) {
+    for (const [i, m] of residents.entries()) {
       const d = m.position.distanceTo(player)
-      m.visible = d < 17 && (i === 0 || i === 1 || (!!s.job?.picked && s.job.c === i - 1))
+      // Keep the customer in the doorway after the exchange until we leave.
+      m.visible = d < 17 && (i <= 1 || (s.job?.picked && s.job.c === i - 1) || (m.visible && d < 12))
       if (m.visible) m.userData.select(d)
     }
   }

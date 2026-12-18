@@ -41,17 +41,14 @@ try {
     const advice = document.querySelector('#advice').textContent
     game.act('phone')
     game.act('accept')
-    game.act('close')
     const shop = game.shops[s.job.p]
     s.inside = false
     go(shop.x, shop.z)
     game.act('use')
-    game.act('pickup')
     const { customers } = await import('/missions.mjs')
     const dest = customers[s.job.c]
     go(dest.x, dest.z)
     game.act('use')
-    game.act('handoff')
     const receipt = document.querySelector('#receipt').textContent
     go(0.1, 7.37, -Math.PI / 2)
     camera.rotation.x = 0.15
