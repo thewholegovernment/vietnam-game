@@ -59,15 +59,15 @@ vehicles still change shifts separately from named residents.
 
 Chromium with SwiftShader, 460 × 310 Mobile preset, median of five
 render-and-readback samples after three warmups. The starting build was
-8e6d1d2. The same cold-route test was run during implementation, followed
-by a different run with the café simulation first to check busier traffic.
+8e6d1d2. The same cold-route test was run during final verification. A separate stress test was run earlier,
+with the café simulation first to check busier traffic.
 
 | View | Calls | Triangles | Median ms |
 | --- | ---: | ---: | ---: |
 | Morning alley before | 92 | 366,804 | 2,588.5 |
-| Morning alley during pass | 104 | 389,960 | 2,311.9 |
+| Morning alley final | 104 | 389,960 | 2,374.8 |
 | Morning road before | 79 | 204,608 | 1,236.2 |
-| Morning road during pass | 74 | 189,218 | 1,083.6 |
+| Morning road final | 74 | 189,218 | 1,144.1 |
 | Alley after five-minute simulation | 108 | 392,286 | 2,423.5 |
 | Road after five-minute simulation | 118 | 247,700 | 1,324.7 |
 

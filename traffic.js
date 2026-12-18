@@ -157,19 +157,6 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     const noseZ = ride.mounted ? 0.66 * Math.cos(player.yaw) : 0
     for (const b of pool) {
       const { p, path, length, dir, i } = b
-      const local = (minute + ((i * 7) % 41) - 20 + 1440) % 1440
-      const reduction =
-        local < 300 || local >= 1320
-          ? 0.82
-          : local < 410 || local >= 1170
-            ? 0.48
-            : local >= 780 && local < 960
-              ? 0.56
-              : local < 540 || (local >= 960 && local < 1140)
-                ? 0.02
-                : 0.26
-      if (b.offDuty === undefined || camera.position.distanceToSquared(p) > 66 ** 2)
-        b.offDuty = i !== 0 && ((i * 17) % 53) / 53 < reduction
       if (b.offDuty) {
         b.speed = 0
         continue
@@ -333,7 +320,32 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     return true
   }
   function update(dt, seatedPlayer, now = 420, locals = []) {
+    // Reconstruct shifts on sleep or a developer clock jump. During
+    // normal play change duty only outside the traffic visibility bounds.
+    const elapsed = Math.abs(now - minute)
+    const jump = Math.min(elapsed, 1440 - elapsed) > 45
     minute = now
+    for (const b of pool) {
+      const { i, p } = b
+      const local = (minute + ((i * 7) % 41) - 20 + 1440) % 1440
+      const reduction =
+        local < 300 || local >= 1320
+          ? 0.82
+          : local < 410 || local >= 1170
+            ? 0.48
+            : local >= 780 && local < 960
+              ? 0.56
+              : local < 540 || (local >= 960 && local < 1140)
+                ? 0.02
+                : 0.26
+      if (
+        jump ||
+        b.offDuty === undefined ||
+        camera.position.distanceToSquared(p) > (b.band >= 0 ? 47 : 66) ** 2 ||
+        (camera.position.z >= -29 && Math.abs(p.x) > 3.4)
+      )
+        b.offDuty = i !== 0 && ((i * 17) % 53) / 53 < reduction
+    }
     neighbors = locals
     const n = Math.ceil(dt / 0.025)
     for (let j = 0; j < n; j++) step(dt / n, seatedPlayer)

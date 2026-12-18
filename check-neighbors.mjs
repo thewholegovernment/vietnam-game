@@ -29,6 +29,7 @@ try {
     g.renderer.setSize(460, 310, false)
     g.game.state.inside = false
   })
+  let rush
   for (const [name, x, z, yaw, hour] of [
     ['alley', 0, 9, 0, 420],
     ['road', 0, -41, 1.57, 420],
@@ -69,6 +70,7 @@ try {
               .filter((a) => a.visible)
               .map((a) => a.i + ' ' + a.action + ' ' + a.x.toFixed(1) + ' ' + a.z.toFixed(1)),
             calls: renderer.info.render.calls,
+            active: life.pool.filter((b) => !b.offDuty).length,
             tri: renderer.info.render.triangles,
             ms: times.sort((a, b) => a - b)[2],
             error: gl.getError(),
@@ -81,6 +83,8 @@ try {
     console.log(info)
     writeFileSync('/tmp/local-' + name + '.jpg', Buffer.from(jpg.split(',')[1], 'base64'))
     assert.equal(info.error, 0)
+    if (name === 'road') rush = info.active
+    if (name === 'roadnight') assert(info.active < rush / 2)
     if (process.env.BENCH && name === 'road') break
   }
   if (!process.env.BENCH) {
