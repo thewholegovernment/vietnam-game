@@ -367,6 +367,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           t('gas') +
           ' / ' +
           t('brake') +
+          tr(' (hold to reverse)', ' (giữ để lùi)') +
           '<br>R1 · ' +
           tr('Look behind', 'Nhìn sau') +
           '<br>L3 / L1 · ' +

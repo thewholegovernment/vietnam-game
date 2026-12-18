@@ -337,7 +337,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     if (paused) return false
     let steer = (keys.KeyA || 0) - (keys.KeyD || 0) - mx
     let throttle = Math.max(pad.gas, keys.KeyW || 0, Math.min(1, -mz)),
-      brake = keys.Space || Math.max(pad.brake, Math.min(1, mz))
+      brake = keys.Space || Math.max(0, Math.min(1, mz))
     let back = keys.KeyB || pad.back,
       honk = keys.KeyH || pad.horn
     for (const { key: value, value: pressure } of buttons.values()) {
@@ -348,16 +348,17 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       if (value === 'back') back = true
       if (value === 'horn') honk = true
     }
-    // A fresh S from rest backs up immediately. Holding through a stop leaves
+    // A fresh S or L2 from rest backs up immediately. Holding through a stop leaves
     // time to release the brake without accidentally rolling backwards.
-    if (!keys.KeyS) reverseDelay = 0
+    const combined = keys.KeyS || pad.brake
+    if (!combined) reverseDelay = 0
     else if (drive.speed > 0 || throttle || brake) {
-      brake = true
+      brake = Math.max(brake, combined)
       reverseDelay = 0.45
     } else if (reverseDelay > 0) {
       reverseDelay -= dt
       brake = true
-    } else back = true
+    } else back = back || combined
     if (drive.speed < 0 && !back) brake = true
     const rear = keys.KeyR || pad.rear ? 1 : 0
     if (Math.abs(behind - rear) > 0.0001) {

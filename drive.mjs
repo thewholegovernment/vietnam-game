@@ -148,8 +148,10 @@ export class Drive {
       const power = pedal ? this.pressure : 1
       this.speed =
         Math.sign(v) * Math.max(0, speed - dt * (rolling + (m?.brakes ?? 6.1) * grip * tune.brakes * power))
-    } else if (back) this.speed = Math.max(-1.18, v - 1.65 * dt)
-    else if (v < 0) this.speed = Math.min(0, v + dt * 4)
+    } else if (back) {
+      const target = -1.18 * clamp(Number(back), 0, 1)
+      this.speed = v + clamp(target - v, -1.65 * dt, 4 * dt)
+    } else if (v < 0) this.speed = Math.min(0, v + dt * 4)
     else if (gas) {
       // Small trigger openings settle at walking pace. Full throttle still
       // follows each motor's torque curve and the selected transmission.
