@@ -115,90 +115,350 @@ export function expand({
       }),
     )
   }
-  const products = [
-    ['RAU CỦ', 'ĐÀ LẠT'],
-    ['CÁ TƯƠI', 'CÁ LÓC • CÁ THU'],
-    ['TRÁI CÂY', 'MIỀN TÂY'],
-    ['CAM SÀNH', '25.000 / KG'],
-    ['RAU THƠM', 'HÀNH • NGÒ'],
-    ['DƯA HẤU', 'LONG AN'],
+  // Local metres: seller, display centre, radius and height to the rim.
+  // Leave working space behind the stock and breaks between neighbouring pitches.
+  const pitches = [
+    [
+      [-1.22, 1.61, 0.39, 0.31, 'cabbage'],
+      [-0.5, 1.84, 0.35, 0.22, 'tomato'],
+      [0.19, 1.73, 0.34, 0.29, 'lime'],
+      [1.05, 1.43, 0.45, 0.52, 'roots'],
+      [1.29, 2.13, 0.28, 0.19, 'chilli'],
+    ],
+    [
+      [-0.96, 1.46, 0.5, 0.68, 'fish'],
+      [0.12, 1.46, 0.53, 0.68, 'fish'],
+      [1.11, 1.96, 0.39, 0.25, 'fish'],
+    ],
+    [
+      [-0.97, 1.76, 0.43, 0.8, 'mango'],
+      [-0.09, 1.73, 0.44, 0.8, 'dragon'],
+      [0.83, 1.72, 0.45, 0.8, 'lime'],
+      [1.49, 1.08, 0.32, 0.39, 'mango'],
+    ],
+    [
+      [-0.96, 1.58, 0.52, 0.61, 'orange'],
+      [0.08, 1.48, 0.49, 0.61, 'orange'],
+      [0.93, 1.97, 0.36, 0.24, 'orange'],
+    ],
+    [
+      [-1.24, 1.96, 0.31, 0.21, 'roots'],
+      [-0.56, 1.59, 0.42, 0.28, 'herbs'],
+      [0.27, 1.89, 0.4, 0.2, 'herbs'],
+      [1.15, 1.67, 0.42, 0.32, 'cabbage'],
+      [1.51, 1, 0.28, 0.23, 'chilli'],
+    ],
+    [
+      [-1.03, 1.26, 0.53, 0.31, 'melon'],
+      [0.01, 1.68, 0.51, 0.26, 'melon'],
+      [1.09, 1.49, 0.54, 0.49, 'melon'],
+    ],
   ]
+  const containers = new T.LatheGeometry(
+    [
+      [0.001, 0],
+      [0.76, 0],
+      [0.98, 0.85],
+      [1.02, 0.89],
+      [1.02, 1],
+      [0.94, 1],
+      [0.89, 0.84],
+      [0.72, 0.16],
+      [0.001, 0.16],
+    ].map((v) => new T.Vector2(...v)),
+    16,
+  )
+  const canopy = new T.ConeGeometry(1, 0.44, 10, 1, true)
+  const basket = (c, x, h, z, r, depth) => put(containers, enamel, c, x, h - depth, z, r, depth, r)
   function stall(i, w) {
-    const c = cloth[i],
-      W = w - 0.17
+    const W = [3.56, 3.96, 3.77, 3.04, 3.87, 3.36][i],
+      reach = [1.85, 2.46, 2.01, 1.33, 2.25, 1.16][i]
+    const edge = [2.14, 2.43, 2.65, 2.41, 2.22, 2.63][i],
+      drop = 3.04 - edge
+    const X = [-0.16, 0, 0.12, -0.27, 0.07, 0.23][i]
     for (const s of [-1, 1]) {
-      const u = s * (W / 2 - 0.05)
-      rod(iron, [u, 0, 2.23], [u, 2.51, 2.23], 0.029)
-      rod(iron, [u, 2.49, 2.23], [u, 3.07, 0.14], 0.024)
+      const u = X + s * (W / 2 - 0.08)
+      if (i === 1 || i === 4 || (s === -1 && i === 0)) rod(iron, [u, 0, reach], [u, edge, reach], 0.023)
+      rod(iron, [u, edge, reach], [u, 3.04, 0], 0.026)
+      rod(iron, [u, edge, reach], [u, 1.87, 0.14], 0.016)
     }
-    for (let j = 0; j < 12; j++) {
-      const u = W * ((j + 0.5) / 12 - 0.5),
-        tint = i % 2 && j % 3 === 1 ? cream : c
-      bar(tint, u, 2.79, 1.23, W / 12 + 0.01, 0.042, 2.41, 0.26)
-      bar(tint, u, 2.415, 2.383, W / 12 + 0.01, 0.21 + 0.034 * Math.sin(j * 3), 0.039)
+    rod(iron, [X - W / 2, edge, reach], [X + W / 2, edge, reach], 0.026)
+    for (let j = 0; j < 14; j++) {
+      const u = X + W * ((j + 0.5) / 14 - 0.5),
+        c = i === 4 ? (j % 2 ? 0x268450 : cream) : i === 2 && j % 4 < 2 ? 0xe4c77c : cloth[i]
+      const sag = 0.045 * Math.sin((pi * (j + 0.5)) / 14)
+      box(
+        c,
+        u,
+        edge + drop / 2 - sag,
+        reach / 2,
+        W / 14 + 0.004,
+        0.033,
+        Math.hypot(reach, drop),
+        Math.atan2(drop, reach),
+      )
+      bar(c, u, edge - 0.075 - sag, reach, W / 14 + 0.002, 0.157 + 0.041 * Math.sin(j * 2 + i), 0.023)
     }
-    bar(iron, 0, 2.29, 2.25, 1.72, 0.494, 0.049)
-    sign(0, 2.29, 2.28, 1.69, 0.463, '#ffdf64', '#ae1915', ...products[i], 0, 0)
-    lights.lamp(0, 2.45, 1.51, 0.86, 0.067)
-    local(0.24, 0.19, 0.72, 0, () => places.push({ id: i + 1, pose: 'vendor', matrix: frame().clone() }))
-    for (let j = -1; j <= 1; j++) {
-      const u = j * 0.97
-      bar(iron, u, 0.38, 1.71, 0.91, 0.59, 0.69)
-      box(i === 1 ? 0xd7e4df : 0xb6864e, u, 0.72, 1.74, 0.95, 0.146, 0.77, 0.13)
-      for (const s of [-1, 1]) bar(0xb49266, u + s * 0.46, 0.797, 1.74, 0.039, 0.145, 0.762, 0.13)
-      bar(0x976a38, u, 0.706, 2.11, 0.958, 0.149, 0.037)
+    if (i === 3 || i === 5) {
+      const x = i === 3 ? 1.03 : -0.86,
+        z = 1.62,
+        y = i === 3 ? 2.18 : 2.43
+      rod(iron, [x, 0, z], [x, y + 0.31, z], 0.025)
+      put(canopy, plaster, i === 3 ? 0xa72f23 : 0x1f555e, x, y, z, 1.14, 1, 1.14)
+      for (let j = 0; j < 10; j++) {
+        const t = (j * pi) / 5
+        rod(cream, [x, y + 0.19, z], [x + 1.14 * Math.sin(t), y - 0.23, z + 1.14 * Math.cos(t)], 0.009)
+        bar(
+          i === 3 ? 0x9a2019 : 0x1a474a,
+          x + 1.077 * Math.sin(t + pi / 10),
+          y - 0.284,
+          z + 1.077 * Math.cos(t + pi / 10),
+          0.71,
+          0.135,
+          0.018,
+          0,
+          t + pi / 10,
+        )
+      }
     }
-    shadow(0, 0.004, 1.73, 4.7, 2.6)
-    stool(-0.97, 0.94, i % 2 ? 0xac2419 : 0x294d86)
+    if (i === 1 || i === 2 || i === 5) {
+      const label =
+        i === 1
+          ? ['CÁ TƯƠI  •  DÌ BA', 'CÁ LÓC  –  CÁ THU', '#126783', 'white']
+          : i === 2
+            ? ['TRÁI CÂY', 'MIỀN TÂY', '#fff0bd', '#ba1818']
+            : ['DƯA HẤU', 'LONG AN', '#29512e', '#f9ce55']
+      const y = i === 5 ? 2.11 : edge - 0.38,
+        x = i === 1 ? -0.67 : 0.73,
+        z = i === 5 ? 0.41 : reach - 0.15
+      for (const s of [-1, 1]) rod(iron, [x + s * 0.51, y, z], [x + s * 0.51, edge + 0.13, z], 0.007)
+      bar(iron, x, y, z, 1.39, 0.427, 0.035)
+      sign(x, y, z + 0.022, 1.37, 0.412, label[2], label[3], label[0], label[1])
+    } else {
+      const x = i === 4 ? 1.35 : -1.15,
+        z = i === 3 ? 2.07 : 2.12,
+        y = i === 3 ? 0.98 : 0.66
+      rod(0x936241, [x, 0, z], [x, y + 0.08, z], 0.014)
+      sign(
+        x,
+        y,
+        z + 0.022,
+        0.42,
+        0.247,
+        i === 3 ? '#ffe45c' : '#e4ddc0',
+        '#a52a1c',
+        i === 0 ? '10K' : i === 3 ? '25.000' : '5K / bó',
+        i === 3 ? 'CAM SÀNH' : '',
+        0.12,
+        i === 4 ? -0.13 : 0.082,
+      )
+    }
+    lights.lamp(X, edge - 0.22, 1.1, 0.66, 0.067)
+    // Pull partly rolled shutters, shelves and bundled goods into the shade.
+    const shutter = [0.57, 0.22, 0.33, 0.89, 0.37, 1.2][i]
+    for (let j = 0; j < shutter; j += 0.081)
+      bar(i % 2 ? 0x59605b : 0x657881, 0, 2.99 - j, 0.078, w - 0.55, 0.078, 0.074, 0.13)
+    for (let j = 0; j < 2 + (i % 3); j++) {
+      const u = (i % 2 ? -1 : 1) * (1.38 - j * 0.44)
+      bar(0x836546, u, 0.48, 0.32, 0.406, 0.49, 0.41)
+      bar(0xb99464, u, 0.49, 0.32, 0.071, 0.51, 0.424)
+    }
+    // Shoppers face the goods, keeping the through lane clear.
+    if (i === 1 || i === 3) {
+      const x = i === 1 ? -0.78 : 0.25,
+        z = i === 1 ? 2.42 : 2.53
+      local(x, 0, z, i === 1 ? 2.61 : -2.75, () => {
+        places.push({ id: i === 1 ? 17 : 18, pose: 'vendor', matrix: frame().clone() })
+        shadow(0, 0.004, 0, 1.03, 0.84)
+      })
+    }
+    const slats = [8, 3, 6, 15, 0, 21][i]
+    for (let k = 0; k < slats; k++) {
+      const u = (i % 2 ? -1 : 1) * (1.69 - k * 0.105)
+      bar(k % 2 ? 0x767669 : 0x545a54, u, 1.43, 0.12, 0.11, 2.43, 0.074, 0, k % 2 ? 0.46 : -0.46)
+    }
+    if (i === 0 || i === 4 || i === 2) {
+      const x = i === 0 ? -0.91 : 0.89
+      for (const side of [-1, 1]) bar(iron, x + side * 0.677, 1.12, 0.232, 0.037, 1.79, 0.046)
+      for (let k = 0; k < 3; k++) {
+        const y = 0.75 + k * 0.42
+        bar(0x926e46, x, y, 0.28, 1.38, 0.041, 0.375)
+        for (let j = 0; j < 6; j++) {
+          if ((j + k + i) % 5 === 0) continue
+          const X = x - 0.55 + j * 0.214,
+            H = 0.16 + 0.111 * Math.abs(Math.sin(4 * j + k))
+          const c = [0xb3572a, 0xdfb152, 0x9f7538, 0x68452b][(j + k + i) % 4]
+          rod(c, [X, y, 0.309], [X, y + H, 0.309], 0.094)
+          rod(k % 2 ? 0x93261a : 0xe5e1cf, [X, y + H, 0.309], [X, y + H + 0.038, 0.309], 0.097)
+          bar(cream, X, y + H * 0.55, 0.404, 0.113, 0.072, 0.012)
+        }
+      }
+    } else if (i === 1) {
+      home.tile(0x95bfc4, 0, 1.03, 0.055, w - 0.55, 1.63, 0.042)
+      rod(iron, [-1.37, 1.49, 0.18], [1.36, 1.49, 0.18], 0.019)
+      for (let j = 0; j < 3; j++) {
+        const x = -1.24 + j * 0.35
+        rod(iron, [x, 1.51, 0.18], [x, 1.03, 0.18], 0.015)
+        rod(0x949c98, [x, 1.07, 0.17], [x, 1.07, 0.23], 0.137)
+      }
+    }
+    if (i === 4 || i === 1 || i === 3) {
+      const x = i === 1 ? 1.29 : -1.26
+      sign(x, 1.65, 0.23, 0.323, 0.425, '#f3eada', '#b72616', String(11 + i), 'THÁNG 5', 0, 0.03)
+    }
+    const [sx, sz, yaw, id, sitting] = [
+      [-0.58, 0.87, 0.44, 9, true],
+      [0.41, 0.79, -0.56, 10, false],
+      [-1.12, 0.81, 0.77, 11, false],
+      [0.38, 0.73, -0.31, 12, false],
+      [0.65, 0.88, -0.72, 13, true],
+      [-0.15, 0.72, 0.21, 15, true],
+    ][i]
+    if (sitting) stool(sx, sz, i === 4 ? 0x194daf : 0xa6201a)
+    local(sx, 0, sz, yaw, () =>
+      places.push({ id, pose: sitting ? 'seated' : 'vendor', matrix: frame().clone() }),
+    )
+    shadow(sx, 0.003, sz, 0.97, 0.91)
+    if (i === 2 || i === 1) {
+      const width = i === 2 ? 2.78 : 2.18,
+        h = i === 2 ? 0.68 : 0.56,
+        x = i === 2 ? -0.06 : -0.42,
+        z = i === 2 ? 1.75 : 1.44
+      bar(i === 2 ? 0x886237 : 0xb7c5bd, x, h - 0.042, z, width, 0.084, 1)
+      for (const a of [-1, 1])
+        for (const b of [-1, 1]) bar(iron, x + a * (width / 2 - 0.08), h / 2, z + b * 0.39, 0.055, h, 0.055)
+      for (let j = -1; j <= 1; j++) bar(j ? 0x315154 : 0x962414, x + j * 0.65, 0.21, z, 0.61, 0.39, 0.75)
+    }
+    for (const [x, z, r, h, type] of pitches[i]) {
+      const depth = h > 0.6 && i < 3 ? 0.12 : Math.min(h, 0.16)
+      if (h - depth > 0.01 && !((i === 2 || i === 1) && h > 0.6)) {
+        bar(i === 3 ? 0xb62b1b : 0x315550, x, (h - depth) / 2, z, r * 1.41, h - depth, r * 1.41, 0, x * 0.17)
+      }
+      basket(
+        type === 'fish'
+          ? 0x5188a6
+          : [0xa72c25, 0xd8993b, 0x347756, 0xb28c52, 0x994549, 0x28628c][(i + Math.floor(3 + x * 2)) % 6],
+        x,
+        h,
+        z,
+        r,
+        depth,
+      )
+      shadow(x, 0.004, z, r * 3.6, r * 3.6)
+    }
+    if (i === 1 || i === 3 || i === 4) {
+      const x = i === 1 ? 1.24 : -1.44,
+        z = i === 1 ? 1.1 : 0.85
+      bar(0x1e7650, x, 0.135, z, 0.28, 0.27, 0.26)
+      rod(cream, [x, 0.156, z + 0.12], [x, 0.156, z + 0.153], 0.119)
+      rod(iron, [x, 0.156, z + 0.16], [x + 0.05, 0.207, z + 0.16], 0.007)
+      basket(0xadb5ad, x, 0.359, z, 0.213, 0.092)
+    }
   }
   function stock(i) {
     let seed = 513 + i * 371
     const r = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-    for (let j = -1; j <= 1; j++) {
-      const u = j * 0.97
-      for (let k = 0; k < 7; k++) bar(cloth[i], u, 0.15 + k * 0.073, 2.07, 0.91, 0.052, 0.034)
-      for (let k = -5; k <= 5; k++) bar(cloth[i], u + k * 0.083, 0.37, 2.09, 0.019, 0.53, 0.023)
-      if (i === 1) {
-        for (let k = -3; k <= 3; k++) {
-          const X = u + k * 0.123
-          fruit(0x859b9f, X, 0.848, 1.76, 0.056, 0.046, 0.251, 0.11)
-          fruit(0xd5e0db, X, 0.864, 1.78, 0.039, 0.038, 0.219, 0.11)
-          fruit(0x293039, X + 0.018, 0.881, 1.943, 0.01, 0.009, 0.011)
+    const colors = {
+      orange: 0xe88618,
+      mango: 0xe7b431,
+      tomato: 0xce3922,
+      lime: 0x83a335,
+      cabbage: 0x96b953,
+      melon: 0x275632,
+      dragon: 0xc42b51,
+      roots: 0xa36840,
+      chilli: 0xb82512,
+      herbs: 0x3c7628,
+    }
+    for (const [x, z, radius, h, type] of pitches[i]) {
+      const size =
+        { cabbage: 0.102, melon: 0.128, mango: 0.071, dragon: 0.077, herbs: 0.085, fish: 0.116 }[type] ||
+        0.055
+      const n = Math.floor(((radius * 0.91) / size) ** 2)
+      for (let j = 0; j < n; j++) {
+        const angle = j * 2.4 + r() * 0.24,
+          d = Math.sqrt(j / n)
+        const X = x + Math.sin(angle) * d * (radius - size),
+          Z = z + Math.cos(angle) * d * (radius - size)
+        const Y = h - 0.026 + (1 - d * d) * 0.129 + r() * 0.032,
+          R = size * (0.84 + r() * 0.29),
+          turn = r() * pi
+        const c = new T.Color(colors[type] ?? 0xffffff).multiplyScalar(0.62 + r() * 0.66)
+        if (type === 'fish') {
+          fruit(0x98abb3, X, Y, Z, 0.063, 0.049, 0.18, angle)
+          fruit(
+            0x242728,
+            X + 0.134 * Math.sin(angle),
+            Y + 0.034,
+            Z + 0.134 * Math.cos(angle),
+            0.013,
+            0.01,
+            0.013,
+          )
           for (const s of [-1, 1])
-            fruit(0x637277, X - 0.028 + s * 0.024, 0.86, 1.477, 0.024, 0.012, 0.074, -s * 0.47)
-        }
-      } else {
-        const tones = [
-          [0x92a73d, 0xbe3920, 0x4c802c],
-          [0, 0, 0],
-          [0xe0b024, 0x7ea52d, 0xc22b53],
-          [0xf09b13, 0xafb027, 0x78a037],
-          [0x285320, 0x998730, 0x65983b],
-          [0x254d29, 0x497136, 0x306032],
-        ][i]
-        const N = i === 5 ? 4 : 7
-        for (let layer = 0; layer < 2; layer++)
-          for (let k = 0; k < N - layer; k++)
-            for (let a = 0; a < N - 2 - layer; a++) {
-              if (layer && r() < 0.23) continue
-              const d = 1.46 + 0.05 * (r() - 0.5) + ((a + layer * 0.5) * 0.53) / (N - 3)
-              const X = u + ((k + layer * 0.5) * 0.75) / (N - 1) - 0.395 + r() * 0.061
-              const y = 0.855 + (1.73 - d) * 0.13 + layer * (i === 5 ? 0.147 : 0.085) + r() * 0.025
-              const R = (i === 5 ? 0.111 : 0.058) * (0.86 + 0.25 * r())
+            fruit(
+              0x526676,
+              X - 0.164 * Math.sin(angle) + s * 0.023 * Math.cos(angle),
+              Y,
+              Z - 0.164 * Math.cos(angle) - s * 0.023 * Math.sin(angle),
+              0.022,
+              0.012,
+              0.069,
+              angle - s * 0.45,
+            )
+        } else if (type === 'herbs') {
+          for (let k = -3; k <= 3; k++) {
+            const t = turn + k * 0.28
+            fruit(
+              k % 2 ? c : 0x719838,
+              X + 0.085 * Math.sin(t),
+              Y + 0.043 * r(),
+              Z + 0.085 * Math.cos(t),
+              0.034,
+              0.028,
+              0.136,
+              t,
+            )
+          }
+          fruit(0xb9cb76, X - 0.086 * Math.sin(turn), Y, Z - 0.086 * Math.cos(turn), 0.03, 0.034, 0.117, turn)
+        } else if (type === 'chilli' || type === 'roots') {
+          fruit(c, X, Y, Z, R * 0.54, R * 0.55, R * 1.92, turn)
+        } else {
+          fruit(c, X, Y, Z, R, R * 0.97, R * (type === 'mango' ? 1.41 : 1.08), turn)
+          if (type === 'cabbage' || type === 'dragon') {
+            for (let k = 0; k < 5; k++) {
+              const t = turn + k * 1.257
               fruit(
-                new T.Color(tones[j + 1]).multiplyScalar(0.71 + r() * 0.42),
-                X,
-                y,
-                d,
-                R,
-                R,
-                i === 4 ? 0.17 : R * 1.14,
-                r() * 1.45 - 0.71,
+                type === 'dragon' ? 0x96ad43 : 0x608637,
+                X + R * 0.76 * Math.sin(t),
+                Y + R * 0.18,
+                Z + R * 0.76 * Math.cos(t),
+                R * 0.63,
+                R * 0.86,
+                R * 0.24,
+                t,
               )
-              if (i === 4 || (i === 0 && j !== 0))
-                fruit(0x699335, X + 0.022, y + 0.058, d - 0.042, 0.032, 0.016, 0.097, r() * 2)
             }
+          } else if (type !== 'melon' && r() < 0.29)
+            fruit(0x426726, X + 0.01, Y + R, Z, 0.018, 0.009, 0.047, turn)
+        }
       }
+    }
+    if (i === 4 || i === 0) {
+      const end = i === 4 ? -1 : 1
+      for (let k = 0; k < 6; k++) {
+        const x = end * (1.47 - k * 0.195),
+          y = 1.17 + r() * 0.52
+        rod(0x826f54, [x, y, 0.3], [x, 2.82, 0.3], 0.005)
+        fruit([0xd6a353, 0xc5a874, 0x9c4224, 0xd4cfac][k % 4], x, y, 0.3, 0.108, 0.194, 0.117)
+        fruit(cream, x, y + 0.181, 0.3, 0.066, 0.068, 0.064)
+      }
+    }
+    for (let j = 0; j < (i % 3) + 1; j++) {
+      const x = i === 3 ? 1.49 : -1.48,
+        y = 0.28 + j * 0.246
+      bar(cloth[(i + j) % 6], x, y + 0.107, 0.46, 0.56, 0.213, 0.45)
+      for (let k = -3; k <= 3; k++) bar(iron, x + k * 0.071, y + 0.12, 0.691, 0.046, 0.108, 0.014)
     }
   }
   // Narrow concrete slab strips and individual expansion joints.

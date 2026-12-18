@@ -35,6 +35,8 @@ export function boulevard({
   sign,
   shadow,
   glass,
+  plaster,
+  orb,
   cube,
   plane,
   blade,
@@ -71,6 +73,52 @@ export function boulevard({
   function stripe(x, z, w, d, color = 0xe6dfce, y = 0.012) {
     put(plane, paint, color, x, y, z, w, d, 1, -pi / 2)
   }
+  // One continuous crossfall from the gutter to the footpath, returning
+  // around the ends at alley mouths. Local +Z points away from traffic.
+  function kerb(end) {
+    const positions = [],
+      uv = []
+    const section = [
+      [0, 0.006],
+      [0.036, 0.013],
+      [0.306, 0.113],
+      [0.35, 0.122],
+      [0.405, 0.122],
+    ]
+    function triangle(...corners) {
+      for (const [x, y, z] of corners) {
+        positions.push(x, y, z)
+        uv.push(x, z)
+      }
+    }
+    for (let j = 1; j < section.length; j++) {
+      const [a, h] = section[j - 1],
+        [b, k] = section[j]
+      const edge = (z) => (end ? end * (0.997 - z) : 0.997)
+      const opposite = end ? -0.997 * end : -0.997
+      const A = [opposite, h, a],
+        B = [edge(a), h, a],
+        C = [edge(b), k, b],
+        D = [opposite, k, b]
+      const quad = (a, b, c, d) => {
+        if (end === -1) {
+          triangle(a, b, c)
+          triangle(a, c, d)
+        } else {
+          triangle(a, d, c)
+          triangle(a, c, b)
+        }
+      }
+      quad(A, B, C, D)
+      if (end) quad(B, [edge(a), h, 2.785], [edge(b), k, 2.785], C)
+    }
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    geo.computeVertexNormals()
+    return geo
+  }
+  const edges = [kerb(-1), kerb(0), kerb(1)]
   local(0, 0, streetZ, 0, () => {
     put(plane, surface, 0xffffff, 0, 0.006, 0, 110, 10.6, 1, -pi / 2)
     for (let x = -51; x < 52; x += 5.5) if (Math.abs(x - 6) > 2) stripe(x, 0, 2.85, 0.105, 0xe8b04e)
@@ -79,8 +127,9 @@ export function boulevard({
       stripe(6 + 2.36 * s, 2.55 * s, 0.22, 4.68)
       for (let x = -52; x < 53; x += 2) {
         if (s === 1 && (Math.abs(x) < 3 || Math.abs(Math.abs(x) - 26) < 3)) continue
-        box(0xaaa79e, x, 0.057, 6.56 * s, 1.994, 0.13, 2.75)
-        box(0x8f9189, x, 0.063, 5.25 * s, 1.99, 0.145, 0.18)
+        const end = s === 1 ? ([-4, 22, -30].includes(x) ? 1 : [4, -22, 30].includes(x) ? -1 : 0) : 0
+        box(0xaaa79e, x - end * 0.2025, 0.057, 6.745 * s, 1.994 - Math.abs(end) * 0.405, 0.13, 2.38)
+        put(edges[end + 1], plaster, x % 6 ? 0xaaa99e : 0x9c9d94, x, 0, 5.15 * s, 1, 1, 1, 0, s < 0 ? pi : 0)
         stripe(x, 5.04 * s, 2, 0.22, 0x484846)
         stripe(x, 4.81 * s, 2, 0.083)
         if (x % 8 === 0) {
@@ -125,6 +174,165 @@ export function boulevard({
     for (let i = 0; i < 6; i++)
       cable([-4, 5.1 + i * 0.12, 5.6], [1, 5.2 + i * 0.12, -5.6], 0.46 + i * 0.023, 0.012)
   })
+  const tyre = new T.TorusGeometry(0.251, 0.044, 7, 22)
+  const sack = new T.LatheGeometry(
+    [
+      [0.01, 0],
+      [0.19, 0],
+      [0.236, 0.13],
+      [0.21, 0.46],
+      [0.23, 0.49],
+      [0.226, 0.55],
+      [0.194, 0.54],
+      [0.19, 0.45],
+    ].map((p) => new T.Vector2(...p)),
+    14,
+  )
+  function frontage(id, w, stock) {
+    const trade = id % shops.length,
+      left = -w * 0.31
+    if (trade === 3) {
+      for (const x of [left - 0.26, left + 0.53]) {
+        bar(steel, x, 1.08, 0.04, 0.047, 2.16, 0.054)
+        bar(steel, x, 0.028, 0.24, 0.072, 0.056, 0.69)
+      }
+      for (let j = 0; j < 3; j++) bar(steel, left + 0.135, 2.03 - j * 0.29, 0.04, 0.83, 0.052, 0.062)
+      bar(0x35535a, 0.21, 1.65, 0.029, 1.19, 0.79, 0.049)
+      for (let j = 0; j < 8; j++) {
+        const x = -0.27 + j * 0.136,
+          y = 1.89 - 0.038 * (j % 4)
+        rod(0xc7c7ba, [x, 1.42, 0.084], [x, y, 0.084], 0.018)
+        for (const side of [-1, 1]) rod(0xc7c7ba, [x, y, 0.084], [x + side * 0.034, y + 0.054, 0.084], 0.014)
+        bar(j % 3 ? ink : 0x99271a, x, 1.471, 0.084, 0.05, 0.137, 0.051)
+      }
+      shadow(0.21, 0, 0.67, 2.35, 1.94)
+      for (let j = 0; j < 5; j++) put(tyre, plaster, 0x242628, left, 0.055 + j * 0.092, 0.93, 1, 1, 1, pi / 2)
+      for (let j = 0; j < 3; j++) {
+        put(tyre, plaster, ink, left + 0.13 * j, 1.78 - 0.29 * j, 0.36 + 0.11 * j, 1, 1, 1, 0, 0.1)
+        rod(
+          steel,
+          [left + 0.13 * j, 2.03 - 0.29 * j, 0.05],
+          [left + 0.13 * j, 2.03 - 0.29 * j, 0.46 + 0.11 * j],
+          0.017,
+        )
+      }
+      bar(0x8b291b, 0.21, 0.46, 0.35, 1.14, 0.91, 0.6)
+      for (let j = 0; j < 5; j++) bar(steel, 0.21, 0.17 + 0.149 * j, 0.666, 0.97, 0.045, 0.04)
+      for (let j = 0; j < 6; j++) {
+        const x = -0.21 + j * 0.158
+        bar(j % 2 ? 0xe6ae32 : 0x771d15, x, 1.04, 0.43, 0.129, 0.26, 0.116)
+        bar(cream, x, 1.04, 0.492, 0.121, 0.097, 0.01)
+        bar(ink, x + 0.031, 1.19, 0.43, 0.062, 0.045, 0.07)
+      }
+      rod(0xab2822, [0.72, 0.26, 0.98], [1.33, 0.26, 0.98], 0.176)
+      bar(steel, 1, 0.53, 0.98, 0.36, 0.21, 0.22)
+      for (const x of [0.8, 1.24]) rod(ink, [x, 0.09, 0.85], [x, 0.09, 1.11], 0.09)
+    } else if (trade === 7) {
+      for (let j = -2; j <= 2; j++) {
+        const x = j * 0.509,
+          z = 0.56 + 0.19 * Math.cos(2 * j)
+        put(sack, plaster, j % 2 ? 0xd9d2b7 : 0x819d83, x, 0, z, 1, 1, 1)
+        orb(j % 2 ? 0xf1e8ce : 0xd5c4a3, x, 0.51, z, 0.202, 0.082, 0.202)
+        rod(steel, [x, 0.49, z], [x, 0.71, z], 0.008)
+        sign(
+          x,
+          0.7,
+          z + 0.014,
+          0.28,
+          0.18,
+          '#fff1b1',
+          '#a52522',
+          ['ST25', 'NÀNG HOA', 'TÀI NGUYÊN', 'JAPONICA', 'NẾP'][j + 2],
+        )
+      }
+    } else if (trade === 5) {
+      for (let j = 0; j < 15; j++)
+        rod(
+          [0x194289, cream, 0xb41d12, cream][j % 4],
+          [left, 1.16 + j * 0.061, 0.51],
+          [left, 1.223 + j * 0.061, 0.51],
+          0.094,
+        )
+      for (const y of [1.13, 2.1]) rod(steel, [left, y, 0.04], [left, y, 0.52], 0.046)
+      stool(0.78, 0.45, 0x343230)
+    } else if (trade === 13) {
+      for (let j = -1; j <= 1; j++) {
+        const x = 0.67 * j
+        bar(cream, x, 0.46, 0.39, 0.633, 0.92, 0.66)
+        for (const [z, c, r] of [
+          [0.73, steel, 0.241],
+          [0.754, 0x233742, 0.183],
+          [0.769, 0x45636d, 0.134],
+        ])
+          rod(c, [x, 0.45, z - 0.023], [x, 0.45, z], r)
+        bar(ink, x + 0.14, 0.81, 0.726, 0.186, 0.064, 0.038)
+      }
+    } else if (trade === 1 || trade === 9 || trade === 11) {
+      for (let j = 0; j < 4; j++) {
+        const y = 0.17 + j * 0.34
+        bar(cream, left, y, 0.36, 0.82, 0.032, 0.48)
+        for (let k = 0; k < 5; k++) {
+          const x = left - 0.31 + k * 0.153
+          bar([0xd1ded9, 0x367686, 0xeace88, 0xd1d3c0][(j + k) % 4], x, y + 0.131, 0.41, 0.131, 0.23, 0.139)
+          bar(cream, x, y + 0.133, 0.482, 0.111, 0.067, 0.009)
+        }
+      }
+      for (const s of [-1, 1]) bar(steel, left + s * 0.409, 0.69, 0.36, 0.036, 1.38, 0.46)
+    } else if (trade === 15) {
+      rod(steel, [-1.23, 1.89, 0.6], [0.7, 1.89, 0.6], 0.023)
+      for (const x of [-1.22, 0.69]) rod(steel, [x, 0, 0.6], [x, 1.89, 0.6], 0.023)
+      for (let j = 0; j < 8; j++)
+        box(
+          [0x80353c, 0x987165, 0xd9cdb8, 0x3d575e][j % 4],
+          -1 + j * 0.21,
+          1.17,
+          0.6,
+          0.135,
+          1.39,
+          0.39,
+          0.035,
+          0.29,
+        )
+    } else if (stock === 13) {
+      const x = w * 0.21
+      bar(steel, x, 0.76, 0.61, 0.97, 0.062, 0.57)
+      for (const s of [-1, 1])
+        for (const t of [-1, 1]) bar(steel, x + s * 0.43, 0.38, 0.61 + t * 0.21, 0.039, 0.76, 0.039)
+      rod(0xa2a29b, [x, 0.79, 0.61], [x, 1.21, 0.61], 0.24)
+      rod(cream, [x, 1.21, 0.61], [x, 1.24, 0.61], 0.255)
+      rod(ink, [x, 1.24, 0.61], [x, 1.294, 0.61], 0.042)
+      for (let j = 0; j < 7; j++)
+        rod(cream, [x + 0.361, 0.79 + j * 0.036, 0.6], [x + 0.361, 0.838 + j * 0.036, 0.6], 0.101)
+    } else if (stock === 8 || stock === 18) {
+      for (let j = 0; j < 3; j++) {
+        const x = left + j * 0.57,
+          y = 0.31 * ((j % 2) + 1)
+        bar(j % 2 ? 0x1b563d : 0xb72118, x, y / 2, 0.8, 0.549, y, 0.42)
+        for (let k = -2; k <= 2; k++) {
+          rod(0x3a5735, [x + k * 0.101, y, 0.91], [x + k * 0.101, y + 0.114, 0.91], 0.037)
+          bar(cream, x + k * 0.101, y * 0.52, 1.017, 0.059, 0.076, 0.008)
+        }
+      }
+    }
+    if ([0, 2, 4, 6, 8, 10, 14].includes(trade)) {
+      local(w * 0.29, 0, 1.46, -0.49 + 0.23 * (id % 4), () => {
+        for (const s of [-1, 1]) bar(0x754325, 0, 0.53, s * 0.145, 0.59, 1.06, 0.051, s * 0.24)
+        bar(ink, 0, 0.582, 0.227, 0.56, 0.827, 0.042)
+        sign(
+          0,
+          0.58,
+          0.255,
+          0.537,
+          0.792,
+          '#23332d',
+          '#ffe3b1',
+          shops[trade][0].split('  ')[0],
+          stock === 23 ? '18.000đ' : stock === 13 ? '35.000đ' : '20.000đ',
+        )
+        shadow(0, 0, 0, 1, 0.88)
+      })
+    }
+  }
   function building(id, w, far) {
     const [title, sub, bg, fg, stock] = shops[id % shops.length]
     const H = r(3.85, 4.25),
@@ -140,7 +348,15 @@ export function boulevard({
     box(wall, 0, H - 0.56, -1, w, 1.12, 2.48)
     shadow(0, 0, 1.08, w * 1.3, 3.4)
     if (stock && !far) bay(w - 0.46, H, stock, title.split('  ')[0])
-    else {
+    else if (!far && [3, 13, 7].includes(id % shops.length)) {
+      box(0x6c716c, 0, 1.45, -2.38, w - 0.36, 2.9, 0.15)
+      box(0xb4aea3, 0, -0.05, -1.18, w - 0.38, 0.1, 2.44)
+      for (let j = 0; j < 8; j++) bar(0x838686, 0, 2.32 + j * 0.078, 0.029, w - 0.42, 0.075, 0.051, 0.11)
+      for (const s of [-1, 1])
+        for (let j = 0; j < 6; j++)
+          bar(steel, s * (w / 2 - 0.23 - 0.072 * j), 1.16, 0.06, 0.076, 2.29, 0.141, 0, j % 2 ? 0.23 : -0.23)
+      lights.lamp(0, 2.41, -0.86, 0.71, 0.053)
+    } else {
       box(0x383630, 0, 1.42, -1.12, w - 0.25, 2.84, 2.17)
       if (id % 3 === 0) {
         for (let j = 0; j < 34; j++) bar(0x747c76, 0, 0.07 + j * 0.083, 0.013, w - 0.41, 0.082, 0.065, 0.15)
@@ -160,14 +376,26 @@ export function boulevard({
     sign(0, center, 0.431, w - 0.04, height, bg, fg, title, sub, 0, 0, { number })
     if (id % 4 !== 1) {
       const cloth = pick([0x8a3927, 0x1d5852, 0x213855, 0xa07b48])
-      for (let k = 0; k < 16; k++) {
-        const x = w * ((k + 0.5) / 16 - 0.5),
+      const reach = [1.72, 1.39, 2.04, 1.18, 1.58][id % 5],
+        drop = [0.47, 0.38, 0.26, 0.52][id % 4]
+      const panels = [16, 8, 13, 18][id % 4]
+      for (let k = 0; k < panels; k++) {
+        const x = w * ((k + 0.5) / panels - 0.5),
           c = k % 2 && id % 3 ? 0xe6dcbe : cloth
-        bar(c, x, 2.715, 1, w / 16 + 0.003, 0.038, 1.86, 0.19)
-        bar(c, x, 2.45, 1.91, w / 16, 0.205, 0.035)
+        bar(
+          c,
+          x,
+          2.94 - drop / 2,
+          0.11 + reach / 2,
+          w / panels + 0.003,
+          0.038,
+          Math.hypot(reach, drop),
+          Math.atan2(drop, reach),
+        )
+        bar(c, x, 2.844 - drop, 0.11 + reach, w / panels, 0.205, 0.035)
       }
       for (const s of [-1, 1])
-        rod(steel, [s * (w / 2 - 0.14), 1.97, 0.22], [s * (w / 2 - 0.14), 2.5, 1.87], 0.019)
+        rod(steel, [s * (w / 2 - 0.14), 1.97, 0.22], [s * (w / 2 - 0.14), 2.93 - drop, reach + 0.11], 0.019)
     }
     for (let k = 0; k < n; k++) {
       const y = H + k * floor
@@ -191,6 +419,8 @@ export function boulevard({
     box(trim, 0, top, 0.05, w + 0.11, 0.23, 1.21)
     box(wall, 0, top + 0.34, -0.17, w, 0.64, 0.2)
     if (!far) {
+      const inset = [3, 13, 7].includes(id % shops.length) ? -0.89 : 0
+      local(0, 0, inset, 0, () => frontage(id, w, stock))
       home.rooftop(51 + id, top, w, n > 1)
       bar(steel, w / 2 - 0.17, H * 0.5, 0.28, 0.062, H, 0.066)
       sign(w / 2 - 0.2, 2.05, 0.337, 0.37, 0.22, '#133a83', 'white', number)
@@ -204,9 +434,12 @@ export function boulevard({
           })
       }
       if (stock && id % 2 === 0)
-        for (let i = 0; i < 3; i++)
-          stool(-1.24 + i * 0.48, 1.1 + r(-0.13, 0.15), i === 0 ? 0x305483 : 0xc42822)
-      if (id % 3 !== 0) plant(w * 0.39, 0, 0.91, r(0.8, 1.45))
+        for (let i = 0; i < 3; i++) {
+          const offset = r(-0.13, 0.15)
+          if (stock !== 8 && stock !== 18 && i < 1 + (id % 3))
+            stool(-1.24 + i * 0.48, 1.1 + offset, i === 0 ? 0x305483 : 0xc42822)
+        }
+      if (id % 3 !== 0) plant(w * 0.409, 0, stock ? 0.47 : 0.81, r(0.8, 1.45))
     }
   }
   let id = 0

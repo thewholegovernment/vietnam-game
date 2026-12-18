@@ -878,8 +878,11 @@ for (let s of [-1, 1]) {
       )
       z += w
     }
-    for (let j = 0; j < 3; j++)
-      local(t * (11.7 + j * 3.8), 0, s * r(1.72, 2.09), s === 1 ? pi : 0, () => house(3.8))
+    for (let j = 0; j < 3; j++) {
+      // Trim the corner lot so its rear wall clears the first market pitch.
+      const trim = s < 0 && t > 0 && j === 2 ? 1.82 : 0
+      local(t * (11.7 + j * 3.8 - trim / 2), 0, s * r(1.72, 2.09), s === 1 ? pi : 0, () => house(3.8 - trim))
+    }
   }
   local(0, s < 0 ? 0.122 : 0, s < 0 ? streetZ - 7.6 : 31, s === 1 ? pi : 0, () => house(6))
   local(s < 0 ? -24 : 41, 0, s < 0 ? 13 : 0, s < 0 ? pi : -pi / 2, () => house(5))
@@ -1256,6 +1259,8 @@ boulevard({
   sign,
   shadow,
   glass,
+  plaster,
+  orb,
   cube,
   plane,
   blade,

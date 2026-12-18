@@ -232,14 +232,25 @@ export function tailor(root, id, pose, seat, jacket) {
   const driver = pose === 'ride',
     passenger = pose === 'passenger',
     bike = driver || passenger,
-    vendor = pose === 'vendor'
+    vendor = pose === 'vendor',
+    market = !bike && id >= 9
   const long = passenger || id % 2 === 1
   const skin = [0xb87851, 0xd29a73, 0xbf845d, 0xd69e75][id % 4],
     pants = id % 2 ? 0x343039 : 0x303948
   const helmet = [0x159457, 0xf0e6dd, 0x243354, 0xb82726, 0x373538][id % 5]
   const origin = new V(0, seat + 0.085, passenger ? -0.489 : driver ? -0.117 : 0)
   const p = (x, y, z) => new V(x, y, z).add(origin)
-  const lean = driver ? 0.106 : passenger ? 0.02 : vendor ? 0.048 : id === 2 ? 0.128 : 0.081
+  const lean = market
+    ? [0.04, 0.136, 0.08, 0.154][id % 4]
+    : driver
+      ? 0.106
+      : passenger
+        ? 0.02
+        : vendor
+          ? 0.048
+          : id === 2
+            ? 0.128
+            : 0.081
   const size = long ? 0.927 : 1.02
   const h = 0.448 * size
   const trim = new T.Color(jacket).multiplyScalar(0.58)
@@ -303,8 +314,8 @@ export function tailor(root, id, pose, seat, jacket) {
       v.y -= 0.026 * Math.cos(a)
     },
   ).position.copy(collar)
-  if (vendor) {
-    const apron = 0x40382d
+  if (vendor && id !== 11 && id < 17) {
+    const apron = market ? (id === 10 ? 0x1b574f : 0x812836) : 0x40382d
     rings(
       apron,
       [
@@ -330,12 +341,56 @@ export function tailor(root, id, pose, seat, jacket) {
   const head = new T.Group()
   head.position.copy(p(0, h + 0.181, lean + 0.041))
   head.rotation.set(
-    driver ? 0.045 : vendor ? 0.21 : 0.099,
-    bike ? (passenger ? -0.21 : 0.015) : vendor ? 0.18 : id === 2 ? 0.71 : id === 5 ? -0.68 : 0.18,
+    market ? 0.16 + 0.14 * Math.cos(id) : driver ? 0.045 : vendor ? 0.21 : 0.099,
+    market
+      ? 0.49 * Math.sin(id * 2)
+      : bike
+        ? passenger
+          ? -0.21
+          : 0.015
+        : vendor
+          ? 0.18
+          : id === 2
+            ? 0.71
+            : id === 5
+              ? -0.68
+              : 0.18,
     0.026 * Math.sin(id),
   )
   root.add(head)
   portrait(head, id, skin, bike && helmet, bike && id % 3 !== 2, long)
+  if (market && (id === 9 || id === 15)) {
+    const hat = tools(head)
+    hat.rings(
+      0xdab983,
+      [
+        [0.057, 0.252],
+        [0.066, 0.254],
+        [0.23, 0.014],
+        [0.234, 0.001],
+      ],
+      32,
+    )
+    hat.rings(
+      0xb39567,
+      [
+        [0.056, 0.252],
+        [0.23, 0.012],
+      ].reverse(),
+      32,
+    )
+    for (let j = 0; j < 5; j++)
+      hat.rings(
+        0x9b764b,
+        [
+          [0.057 + j * 0.031, 0.255 - j * 0.045],
+          [0.062 + j * 0.031, 0.251 - j * 0.045],
+        ],
+        32,
+      )
+    for (const s of [-1, 1])
+      hat.cord(0x753246, 0.008, [s * 0.174, 0.061, 0.01], [s * 0.066, -0.114, 0.059], [0, -0.128, 0.056])
+  }
   if (!bike && id === 2) {
     for (const s of [-1, 1]) {
       cord(
@@ -445,6 +500,28 @@ export function tailor(root, id, pose, seat, jacket) {
     const hand = driver
       ? new V(s * 0.275, [1.058, 1.009, 1.019, 1.041, 1.033, 0.974][id % 6], 0.369)
       : p(s * (passenger ? 0.18 : 0.122), vendor ? 0.181 : passenger ? 0.124 : 0.119 + 0.04 * s, 0.32)
+    if (market) {
+      const reach = s === (id % 2 ? 1 : -1)
+      hand.copy(p(s * (reach ? 0.098 : 0.195), reach ? 0.032 : 0.17, reach ? 0.441 : 0.217))
+      elbow.z += reach ? 0.107 : 0.014
+      elbow.y -= reach ? 0.054 : 0
+    }
+    if (market && id >= 17 && s === -1) {
+      hand.copy(p(-0.235, -0.062, 0.083))
+      elbow.copy(p(-0.203, 0.152, 0.009))
+      const color = id === 17 ? 0x8e3945 : 0x3f714d
+      for (const t of [-1, 1])
+        cord(
+          color,
+          0.011,
+          hand.toArray(),
+          hand
+            .clone()
+            .add(new V(0, -0.14, t * 0.084))
+            .toArray(),
+        )
+      oval(color, hand.x, hand.y - 0.238, hand.z, 0.119, 0.164, 0.136)
+    }
     if (pose === 'seated' && (id === 2 || id === 5)) {
       const inner = id === 2 ? s === 1 : s === -1
       if (inner) hand.copy(p(s * 0.197, 0.102, 0.299))
