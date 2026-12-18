@@ -10,14 +10,14 @@ the limit with `&fps=30` or `&fps=auto`.
 
 | Preset | Interactive target | Pixel budget | Linear scale floor | Full mesh range | Shadow map |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Mobile (touch default) | 30 FPS | 0.72 MP | 70% | 3.2 m, leaves 2.45 m | 2048² |
-| Laptop | 30 FPS | 0.88 MP | 72% | 4.5 m, leaves 3.2 m | 2048² |
-| Balanced (desktop default) | 60 FPS | 1.48 MP | 72% | 6 m | 3072² |
+| Mobile (touch default) | 30 FPS | 0.72 MP | 62% | 3.2 m, leaves 2.45 m | 2048² |
+| Laptop | 30 FPS | 0.74 MP | 64% | 4.5 m, leaves 3.2 m | 2048² |
+| Balanced (desktop default) | 60 FPS | 1.48 MP | 65% | 6 m | 3072² |
 | High | 60 FPS | 3.2 MP | 85% | 9 m | 4096² |
 
 All presets cap pixel ratio at 1.5 and use the original texture resolutions.
 The controller measures successive movement and turn frames in windows of 24.
-It backs off after a slow window and raises resolution after six healthy ones.
+It checks for sustained overload at frame ten and raises resolution after five healthy windows.
 The overlay measures actual rendered frames and includes the lighting resolve in
 draw and triangle counts. Stationary wind redraws at most about 15 times a second.
 Reduced motion allows the image to idle completely. When active, the overlay also reports
@@ -29,7 +29,7 @@ Targets depend on hardware and thermal conditions.
 
 The limiter schedules frames on a 33.33 ms grid while still integrating movement
 on each animation callback. Long stalls reset the grid. Run `node check-pacing.mjs`
-for simulated displays at 59.94, 60, 90, 120 and 144 Hz, scale floors and recovery.
+for simulated displays at 40, 50, 59.94, 60, 90, 120 and 144 Hz, scale floors and recovery.
 Run `node check-resize.mjs` to check that both resolution transitions draw a complete frame.
 
 Balanced and Laptop use a contrast-guided edge filter in the existing lighting pass.
@@ -42,6 +42,24 @@ start, intersection and return renders. Estimated texture and render-target allo
 went from 203.1 to 163.4 MiB. CPU submission medians were 4.2 and 5.1 ms.
 These are short software-renderer samples. Physical laptop performance remains unmeasured.
 The tables below document the prior performance pass at fad1141.
+
+## Older laptop checks
+
+Run `node check-street-cost.mjs Laptop` against the Vite server, or set
+`BASE_URL` to another development server. The test visits the closed room,
+Hẻm 47 café and overpass approach in Chromium. It reports simulation time
+per 1/30 s tick, draw count, triangles, submission time and synchronized
+frame time at a fixed 360 × 240. Inspect the images in `captures/cost-*.jpg`.
+Wait for close models before comparing steady draw counts. The worker
+can finish during the first few frames. This small SwiftShader test isolates
+scene complexity. It cannot predict native Retina GPU timing.
+
+Run `node check-traffic-models.mjs` for transferred attributes, wheels,
+visors, stands, reuse and far mesh checks. Through traffic interpolates
+points spaced 5 cm apart on the original curves. The parking approaches
+retain spline evaluation. The traffic step stays under 34 ms, independent
+of the player vehicle integration. Run `node check-flow.mjs` with and
+without `--rain` to exercise yielding, parking, passes and persistence.
 
 ## Measurement
 
@@ -103,3 +121,20 @@ extrapolate phone FPS or a stable timing speedup from software rendering.
 
 [Before and after captures](qa/performance.jpg) show the spawn and junction.
 The top row is the original build. The bottom row uses the optimized Mobile preset.
+
+### Laptop comparison with b7d887a
+
+Steady draws from the fixed-size street test with the same starting state.
+The original and updated runs shared a software renderer host and briefly
+overlapped, so use geometry counts for comparison rather than FPS.
+
+| View | Before triangles | After triangles | Draws before and after |
+|---|---:|---:|---:|
+| Room 201 | 55,824 | 43,802 | 44 |
+| Alley café | 426,481 | 288,621 | 113 |
+| Overpass | 116,995 | 107,589 | 41 |
+
+The first intersection frame can show less detail while the worker builds
+the close models. The previous main-thread build stalled that frame.
+The Laptop preset now starts with a 740,000 pixel budget and keeps the
+30 FPS limiter. Set the preset explicitly when comparing to Mobile.

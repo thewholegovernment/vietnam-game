@@ -1,3 +1,4 @@
+import { distantMesh } from './street-lod.js'
 import { roadFinish } from './patina.js'
 import * as T from 'three'
 import { motorcycle, pack, packedMaterial, fleet } from './fleet.js'
@@ -92,12 +93,13 @@ export function motorcycles({ local, register, scene, shade }) {
         name,
         options,
         root,
-        detail(near) {
+        detail(near, distance = 0) {
           plate.visible = near
-          if (full)
-            parts.forEach((m, i) => {
-              if (m) m.geometry = near && full[i] ? full[i] : low[i]
-            })
+          parts.forEach((m, i) => {
+            if (!m) return
+            m.geometry =
+              near && full?.[i] ? full[i] : !i && distance > 12 ? distantMesh(low[i], 0.025) : low[i]
+          })
           if (!near) return
           if (requested) return
           requested = true

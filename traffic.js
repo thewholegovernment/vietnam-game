@@ -1,3 +1,4 @@
+import { distantMesh } from './street-lod.js'
 import { errand, errandSpeed, passLine, walkers, cross, shopper } from './road-users.mjs'
 import { localModel } from './local-model.js'
 import { pavement } from './surface.mjs'
@@ -7,7 +8,7 @@ import { idleMotion, rainCape } from './tailoring.js'
 import { characterMaterial } from './portrait.js'
 import * as T from 'three'
 import { streetZ as Z } from './drive.mjs'
-import { vehicle, resident } from './people.js'
+import { vehicle, resident, trafficModels } from './people.js'
 import { neighborhoodAudio } from './sound.js'
 
 // Right-hand circulation. Turn back before each barrier. One courier
@@ -71,6 +72,26 @@ function route(i) {
   path.updateArcLengths()
   return path
 }
+// Reuse the arc-length samples on through routes instead of doing five
+// binary searches and spline evaluations per vehicle per simulation step.
+// Shop approaches keep the original spline for precise parking.
+function roadSamples(path) {
+  const length = path.getLength()
+  const n = Math.ceil(length / 0.05)
+  const data = new Float32Array((n + 1) * 2),
+    point = new T.Vector3()
+  for (let i = 0; i <= n; i++) {
+    path.getPointAt(i / n, point)
+    data[i * 2] = point.x
+    data[i * 2 + 1] = point.z
+  }
+  return (d, out) => {
+    const u = ((d % length) * n) / length,
+      i = Math.min(n - 1, Math.floor(u)),
+      t = u - i
+    out.set(data[i * 2] * (1 - t) + data[i * 2 + 2] * t, 0, data[i * 2 + 1] * (1 - t) + data[i * 2 + 3] * t)
+  }
+}
 const forward = new T.Vector3(),
   ahead = new T.Vector3()
 // Measure clearance from the whole moving scooter, including the fork and rack.
@@ -119,8 +140,9 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   })
   const count = mobile ? 6 : 8
   const routes = [8, 9, 10, 11].map(route)
+  const samples = routes.map(roadSamples)
   const farModels = [],
-    closeModels = []
+    getModel = trafficModels(material)
   const pool = Array.from({ length: count + 66 }, (_, i) => {
     const j = i - count,
       band = j < 0 ? -1 : j < 24 ? 0 : j < 42 ? 1 : j < 48 ? 2 : 3
@@ -150,6 +172,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       variant,
       errand: trip,
       path,
+      sample: samples[band] ?? ((d, out) => path.getPointAt((d % length) / length, out)),
       length,
       group,
       far,
@@ -187,13 +210,13 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     const noseX = ride.mounted ? 0.66 * Math.sin(player.yaw) : 0
     const noseZ = ride.mounted ? 0.66 * Math.cos(player.yaw) : 0
     for (const b of pool) {
-      const { p, path, length, dir, i } = b
+      const { p, length, dir, i } = b
       if (b.offDuty) {
         b.speed = 0
         continue
       }
-      path.getPointAt(((b.d + 0.14) % length) / length, ahead)
-      path.getPointAt(b.d / length, forward)
+      b.sample(b.d + 0.14, ahead)
+      b.sample(b.d, forward)
       dir.subVectors(ahead, forward).normalize()
       const sideRoad = i === 0 && p.z > Z + 3.2,
         corner =
@@ -323,7 +346,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         pz = p.z,
         d = b.d
       b.d = (b.d + dt * b.speed) % length
-      path.getPointAt(b.d / length, p)
+      b.sample(b.d, p)
+      forward.copy(p)
       p.x += dir.z * b.offset
       p.z -= dir.x * b.offset
       const dx = player.x - p.x,
@@ -376,8 +400,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         b.band === 2
           ? 6.03
           : pavement(p.x, p.z) + (p.z < Z + 5.2 ? 0.019 : 0.004) + 0.004 * Math.sin(p.x * 3.6 + p.z * 2)
-      path.getPointAt(((b.d + 0.74) % length) / length, ahead)
-      path.getPointAt(b.d / length, forward)
+      b.sample(b.d + 0.74, ahead)
+      if (b.d === d) b.sample(b.d, forward)
       ahead.sub(forward).normalize()
       const angle = Math.atan2((b.offset - oldOffset) / dt, Math.max(1.5, b.speed))
       b.steer = (b.steer || 0) + (angle - (b.steer || 0)) * (1 - Math.exp(-dt * 9))
@@ -389,7 +413,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       b.lean = T.MathUtils.clamp((dir.x * ahead.z - dir.z * ahead.x) * b.speed * 0.45, -0.23, 0.23)
     }
   }
-  // Warm one chassis at a time while approaching the street.
+
   function showPerson(a, visible, distance) {
     if (!a) return
     if (visible && !a.model) {
@@ -411,7 +435,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       const d = Math.hypot(eye.x - a.x, eye.z - a.z)
       showPerson(a, d < (economy ? 20 : 29) && a.visible, d)
     }
-    let built = false
+
     coats.count = 0
     for (const mesh of people) {
       const d = eye.distanceTo(mesh.position)
@@ -422,22 +446,23 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       const distance = eye.distanceTo(b.p)
       b.group.visible =
         !b.offDuty && distance < (b.band >= 0 ? 46 : 65) && (eye.z < -29 || Math.abs(b.p.x) < 3.3)
-      const detailed = b.errand && b.group.visible && (distance < 24 || b.park > 0)
+      if (b.group.visible && !b.near && distance < (b.errand ? 32 : economy ? 18 : 24)) {
+        const ready = getModel(b.variant, !!b.errand)
+        if (ready) {
+          b.near = ready
+          b.near.material = b.far.material
+          b.group.add(b.near)
+        }
+      }
+      const detailed = b.errand && b.near && b.group.visible && (distance < 24 || b.park > 0)
       if (b.errand) showPerson(b.customer, !!detailed, distance)
       if (!b.group.visible) continue
-      if (
-        !b.near &&
-        (detailed || (!b.errand && (!built || distance < 9) && distance < (economy ? 13 : 19)))
-      ) {
-        built = true
-        b.near = b.errand
-          ? vehicle(b.variant, false, material, true)
-          : (closeModels[b.variant] ??= vehicle(b.variant, false, material)).clone()
-        b.near.material = b.far.material
-        b.group.add(b.near)
-      }
       const near = b.errand ? detailed : b.near && distance < (economy ? 9 : 16)
       b.far.visible = !near
+      if (!near) {
+        const base = farModels[b.variant].geometry
+        b.far.geometry = distance > (economy ? 15 : 22) ? distantMesh(base, 0.043) : base
+      }
       b.far.rotation.z = b.lean || 0
       if (b.near) {
         b.near.visible = !!near
@@ -508,7 +533,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
             : local < 300 || local >= 1320 || ((slot * 17) % 53) / 53 < reduction)
     }
     neighbors = locals
-    const n = Math.ceil(dt / 0.025)
+    // A 30 Hz frame fits one traffic step, even with timer jitter.
+    const n = Math.ceil(dt / 0.034)
     for (let j = 0; j < n; j++) step(dt / n, seatedPlayer)
     audio.update(pool, camera, time, minute)
   }

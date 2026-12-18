@@ -1555,7 +1555,7 @@ onresize = () => {
 function applySize() {
   const width = Math.max(1, innerWidth)
   const height = Math.max(1, innerHeight)
-  const budget = { Mobile: 720000, Laptop: 880000, Balanced: 1480000, High: 3200000 }[mode]
+  const budget = { Mobile: 720000, Laptop: 740000, Balanced: 1480000, High: 3200000 }[mode]
   const ratio = Math.min(1.5, devicePixelRatio, Math.sqrt(budget / (width * height))) * resolution
   const canvas = renderer.domElement
   if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {

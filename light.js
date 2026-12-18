@@ -19,6 +19,7 @@ export function lens(renderer, scene, camera, mode) {
     defines: {
       STEPS: high ? 13 : mode === 'Mobile' ? 6 : 9,
       KERNEL: kernel,
+      LAPTOP: +(mode === 'Laptop'),
       EDGE_AA: +(mode === 'Balanced' || mode === 'Laptop'),
     },
     uniforms: {
@@ -34,9 +35,21 @@ export function lens(renderer, scene, camera, mode) {
       size: { value: size },
       inv: { value: camera.projectionMatrixInverse },
     },
+    // Exposure samples the same mip at the centre of the image for every
+    // pixel. Evaluate it at the four corners of the fullscreen quad.
     vertexShader: `varying vec2 v;
- void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}`,
+ uniform sampler2D source;
+ uniform vec2 size;
+ varying float exposureScale;
+ void main(){
+   v=uv;
+   vec3 meter=textureLod(source,vec2(.5),log2(max(size.x,size.y))-2.).rgb;
+   float light=dot(meter,vec3(.2126,.7152,.0722));
+   exposureScale=mix(1.38,1.105,smoothstep(.058,.54,light));
+   gl_Position=vec4(position.xy,0.,1.);
+ }`,
     fragmentShader: `varying vec2 v;
+ varying float exposureScale;
  uniform sampler2D source,depth;
  uniform vec2 size;
  uniform mat4 inv;
@@ -49,9 +62,20 @@ export function lens(renderer, scene, camera, mode) {
  float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
  void main(){
  vec3 p=point(v);
+ vec3 n;
+ #if LAPTOP == 1
+ // A 2x2 quad shares the same surface away from silhouettes. Keep the
+ // original depth-aware reconstruction across edges and on reflective roads.
+ vec3 ddx=dFdx(p),ddy=dFdy(p);
+ if(wet==0. && max(abs(ddx.z),abs(ddy.z)) < -p.z*.006){
+   n=normalize(cross(ddx,ddy));
+ }else
+ #endif
+ {
  vec2 dx=vec2(1./size.x,0.),dy=vec2(0.,1./size.y);
  vec3 a=p-point(v-dx),b=point(v+dx)-p,c=p-point(v-dy),d=point(v+dy)-p;
- vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
+ n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
+ }
  float jitter=hash(gl_FragCoord.xy),angle=jitter*6.283;
  vec2 dir=vec2(sin(angle),cos(angle));
  float occ=0.;
@@ -84,9 +108,7 @@ export function lens(renderer, scene, camera, mode) {
  col*=exp(-occ*5.15/float(KERNEL));
  col+=spill*(.044/float(KERNEL));
  if(wet>0.)col=wetRoad(col,p,n);
- vec3 meter=textureLod(source,vec2(.5),log2(max(size.x,size.y))-2.).rgb;
- float light=dot(meter,vec3(.2126,.7152,.0722));
- col*=mix(1.38,1.105,smoothstep(.058,.54,light));
+ col*=exposureScale;
  col=col*(2.2*col+.28)/(col*(2.12*col+.82)+.18);
  col*=1.-.18*dot(v-.5,v-.5);
  gl_FragColor=vec4(col,1.);

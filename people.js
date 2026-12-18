@@ -1,3 +1,4 @@
+import { distantMesh } from './street-lod.js'
 import { tailor } from './tailoring.js'
 import * as T from 'three'
 import { fleet, motorcycle, pack } from './fleet.js'
@@ -68,7 +69,8 @@ export function resident(id, pose, material) {
   mesh.receiveShadow = mesh.castShadow = true
   Object.assign(mesh.userData, medium.userData)
   mesh.userData.select = (d) => {
-    if (d < 2.8 && mesh.geometry === medium) mesh.geometry = geometry(false)
+    if (d > 12) mesh.geometry = distantMesh(medium, 0.035)
+    else if (d < 2.8) mesh.geometry = geometry(false)
     else if (d > 3.35) mesh.geometry = medium
   }
   return mesh
@@ -127,4 +129,65 @@ export function vehicle(id, far, material, empty = false) {
   const model = packed(root, material)
   if (wheels.length) model.add(...wheels)
   return model
+}
+
+// Request each variant once. Retain the moving low-detail bike until the
+// replacement is ready, then swap the chassis and rider in the same frame.
+export function trafficModels(material) {
+  const models = new Map(),
+    pending = new Set()
+  let worker,
+    idle,
+    fallback = typeof Worker === 'undefined'
+  function stop() {
+    worker?.terminate()
+    worker = null
+    pending.clear()
+  }
+  function fail() {
+    stop()
+    fallback = true
+  }
+  function receive({ data: { key, parts } }) {
+    const meshes = parts.map((part) => {
+      const geometry = new T.BufferGeometry()
+      geometry.setIndex(new T.BufferAttribute(part.index, 1))
+      for (const [name, data] of Object.entries(part.attributes))
+        geometry.setAttribute(name, new T.BufferAttribute(data, 3))
+      const mesh = new T.Mesh(geometry, part.name === 'visor' ? glass : material)
+      mesh.receiveShadow = part.name !== 'visor'
+      mesh.position.fromArray(part.position)
+      mesh.name = part.name
+      return mesh
+    })
+    const body = meshes.shift()
+    if (meshes.length) body.add(...meshes)
+    models.set(key, body)
+    pending.delete(key)
+    if (!pending.size) idle = setTimeout(stop, 6000)
+  }
+  return (id, empty) => {
+    const key = id + (empty ? 8 : 0)
+    if (models.has(key)) return models.get(key).clone()
+    if (pending.has(key)) return null
+    if (!fallback) {
+      try {
+        clearTimeout(idle)
+        if (!worker) {
+          worker = new Worker(new URL('./rider-worker.js', import.meta.url), { type: 'module' })
+          worker.onmessage = receive
+          worker.onerror = fail
+          worker.onmessageerror = fail
+        }
+        pending.add(key)
+        worker.postMessage(key)
+        return null
+      } catch {
+        fail()
+      }
+    }
+    const body = vehicle(id, false, material, empty)
+    models.set(key, body)
+    return body.clone()
+  }
 }

@@ -70,7 +70,11 @@ export function radar(canvas, shops) {
   const c = canvas.getContext('2d')
   let last = -100,
     yaw,
-    zoom = 7
+    zoom = 7,
+    lastX,
+    lastZ,
+    lastMinute,
+    lastDest
   return (p, angle, speed, s, dest) => {
     const now = performance.now(),
       dt = now - last
@@ -78,8 +82,26 @@ export function radar(canvas, shops) {
     last = now
     const mix = 1 - Math.exp(-dt / 102)
     yaw ??= angle
-    yaw += Math.atan2(Math.sin(angle - yaw), Math.cos(angle - yaw)) * mix
-    zoom += (7.6 / (1 + speed * 0.17) - zoom) * mix
+    const turn = Math.atan2(Math.sin(angle - yaw), Math.cos(angle - yaw))
+    const change = 7.6 / (1 + speed * 0.17) - zoom
+    // Keep the existing canvas until a marker, opening time or view changes.
+    // Let the heading and zoom settle before suspending idle redraws.
+    const minute = Math.floor(s.time)
+    if (
+      lastX === p.x &&
+      lastZ === p.z &&
+      lastMinute === minute &&
+      dest === lastDest &&
+      Math.abs(turn) < 0.0005 &&
+      Math.abs(change) < 0.003
+    )
+      return
+    lastX = p.x
+    lastZ = p.z
+    lastMinute = minute
+    lastDest = dest
+    yaw += turn * mix
+    zoom += change * mix
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.clearRect(0, 0, 320, 320)
     c.translate(160, 160)

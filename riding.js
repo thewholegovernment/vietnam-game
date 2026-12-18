@@ -459,7 +459,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     for (const b of garage) {
       const d = Math.hypot(camera.position.x - b.x, camera.position.z - b.z)
       b.root.visible = !(mounted && current === b) && d < 32
-      if (b.root.visible) b.detail(d < 7)
+      if (b.root.visible) b.detail(d < 7, d)
     }
   }
   function look(dx, dy) {
