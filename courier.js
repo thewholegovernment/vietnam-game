@@ -1,17 +1,19 @@
+import { icon, radar } from './hud.js'
+import { inputs } from './input.js'
 import { hem, pathTo, lengthOf, waypoint } from './network.mjs'
 import { interact } from './motion.js'
 import { receipt, meters, flash } from './feedback.js'
 import { wake, door, centre, indoors, height } from './building.mjs'
 import { unpack } from './inventory.mjs'
 import './courier.css'
-import { load, save } from './save.mjs'
+import { load, save, snapshot } from './save.mjs'
 import { pay, balance as B, advance, sleep, restore, weather } from './day.mjs'
 import { locations, customers, offer, accept, deliver, distance, streets, open } from './missions.mjs'
 import { pump, home, neighbors } from './neighborhood.js'
 import { translate } from './language.mjs'
 import { specs } from './garage.mjs'
 import { rental } from './rental.js'
-export function courier({ ride, camera, renderer, scene, mode, restaurants, keys, dev, refresh }) {
+export function courier({ look, ride, camera, renderer, scene, mode, restaurants, keys, dev, refresh }) {
   const s = load(ride),
     room = rental(scene, camera),
     people = neighbors(scene),
@@ -20,7 +22,7 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
   s.building = 1
   s.inside = s.mounted == null && indoors(player)
   let route
-  const touch = matchMedia('(pointer:coarse)').matches
+
   const bed = { key: 'bed' },
     kitchen = { key: 'kitchen' },
     leaf = { key: 'door' }
@@ -30,13 +32,43 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
   if (dev) document.body.classList.add('dev')
   document.querySelector('summary').textContent = dev ? 'Time & Graphics' : 'Graphics'
   root.innerHTML =
-    '<div id="eyes"></div><div id="receipt" role="status"></div><div id="advice"></div><div id="wallet"></div><div id="target"></div><div id="controls"></div><div class="actions"><button id="use"></button><button id="phone"></button></div><dialog></dialog>'
+    '<div id="eyes"></div><div id="receipt" role="status"></div><div id="advice"></div><div id="wallet"></div><div id="radar"><canvas width="320" height="320"></canvas><div id="needs"></div></div><button id="pause"> </button><div id="target"></div><div id="controls"></div><div class="actions"><button id="use"></button><button id="phone"></button></div><dialog></dialog>'
   document.body.append(root)
   const $ = (q) => document.querySelector(q),
     dialog = $('dialog'),
     hour = $('#hour'),
     sky = $('#weather'),
     d = ride.drive
+  $('#phone').ariaLabel = 'Phone'
+  $('#pause').ariaLabel = 'Pause'
+  const drawMap = radar($('#radar canvas'), shops),
+    poll = inputs({ act, ride, dialog, look, keys })
+  const settings = $('details'),
+    prefs = [...settings.querySelectorAll('label')]
+  const tr = (en, vi) => (s.vi ? vi : en)
+  const tabs = ['phone', 'map', 'wallet', 'settings']
+  const names = () => ({
+    phone: t('orders'),
+    map: t('map'),
+    wallet: t('cash'),
+    settings: tr('Settings', 'Cài đặt'),
+    pause: tr('Paused', 'Tạm dừng'),
+    controls: tr('Controls', 'Điều khiển'),
+    graphics: tr('Graphics', 'Đồ họa'),
+    audio: tr('Audio', 'Âm thanh'),
+    developer: 'Developer',
+    resume: tr('Resume', 'Tiếp tục'),
+    save: tr('Save', 'Lưu'),
+    load: tr('Load', 'Tải'),
+    gameplay: tr('Gameplay', 'Lối chơi'),
+  })
+  let shownCash = s.cash,
+    previousObjective = '',
+    pauseMode = false
+  function restorePrefs() {
+    for (const label of prefs) settings.append(label)
+  }
+  dialog.addEventListener('close', restorePrefs)
   let lastMinute = -1,
     elapsed = 0,
     resumeLook = false,
@@ -64,7 +96,9 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       ride.toggle(true)
     }
   }
+  let restoring = false
   function persist() {
+    if (restoring) return
     if (!save(s, ride, player)) notify(t('error'))
   }
   function notify(msg) {
@@ -179,7 +213,7 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       col +
       '" stroke="white" stroke-width=".4"/>'
     return (
-      '<svg viewBox="' +
+      '<svg class="atlas" viewBox="' +
       view +
       '">' +
       streets
@@ -208,16 +242,8 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       (route ? pt(route, '#113837', 2) : '') +
       pointer +
       pt(pos(), '#0077c0', 1.4) +
-      '</svg><small>🔵 ' +
-      t('you') +
-      '　🟤 ' +
-      t('home') +
-      '　🟣 ' +
-      t('fuelStop') +
-      '　⚫ Dream　🟢 ' +
-      t('shop') +
-      '</small><div class="routes">' +
-      btn('toHome', '⌂ 201') +
+      '</svg><div class="routes">' +
+      btn('toHome', icon('home') + ' 201') +
       btn('east', 'Hẻm 182') +
       btn('toFood', t('meal')) +
       btn('toWater', t('water')) +
@@ -229,9 +255,11 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
   function order(o) {
     if (!o) return '<p>' + t('empty') + '</p>'
     return (
-      '<p class="trip"><span>🟠 ' +
+      '<p class="trip"><span>' +
+      icon('bag') +
       shops[o.p].name +
-      '</span> → <span>🔴 ' +
+      '</span><span>' +
+      icon('user') +
       customers[o.c].name +
       '</span></p><strong>' +
       o.d +
@@ -260,33 +288,138 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       (left <= 0 ? btn('pay') : '')
     )
   }
+  const iconEnergy = '<svg class="symbol" viewBox="0 0 24 24"><path d="M14 2L4 14H11L9 22L20 9H13Z"/></svg>'
+  function controlGuide() {
+    const mode = document.body.dataset.input
+    return (
+      '<p>' +
+      (mode === 'pad'
+        ? 'L / R · ' +
+          tr('Move / Look', 'Đi / Nhìn') +
+          '<br>✕ / □ · ' +
+          tr('Action / Alternate', 'Thao tác / Khác') +
+          '<br>△ · ' +
+          t('phone') +
+          '　○ · ' +
+          t('turn') +
+          '<br>R2 / L2 · ' +
+          t('gas') +
+          ' / ' +
+          t('brake') +
+          '<br>R1 / L1 · ' +
+          t('start') +
+          ' / ' +
+          t('clutch') +
+          '<br>↑ ↓ · ' +
+          t('gear') +
+          '　← → · ' +
+          t('left') +
+          '<br>L3 · ' +
+          t('horn') +
+          '　R3 · ' +
+          t('lights') +
+          '<br>Share · ' +
+          t('back')
+        : mode === 'touch'
+          ? tr(
+              'Slide left to walk. Swipe right to look. Hold an action for the alternate.',
+              'Vuốt bên trái để đi, bên phải để nhìn. Giữ để chọn thao tác khác.',
+            )
+          : 'WASD · Shift<br>E / F · ' +
+            tr('Action / Alternate', 'Thao tác / Khác') +
+            '<br>P · ' +
+            t('phone') +
+            '<br>' +
+            t('keys') +
+            '<br>' +
+            t('guide')) +
+      '</p>'
+    )
+  }
   function show(which) {
     page = which
     const b = s.book,
       o = s.job || offer(s, shops)
     let html = ''
-    if (which === 'phone') {
-      html =
-        '<h2>Giao Hẻm　' +
-        clock() +
-        '</h2>' +
-        order(o) +
-        map(o) +
-        line('gross', money(b.gross) + ' / ' + money(B.target)) +
-        '<hr>' +
-        btn('lang', s.vi ? 'English' : 'Tiếng Việt') +
-        btn('real', t(s.real ? 'real' : 'easy')) +
-        btn('rest', t('bike') + ' · ' + t('rest') + ' · +12 ⚡').repeat(
-          +(!ride.mounted && !s.inside && !!ride.nearby()),
-        ) +
-        rent() +
-        '<small>' +
-        t('bag') +
-        '</small><p>' +
-        t('help') +
-        '</p><small>' +
-        t('guide') +
-        '</small>'
+    restorePrefs()
+    if (which === 'phone') pauseMode = false
+    if (which === 'pause') pauseMode = true
+    const n = names(),
+      menu = which in n
+    const config = btn('lang', s.vi ? 'English' : 'Tiếng Việt') + btn('real', t(s.real ? 'real' : 'easy'))
+    dialog.className = menu ? (pauseMode ? 'pauseSheet' : 'device') : 'sheet'
+    if (menu) {
+      if (pauseMode) {
+        html = '<header>HẺM 47　/　GÒ VẤP</header><h2>' + n[which] + '</h2>'
+        if (which === 'pause')
+          html += [
+            'resume',
+            'map',
+            'controls',
+            'graphics',
+            'audio',
+            'gameplay',
+            'save',
+            'load',
+            ...(dev ? ['developer'] : []),
+          ]
+            .map((k) => btn(k, n[k]))
+            .join('')
+        else if (which === 'gameplay') html += config
+        else if (which === 'controls') html += controlGuide()
+        else if (which === 'map') html += map(s.job)
+        else if (which === 'load')
+          html +=
+            '<p>' + tr('Restore your last save?', 'Tải bản lưu gần nhất?') + '</p>' + btn('restore', n.load)
+      } else {
+        html =
+          '<header>' +
+          clock() +
+          '<i></i>5G ▰</header><h2>' +
+          (which === 'phone' ? 'Giao Hẻm' : n[which]) +
+          '</h2><article>'
+        if (which === 'phone')
+          html +=
+            '<label>' +
+            t('day') +
+            ' ' +
+            s.day +
+            '　/　' +
+            t('orders') +
+            '</label>' +
+            order(o) +
+            line('gross', money(b.gross))
+        if (which === 'map') html += map(o)
+        if (which === 'wallet')
+          html +=
+            '<h2>' +
+            money(s.cash) +
+            '</h2>' +
+            line('gross', money(b.gross)) +
+            rent() +
+            '<p>' +
+            t('bag') +
+            '</p>'
+        if (which === 'settings') html += config + controlGuide()
+        if (which === 'phone' && !ride.mounted && !s.inside && ride.nearby())
+          html += btn('rest', t('rest') + ' · +12 ' + iconEnergy)
+        html +=
+          '</article><footer>' +
+          tabs
+            .map(
+              (k) =>
+                '<button data-do="' +
+                k +
+                '" aria-current="' +
+                (which === k) +
+                '">' +
+                icon(k === 'phone' ? 'bag' : k) +
+                n[k] +
+                '</button>',
+            )
+            .join('') +
+          '</footer>'
+      }
     } else if (which === 'summary') {
       html =
         '<h2>' +
@@ -307,9 +440,12 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       if (c === bed || c === kitchen) {
         html +=
           c === bed
-            ? btn('sleep', t('sleep') + ' · ' + t('energy') + ' 100%') + btn('rest', t('rest') + ' · +40 ⚡')
-            : btn('drink', t('drink') + ' · 💧 100%') +
-              (s.riceDay === s.day ? '' : btn('rice', t('rice') + ' · +45 🍚') + '<p>' + t('cooked') + '</p>')
+            ? btn('sleep', t('sleep') + ' · ' + t('energy') + ' 100%') +
+              btn('rest', t('rest') + ' · +40 ' + iconEnergy + '')
+            : btn('drink', t('drink') + ' · ' + icon('coffee') + ' 100%') +
+              (s.riceDay === s.day
+                ? ''
+                : btn('rice', t('rice') + ' · +45 ' + icon('meal') + '') + '<p>' + t('cooked') + '</p>')
         html += btn('light', t('light') + (s.light ? ' ●' : ' ○'))
       } else {
         html += line(
@@ -330,15 +466,15 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
                       money(B[k]) +
                       ' · ' +
                       {
-                        meal: '+68 🍚 +8 💧 +6 ⚡',
-                        bread: '+36 🍚',
-                        coffee: '+18 💧 +19 ⚡',
-                        water: '+50 💧',
+                        meal: '+68 ' + icon('meal') + ' +8 ' + icon('coffee') + ' +6 ' + iconEnergy + '',
+                        bread: '+36 ' + icon('meal') + '',
+                        coffee: '+18 ' + icon('coffee') + ' +19 ' + iconEnergy + '',
+                        water: '+50 ' + icon('coffee') + '',
                       }[k],
                   ),
                 )
                 .join('') +
-              (c.type === 'coffee' ? btn('rest', t('rest') + ' · +26 ⚡') : '')
+              (c.type === 'coffee' ? btn('rest', t('rest') + ' · +26 ' + iconEnergy + '') : '')
             : line('closed', c.open / 60 + '–' + c.close / 60)
         if (c === pump) {
           const bike = fuelBike()
@@ -358,7 +494,14 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
         if (c === customers[0] && s.day === 1 && !s.clue) html += btn('clue', t('talk'))
       }
     }
-    dialog.innerHTML = btn('close', '×') + html
+    dialog.innerHTML =
+      btn(
+        pauseMode && menu && which !== 'pause' ? 'pause' : 'close',
+        icon(pauseMode && menu && which !== 'pause' ? 'left' : 'close'),
+      ) + html
+    for (const i of { graphics: [2, 4], audio: [5], developer: [0, 1, 3, 6] }[which] || [])
+      dialog.append(prefs[i])
+    dialog.querySelector('button').setAttribute('aria-label', tr('Back', 'Trở lại'))
     if (!dialog.open) {
       resumeLook = document.pointerLockElement === renderer.domElement
       if (resumeLook) document.exitPointerLock()
@@ -370,7 +513,29 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     dialog.scrollTop = 0
   }
   function act(k) {
-    if (k === 'close' || (k === 'phone' && dialog.open)) {
+    if (k === 'primary' || k === 'alternate') {
+      const use = find(),
+        bike = !$('#mount').hidden
+      if (bike && (!use || (k === 'alternate') !== $('#use').hidden)) return ride.toggle()
+      return act('use')
+    }
+    if (k === 'save') {
+      dialog.close()
+      notify(t(save(s, ride, player) && snapshot() ? 'saved' : 'error'))
+      return
+    }
+    if (k === 'restore') {
+      if (snapshot(true)) {
+        restoring = true
+        location.reload()
+      } else {
+        dialog.close()
+        notify(tr('No manual save', 'Chưa có bản lưu'))
+      }
+      return
+    }
+    if (k === 'resume') k = 'close'
+    if (k === 'close') {
       dialog.close()
       return
     }
@@ -404,7 +569,8 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       ride.turnAround()
       return
     }
-    if (k === 'phone') return show(k)
+    if ([...tabs, 'pause', 'gameplay', 'audio', 'graphics', 'controls', 'developer', 'load'].includes(k))
+      return show(k)
     if (k === 'use') {
       context = find()
       if (context && context === target()) {
@@ -496,7 +662,7 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     refresh()
     if (['lang', 'real'].includes(k)) {
       const scroll = dialog.scrollTop
-      show('phone')
+      show(page)
       dialog.scrollTop = scroll
     } else if (['decline', 'cancel'].includes(k)) show('phone')
     else dialog.close()
@@ -508,11 +674,14 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
   addEventListener('keydown', (e) => {
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('details')) return
     if (dialog.open) {
-      if (e.code === 'KeyP' || (e.code === 'KeyF' && page === 'use')) dialog.close()
+      if (e.code === 'Escape') e.preventDefault()
+      if (e.code === 'KeyP' || e.code === 'Escape' || (e.code === 'KeyF' && page === 'use')) dialog.close()
       return
     }
+    if (e.code === 'Escape') e.preventDefault()
     const k = {
-      KeyF: 'use',
+      KeyF: 'alternate',
+      Escape: 'pause',
       KeyP: 'phone',
       KeyI: 'start',
       KeyC: 'clutch',
@@ -523,7 +692,7 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       KeyV: 'right',
       KeyT: 'turn',
     }[e.code]
-    if (k && (ride.mounted || k === 'use' || k === 'phone')) act(k)
+    if (k && (ride.mounted || k === 'alternate' || k === 'pause' || k === 'phone')) act(k)
   })
   function html(q, v) {
     const el = $(q)
@@ -533,6 +702,7 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       if (q === '#controls') {
         for (const button of el.children) {
           const k = button.dataset.do
+          if (['turn', 'lights', 'left', 'right'].includes(k)) button.innerHTML = icon(k)
           button.title = t(k)
           if (['left', 'right', 'lights', 'turn', 'down', 'up'].includes(k))
             button.setAttribute('aria-label', t(k))
@@ -554,13 +724,41 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     const c = find(),
       j = route || target()
     const preparing = s.job && !s.job.picked && s.time < s.job.ready
-    $('#use').hidden = !c || (c === target() && preparing)
-    if (c) html('#use', (touch ? '' : 'F · ') + action(c))
-    html('#phone', (touch ? '' : 'P · ') + t(!s.job ? 'orders' : 'phone'))
+    const input = document.body.dataset.input
+    const touch = input === 'touch'
+    const key = (letter, pad) =>
+      input === 'touch' ? '' : '<kbd>' + (input === 'pad' ? pad : letter) + '</kbd>'
+    const available = c && !(c === target() && preparing)
+    const bike = !$('#mount').hidden && !ride.transitioning
+    const preferBike =
+      bike &&
+      (!available || (!route && c !== target() && distance(ride.nearby() || d, player) < distance(c, player)))
+    $('#use').hidden = !!preferBike || !available
+    document.body.classList.toggle('using', !$('#use').hidden)
+    if (available) html('#use', key('E', '✕') + action(c))
+    html('#phone', key('P', '△') + icon('phone'))
+    html('#pause', key('Esc', 'Options') + icon('pause'))
+    shownCash += (s.cash - shownCash) * (1 - Math.exp(-dt * 9))
+    if (Math.abs(shownCash - s.cash) < 1) shownCash = s.cash
+    document.body.classList.toggle(
+      'quiet',
+      !j && !available && !bike && !ride.mounted && Math.min(...s.needs) > 22,
+    )
     html(
       '#wallet',
-      t('day') + ' ' + s.day + '　' + clock() + '　' + money(s.cash) + '<br>' + meters(s.needs, t),
+      '<strong>' +
+        money(Math.round(shownCash)) +
+        '</strong><small>' +
+        t('day') +
+        ' ' +
+        s.day +
+        '　' +
+        icon('clock') +
+        clock() +
+        '</small>',
     )
+    html('#needs', meters(s.needs, t))
+    drawMap(pos(), ride.mounted ? d.yaw - Math.PI : player.yaw, ride.mounted ? Math.abs(d.speed) : 0, s, j)
     const lowest = s.needs.indexOf(Math.min(...s.needs))
     html('#advice', s.needs[lowest] < 22 ? t(['hungry', 'thirsty', 'tired'][lowest]) : '')
     let msg = ''
@@ -575,7 +773,9 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
             ? t('out')
             : touch
               ? t('walkHint')
-              : 'WASD' + (document.pointerLockElement ? '' : ' · ' + t('look')))
+              : input === 'pad'
+                ? tr('Left stick', 'Cần trái')
+                : 'WASD' + (document.pointerLockElement ? '' : ' · ' + t('look')))
       } else msg = t(returning ? 'approach' : 'stairs')
       if (j && j !== home) msg += ' · ' + j.name
     } else if (j) {
@@ -601,18 +801,33 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       else if (route && route !== home && dist < 2 && !ride.mounted) route = null
     }
 
+    const title = j
+      ? route
+        ? t('route')
+        : t(s.job.picked ? 'handoff' : 'pickup')
+      : s.inside
+        ? t('room')
+        : ''
+    if (j && !s.inside) msg = msg.replace(title + ' · ', '')
+    if (j && s.inside && j !== home) msg = j.name + ' · ' + Math.ceil(lengthOf(pathTo(player, j))) + ' m'
+    if (s.inside) msg = msg.replace(t('room') + ' · ', '')
+    if (title !== previousObjective) {
+      $('#target').animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1 }], 280)
+      previousObjective = title
+    }
     $('#target').hidden = !msg
+    if (msg) msg = '<label>' + title + '</label>' + msg
     html('#target', msg)
     let controls = ''
     if (ride.mounted) {
       const b = ride.current,
         m = d.spec
       controls =
-        btn('start', (touch ? '' : 'I · ') + (!d.key ? t('key') : d.engine ? t('stop') : t('start'))) +
-        btn('lights', d.lights ? '☀' : '☾') +
-        btn('left', d.signal === 1 ? '◀' : '◁') +
-        btn('right', d.signal === -1 ? '▶' : '▷') +
-        (Math.abs(d.speed) < 0.16 ? btn('turn', touch ? '↶' : 'T · ↶') : '')
+        btn('start', !d.key ? t('key') : d.engine ? t('stop') : t('start')) +
+        btn('lights', '') +
+        btn('left', '') +
+        btn('right', '') +
+        (Math.abs(d.speed) < 0.16 ? btn('turn', '') : '')
       if (s.real && m.type !== 'auto')
         controls +=
           btn('down', '−') +
@@ -620,29 +835,70 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
           (m.type === 'manual' ? btn('clutch', t('clutch') + (d.clutch ? ' ●' : '')) : '')
       html(
         '#fuelInfo',
-        ' · ' +
-          m.name +
-          ' ' +
-          b.fuel.toFixed(2) +
-          '/' +
+        icon('fuel') +
+          '<meter min="0" max="' +
           m.tank +
-          ' L ' +
-          (!d.engine ? t(b.fuel ? 'push' : 'lowFuel') : ''),
+          '" value="' +
+          b.fuel.toFixed(2) +
+          '"></meter>' +
+          b.fuel.toFixed(2) +
+          ' L',
       )
     }
     html('#controls', ride.transitioning ? '' : controls)
+    if (ride.mounted && !ride.transitioning) {
+      for (const el of $('#controls').children) {
+        const k = el.dataset.do
+        const on =
+          k === 'lights'
+            ? d.lights
+            : k === 'left'
+              ? d.signal === 1
+              : k === 'right'
+                ? d.signal === -1
+                : undefined
+        if (on !== undefined && el.getAttribute('aria-pressed') !== String(on))
+          el.setAttribute('aria-pressed', on)
+      }
+    }
   }
-  $('#dash').insertAdjacentHTML('beforeend', '<span id="fuelInfo"></span>')
+  $('#dash').insertAdjacentHTML('beforeend', '<div id="fuelInfo"></div>')
+  let hold
+  for (const el of [$('#use'), $('#mount')]) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch')
+        hold = setTimeout(() => {
+          hold = -1
+          act('alternate')
+        }, 550)
+    })
+    for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, () => clearTimeout(hold))
+    el.addEventListener(
+      'click',
+      (e) => {
+        if (hold === -1) {
+          e.stopImmediatePropagation()
+          hold = null
+        }
+      },
+      true,
+    )
+  }
   function localize() {
-    $('#dash small').textContent = t('keys')
+    for (const k of ['left', 'right', 'horn']) {
+      const el = document.querySelector('[data-key=' + k + ']')
+      el.innerHTML = icon(k)
+      el.ariaLabel = t(k)
+    }
     $('#wallet').title = t('needs')
-    for (const key of ['gas', 'brake', 'back', 'horn'])
+    for (const key of ['gas', 'brake', 'back'])
       document.querySelector('[data-key=' + key + ']').textContent = t(key)
   }
   localize()
   time()
   tick(0, false)
   return {
+    poll,
     state: s,
     player,
     tick,

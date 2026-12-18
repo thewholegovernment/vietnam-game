@@ -75,9 +75,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   function prompt() {
     const b = mounted ? current : nearby()
     action.hidden = mounted ? Math.abs(drive.speed) >= 0.16 : !b
-    const title =
-      (touch ? '' : 'E · ') +
-      (mounted ? (drive.vi ? 'Đỗ xe' : 'Park') : (drive.vi ? 'Lái ' : 'Ride ') + (b?.name || ''))
+    const title = mounted ? (drive.vi ? 'Đỗ xe' : 'Park') : (drive.vi ? 'Lái ' : 'Ride ') + (b?.name || '')
     if (action.textContent !== title) action.textContent = title
   }
   function show() {

@@ -38,14 +38,15 @@ try {
   })
   mkdirSync('captures', { recursive: true })
   const snap = async (name) => {
-    if (!process.argv.includes('--shots')) return
+    if (!process.argv.includes('--shots') && !(process.argv.includes('--ride') && name === 'ride')) return
     await page.evaluate(() => g.render())
+    await page.waitForTimeout(340)
     await page.screenshot({ path: 'captures/first-' + (mobile ? 'touch-' : 'desktop-') + name + '.jpg' })
   }
   const step = (n) => page.evaluate((n) => framesFor(n), n)
   const button = (selector) => (mobile ? page.tap(selector) : page.click(selector))
   const action = (key, id) => (mobile ? button('#' + id) : page.keyboard.press(key))
-  const use = () => action('f', 'use'),
+  const use = () => action('e', 'use'),
     phone = () => action('p', 'phone')
   const modal = () => page.locator('dialog').isVisible()
   const touch = await page.context().newCDPSession(page)
@@ -61,83 +62,165 @@ try {
     else await page.keyboard.up(key)
     await step(10)
   }
-  await snap('room')
-  await phone()
-  assert.match(await page.innerText('dialog .trip'), /Cà phê.*Thảo/s)
-  for (const label of await page.locator('.trip span').all()) assert(await label.isVisible())
-  await snap('phone')
-  if (!mobile) {
+  if (process.argv.includes('--pad')) {
+    await page.evaluate(() => {
+      const pad = {
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })),
+      }
+      Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] })
+      const press = (i) => {
+        pad.buttons[i].pressed = true
+        framesFor(1)
+        pad.buttons[i].pressed = false
+        framesFor(1)
+      }
+      const choose = (action) => {
+        for (let i = 0; i < 24; i++) {
+          if (document.activeElement.dataset.do === action) {
+            press(0)
+            return
+          }
+          press(13)
+        }
+        throw Error('Cannot select ' + action)
+      }
+      press(9)
+      choose('graphics')
+      if (!document.querySelector('dialog #quality')) throw Error('No graphics settings')
+      press(1)
+      press(9)
+      choose('save')
+      if (!localStorage.getItem('hem47.courier.1.manual')) throw Error('No manual save')
+      press(3)
+      choose('map')
+      choose('phone')
+      choose('accept')
+      press(0)
+      const walk = (axis, value, n) => {
+        pad.axes[axis] = value
+        framesFor(n)
+        pad.axes[axis] = 0
+        framesFor(10)
+      }
+      walk(1, -1, 113)
+      walk(0, 1, 34)
+      press(0)
+      framesFor(16)
+      walk(0, 1, 84)
+      press(0)
+      if (g.game.state.book.done.length !== 1)
+        throw Error(JSON.stringify([g.game.player, g.game.state.job, document.body.innerText]))
+      press(9)
+      choose('load')
+    })
+    await Promise.all([page.waitForEvent('load'), button('[data-do=restore]')])
+    assert.equal(
+      await page.evaluate(
+        async () => (await import(document.querySelector('script[src*=main]').src)).game.state.cash,
+      ),
+      150000,
+    )
+    console.log('Controller delivery and manual save/load passed')
+  } else {
+    await snap('room')
+    await action('Escape', 'pause')
+    await snap('pause')
+    await button('[data-do=resume]')
     await phone()
+    assert.match(await page.innerText('dialog .trip'), /Cà phê.*Thảo/s)
+    for (const label of await page.locator('.trip span').all()) assert(await label.isVisible())
+    await snap('phone')
+    await button('[data-do=map]')
+    await snap('map')
+    await button('[data-do=phone]')
+    if (!mobile) {
+      await phone()
+      assert(!(await modal()))
+      await phone()
+    }
+    await button('[data-do=accept]')
     assert(!(await modal()))
+    await step(2)
+    await use()
+    await walk('w', 113)
+    await snap('outside')
+    if (process.argv.includes('--shots')) {
+      // Night lighting inspection only
+      await page.evaluate(() => {
+        g.game.state.time = 1240
+        framesFor(25)
+      })
+      await snap('night')
+      await page.evaluate(() => {
+        g.game.state.time = 425
+        framesFor(25)
+      })
+    }
+    await walk('d', 34)
+    assert.match(await page.innerText('#use'), /Collect food/)
+    await snap('interact')
+    await use()
+    await step(17)
+    assert(!(await modal()))
+    assert(await page.evaluate(() => g.game.state.job.picked))
+    assert.match(await page.innerText('#target'), /Thảo/)
+    await snap('pickup')
+    await walk('d', 84)
+    assert.match(await page.innerText('#use'), /Thảo/)
+    await use()
+    await step(4)
+    assert(!(await modal()))
+    assert.match(await page.textContent('#receipt'), /14\.000.*164\.000/)
+    await snap('paid')
+    assert.equal(await page.evaluate(() => g.game.state.book.done.length), 1)
     await phone()
+    await button('[data-do=accept]')
+    await walkBack()
+    async function walkBack() {
+      if (mobile) {
+        await finger('touchStart', 116, 470)
+        await finger('touchMove', 45, 470)
+      } else await page.keyboard.down('a')
+      await step(120)
+      if (mobile) await finger('touchEnd')
+      else await page.keyboard.up('a')
+      await step(10)
+    }
+    await action('e', 'mount')
+    await step(23)
+    assert(await page.evaluate(() => g.ride.mounted))
+    await action('t', 'controls [data-do=turn]')
+    await step(20)
+    async function pedal(key, id, n) {
+      if (mobile) {
+        const b = await page.locator('[data-key=' + id + ']').boundingBox()
+        await finger('touchStart', b.x + b.width / 2, b.y + b.height / 2)
+      } else await page.keyboard.down(key)
+      await step(n)
+      if (mobile) await finger('touchEnd')
+      else await page.keyboard.up(key)
+    }
+    await pedal('w', 'gas', 27)
+    await snap('ride')
+    await pedal('s', 'brake', 24)
+    await snap('park')
+    await action('e', 'mount')
+    await step(19)
+    assert.match(await page.innerText('#use'), /Collect food/)
+    await use()
+    await step(22)
+    assert(await page.evaluate(() => g.game.state.job.picked))
+    assert.match(await page.innerText('#target'), /Thư/)
+    console.log(
+      await page.evaluate(() => [
+        g.game.player,
+        g.game.state.cash,
+        g.game.state.time,
+        document.querySelector('#target').innerText,
+      ]),
+    )
   }
-  await button('[data-do=accept]')
-  assert(!(await modal()))
-  await step(2)
-  await use()
-  await walk('w', 113)
-  await snap('outside')
-  await walk('d', 34)
-  assert.match(await page.innerText('#use'), /Collect food/)
-  await use()
-  await step(17)
-  assert(!(await modal()))
-  assert(await page.evaluate(() => g.game.state.job.picked))
-  assert.match(await page.innerText('#target'), /Thảo/)
-  await snap('pickup')
-  await walk('d', 84)
-  assert.match(await page.innerText('#use'), /Thảo/)
-  await use()
-  await step(4)
-  assert(!(await modal()))
-  assert.match(await page.textContent('#receipt'), /14\.000.*164\.000/)
-  await snap('paid')
-  assert.equal(await page.evaluate(() => g.game.state.book.done.length), 1)
-  await phone()
-  await button('[data-do=accept]')
-  await walkBack()
-  async function walkBack() {
-    if (mobile) {
-      await finger('touchStart', 116, 470)
-      await finger('touchMove', 45, 470)
-    } else await page.keyboard.down('a')
-    await step(120)
-    if (mobile) await finger('touchEnd')
-    else await page.keyboard.up('a')
-    await step(10)
-  }
-  await action('e', 'mount')
-  await step(23)
-  assert(await page.evaluate(() => g.ride.mounted))
-  await action('t', 'controls [data-do=turn]')
-  await step(20)
-  async function pedal(key, id, n) {
-    if (mobile) {
-      const b = await page.locator('[data-key=' + id + ']').boundingBox()
-      await finger('touchStart', b.x + b.width / 2, b.y + b.height / 2)
-    } else await page.keyboard.down(key)
-    await step(n)
-    if (mobile) await finger('touchEnd')
-    else await page.keyboard.up(key)
-  }
-  await pedal('w', 'gas', 27)
-  await pedal('s', 'brake', 24)
-  await snap('park')
-  await action('e', 'mount')
-  await step(19)
-  assert.match(await page.innerText('#use'), /Collect food/)
-  await use()
-  await step(22)
-  assert(await page.evaluate(() => g.game.state.job.picked))
-  assert.match(await page.innerText('#target'), /Thư/)
-  console.log(
-    await page.evaluate(() => [
-      g.game.player,
-      g.game.state.cash,
-      g.game.state.time,
-      document.querySelector('#target').innerText,
-    ]),
-  )
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

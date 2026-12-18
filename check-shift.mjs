@@ -25,7 +25,9 @@ try {
   const key = (k) => p.keyboard.press(k),
     click = (k) => p.click('[data-do="' + k + '"]')
   await key('p')
+  await click('settings')
   await click('real')
+  await click('phone')
   await click('accept')
   await key('f')
   assert(await p.evaluate(() => g.game.state.doorOpen))

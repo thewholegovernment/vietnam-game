@@ -1,3 +1,4 @@
+import { footprints } from './hud.js'
 import { eastBound } from './network.mjs'
 import { avenue } from './avenue.js'
 import { embodiment, gesture, updateGesture } from './motion.js'
@@ -1417,6 +1418,16 @@ for (const { geo, list } of batches.values()) {
   if (!geo.boundingBox) geo.computeBoundingBox()
   for (const [m] of list) {
     const e = m.elements
+    if (
+      geo === cube &&
+      e[13] < 6 &&
+      Math.abs(e[5]) > 2 &&
+      Math.hypot(e[0], e[2]) > 2 &&
+      Math.hypot(e[8], e[10]) > 2
+    ) {
+      bounds.copy(geo.boundingBox).applyMatrix4(m)
+      footprints.push([bounds.min.x, bounds.min.z, bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z])
+    }
     if (e[13] > 2 || Math.min(Math.abs(e[12]), Math.abs(e[14]), Math.abs(e[14] - streetZ) - 3) > 2.6) continue
     bounds.copy(geo.boundingBox).applyMatrix4(m)
     const a = bounds.min,
@@ -1556,7 +1567,7 @@ onkeydown = (e) => {
     ride.reset()
     Object.assign(game.player, { x: camera.position.x, z: camera.position.z })
   }
-  if ((!game.state.inside || camera.position.x < 3.42) && e.code === 'KeyE' && !e.repeat) ride.toggle()
+  if (e.code === 'KeyE' && !e.repeat) game.act('primary')
   if (ride.mounted && e.code === 'Space') e.preventDefault()
 }
 onkeyup = (e) => delete keys[e.code]
@@ -1630,6 +1641,7 @@ const velocity = new V(),
   up = new V(0, 1, 0)
 const dev = params.has('dev')
 export const game = courier({
+  look,
   ride,
   camera,
   renderer,
@@ -1656,6 +1668,7 @@ let phase = 0,
   gait = 0,
   glance = 0
 function frameLoop(now) {
+  const [gx, gz] = game.poll(Math.max(0, Math.min(0.1, (now - last) / 1000)))
   if (game.paused || document.hidden) {
     last = now
     requestAnimationFrame(frameLoop)
@@ -1667,7 +1680,7 @@ function frameLoop(now) {
   }
   const step = Math.max(0, Math.min(1, (now - last) / 1000))
   const inside = (game.state.inside = !ride.mounted && indoors(game.player))
-  game.tick(step, !!(mx || mz || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD))
+  game.tick(step, !!(gx || gz || mx || mz || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD))
   if (!inside && animate && now - lastWind >= 65 && !document.hidden) {
     lastWind = now
     wind.value = now * 0.001
@@ -1684,14 +1697,14 @@ function frameLoop(now) {
   }
   if (updateGesture(dt)) dirty = true
   const v = velocity.set(
-    mx + (keys.KeyD || 0) - (keys.KeyA || 0),
+    mx + gx + (keys.KeyD || 0) - (keys.KeyA || 0),
     0,
-    mz + (keys.KeyS || 0) - (keys.KeyW || 0),
+    mz + gz + (keys.KeyS || 0) - (keys.KeyW || 0),
   )
   if (ride.mounted) {
     stride.set(0, 0, 0)
     gait = 0
-    if (ride.tick(dt, mx, mz)) moving = dirty = true
+    if (ride.tick(dt, mx + gx, mz + gz)) moving = dirty = true
   } else if (v.lengthSq() || stride.lengthSq() > 0.0001 || gait) {
     v.clampLength(0, 1)
       .multiplyScalar(ride.drive.energy * (keys.ShiftLeft ? 4 : 1.88))

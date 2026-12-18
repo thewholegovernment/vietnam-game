@@ -42,3 +42,14 @@ export function save(s, ride, player) {
     return false
   }
 }
+
+export function snapshot(restore = false) {
+  try {
+    const from = localStorage.getItem(restore ? key + '.manual' : key)
+    if (!from) return false
+    localStorage.setItem(restore ? key : key + '.manual', from)
+    return true
+  } catch {
+    return false
+  }
+}
