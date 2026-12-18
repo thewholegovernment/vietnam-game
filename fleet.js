@@ -898,7 +898,7 @@ export function motorcycle(name, { variant = 0, low = false, turn = 0, lean = 0,
 }
 
 // Pack surface properties alongside colour so parked bikes need just two draws.
-export function packedMaterial(clear) {
+export function packedMaterial(clear, surfaceShader = '') {
   const m = new T.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.32,
@@ -918,10 +918,13 @@ export function packedMaterial(clear) {
       s.fragmentShader.replace(
         '#include <metalnessmap_fragment>',
         `
- float metalnessFactor=surface.y;
+ ${surfaceShader || 'float metalnessFactor=surface.y;'}
+ ${surfaceShader ? 'if(!painted){' : ''}
  float grain=fract(52.982*fract(dot(floor((localSite.xy+localSite.z*.48)*830.),vec2(.06711,.00584))));
- roughnessFactor=clamp(surface.x+surface.z*(grain-.5),.08,1.);
- diffuseColor.rgb*=1.+surface.z*(grain-.5);
+ float amount=surface.z<0.?.14:surface.z;
+ roughnessFactor=clamp(surface.x+amount*(grain-.5),.08,1.);
+ diffuseColor.rgb*=1.+amount*(grain-.5);
+ ${surfaceShader ? '}' : ''}
  `,
       )
   }
@@ -951,7 +954,13 @@ export function pack(root) {
         .lerp(dust, dirt)
         .multiplyScalar(shadeVertex ? shadeVertex(i) : 1)
         .toArray(c, 3 * i)
-      f.set([m.roughness + dirt, m.metalness, m.roughness > 0.72 ? 0.24 : 0.035], 3 * i)
+      const paint = g.userData.paint
+      if (paint) f.set([m.roughness, paint[i * 2], paint[i * 2 + 1]], 3 * i)
+      else
+        f.set(
+          [m.roughness + dirt, m.metalness, g.userData.weave ?? (m.roughness > 0.72 ? 0.24 : 0.035)],
+          3 * i,
+        )
     }
     g.setAttribute('color', new T.BufferAttribute(c, 3))
     g.setAttribute('finish', new T.BufferAttribute(f, 3))

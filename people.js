@@ -81,14 +81,33 @@ function packed(root, material) {
   root.userData.age = 0
   const mesh = new T.Mesh(pack(root)[0], material)
   mesh.receiveShadow = true
+  Object.assign(mesh.userData, root.userData)
   return mesh
 }
+// Reuse the same packed pose across repeated shopkeepers. Only allocate
+// the portrait when approached. The shader animates each instance by location.
+const poses = new Map()
 export function resident(id, pose, material) {
-  const root = new T.Group()
-  person(root, id, pose, false, pose === 'vendor' ? 0.79 : 0.345)
-  const mesh = packed(root, material)
-  const hip = new Float32Array(mesh.geometry.attributes.position.count).fill(pose === 'vendor' ? 0.875 : 0.43)
-  mesh.geometry.setAttribute('residentHip', new T.BufferAttribute(hip, 1))
+  function geometry(low) {
+    const key = id + ':' + pose + ':' + low
+    if (poses.has(key)) return poses.get(key)
+    const root = new T.Group()
+    tailor(root, id, pose, pose === 'vendor' ? 0.79 : 0.345, jackets[id % jackets.length], low)
+    const g = packed(root, material).geometry
+    const hip = new Float32Array(g.attributes.position.count).fill(pose === 'vendor' ? 0.875 : 0.43)
+    g.setAttribute('residentHip', new T.BufferAttribute(hip, 1))
+    Object.assign(g.userData, root.userData)
+    poses.set(key, g)
+    return g
+  }
+  const medium = geometry(true)
+  const mesh = new T.Mesh(medium, material)
+  mesh.receiveShadow = mesh.castShadow = true
+  Object.assign(mesh.userData, medium.userData)
+  mesh.userData.select = (d) => {
+    if (d < 2.8 && mesh.geometry === medium) mesh.geometry = geometry(false)
+    else if (d > 3.35) mesh.geometry = medium
+  }
   return mesh
 }
 export function vehicle(id, far, material) {

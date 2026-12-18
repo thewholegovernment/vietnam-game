@@ -42,3 +42,16 @@ Chromium software rendering can validate the scene and controls. Frame timing sh
 The procedural leaf atlas in botany.js provides silhouette, veins and insect damage. garden.js bends those surfaces and attaches them to the stems. surface.js builds separate aggregate and fracture maps. The plaster shader uses local panel dimensions to concentrate runoff at edges. fixtures.js places the marks left by specific sills and plumbing, along with street-level objects. Smaller attachments use the existing distance culling, and curved scooter panels switch to simpler sections away from the viewer.
 
 The browser checks use reduced motion for repeatable comparisons. The additional cameras inspect the canopy, a window, exposed plaster and the front of a parked scooter.
+
+## Residents
+
+Open [the resident viewer](https://thewholegovernment.github.io/vietnam-game/residents.html) to rotate portraits, standing and seated residents, or riders under the neighborhood's noon sun, hemisphere lighting and Mobile lens. The viewer uses a neutral background and a tighter shadow camera. The first and third rows in [the comparison](qa/residents.jpg) are the original models, followed by their replacements. [Street views](qa/residents-street.jpg) show the café and passing traffic.
+
+With Vite running on port 5173, run `node check-residents.mjs` and `node check-life.mjs Mobile`. The former measures six residents in Chromium SwiftShader at 480 × 540 with a synchronized pixel read, five warmup frames and 20 timed frames. Three are at the stated depth and three at nine metres. This isolates character rendering without the street, shadows or lens. The second test exercises traffic and renders the actual street.
+
+| Front row | Original triangles | New triangles | Original median | New median |
+| --- | ---: | ---: | ---: | ---: |
+| 3 m | 38,868 | 16,710 | 49.2 ms | 34.7 ms |
+| 2 m | 38,868 | 35,476 | 27.9 ms | 27.7 ms |
+
+Both versions used six draw calls. Baseline a766085 used the same harness with the original packed material. Software timings vary with load and shader warmup. These are neither phone timings nor whole-game frame rates. A single close-up can cost more geometry than before. The shared atlas and cached pose meshes let the scene concentrate detail within 2.8 metres and retain it until 3.35 metres to avoid repeated switches.

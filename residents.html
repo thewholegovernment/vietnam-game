@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><link
+    rel="icon"
+    href="data:,"
+  /><title>Hẻm 47 · Residents</title>
+  <style>
+    body {
+      margin: 0;
+      background: #222;
+      font: 14px system-ui;
+    }
+    nav {
+      position: fixed;
+      bottom: 1em;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #142122dd;
+      color: white;
+      padding: 10px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    select,
+    input {
+      max-width: 26vw;
+      font: inherit;
+    }
+  </style>
+  <body>
+    <nav>
+      <select id="view" aria-label="View">
+        <option>face</option>
+        <option>standing</option>
+        <option>seated</option>
+        <option>ride</option></select
+      ><select id="who" aria-label="Resident"></select
+      ><input aria-label="Angle" type="range" min="-314" max="314" value="30" />
+    </nav>
+    <script type="module" src="./residents.js"></script>
+  </body>
+</html>

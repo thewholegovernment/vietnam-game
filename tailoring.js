@@ -1,3 +1,4 @@
+import { visage } from './portrait.js'
 import * as T from 'three'
 
 const V = T.Vector3,
@@ -7,13 +8,15 @@ const V = T.Vector3,
 // Section profiles follow the bone between their end points. Rings share
 // vertices around the circumference so normals stay continuous at the seam.
 function tools(parent) {
+  const simple = parent.userData.simple
   function add(color, geometry, roughness = 0.78) {
     const m = new T.Mesh(geometry, new T.MeshStandardMaterial({ color, roughness }))
     parent.add(m)
     return m
   }
   function oval(color, x, y, z, w, h, d, rough = 0.76) {
-    const m = add(color, new T.SphereGeometry(1, 8, 6), rough)
+    const small = simple || Math.max(w, h, d) < 0.042
+    const m = add(color, new T.SphereGeometry(1, small ? 5 : 9, small ? 4 : 6), rough)
     m.position.set(x, y, z)
     m.scale.set(w, h, d)
     return m
@@ -43,8 +46,11 @@ function tools(parent) {
       len = dir.length()
     const m = rings(
       c,
-      profile.map(([t, r]) => [t * len, r]),
-      n,
+      (simple ? profile.filter((_, i) => i % 2 === 0 || i === profile.length - 1) : profile).map(([t, r]) => [
+        t * len,
+        r,
+      ]),
+      simple ? 6 : n,
       (v, u, j) => {
         const wrinkle = Math.sin(3 * u + j * 0.8) * 0.031
         v.x *= 1 + wrinkle
@@ -61,123 +67,18 @@ function tools(parent) {
       c,
       new T.TubeGeometry(
         new T.CatmullRomCurve3(points.map((p) => new V(...p))),
-        points.length * 2,
+        points.length * (simple || r < 0.005 ? 1 : 2),
         r,
-        5,
+        simple || r < 0.005 ? 3 : 5,
         false,
       ),
     )
   }
   return { oval, rings, sleeve, cord }
 }
-function portrait(parent, id, skin, helmet, mask, long) {
+function portrait(parent, id, skin, helmet, mask, long, low) {
   const { oval, rings, cord } = tools(parent)
-  const tone = new T.Color(skin)
-  const brown = tone.clone().multiplyScalar(0.48)
-  const width = 0.965 + 0.047 * Math.sin(id * 8)
-  const head = rings(
-    skin,
-    [
-      [-0.112, 0.014, 0.023, 0.047],
-      [-0.104, 0.036, 0.043, 0.032],
-      [-0.085, 0.057, 0.062, 0.021],
-      [-0.062, 0.068, 0.078, 0.009],
-      [-0.044, 0.073, 0.09, 0.001],
-      [-0.025, 0.079, 0.095, -0.004],
-      [-0.012, 0.081, 0.092, -0.005],
-      [0.004, 0.08, 0.091, -0.006],
-      [0.018, 0.081, 0.097, -0.007],
-      [0.048, 0.083, 0.098, -0.008],
-      [0.077, 0.078, 0.091, -0.012],
-      [0.103, 0.058, 0.072, -0.016],
-      [0.119, 0.023, 0.032, -0.015],
-      [0.12, 0.001, 0.001],
-    ],
-    32,
-    (v, a) => {
-      const x = Math.abs(v.x)
-      if (Math.cos(a) > 0) {
-        v.z +=
-          0.01 * Math.exp(-(((x - 0.039) / 0.026) ** 2)) -
-          0.007 * Math.exp(-(((v.y - 0.002) / 0.012) ** 2)) * Math.exp(-(((x - 0.033) / 0.021) ** 2))
-      }
-      v.x *= width
-    },
-  )
-  head.material.roughness = 0.63
-  // Sample the exact triangulated cheek and brow surfaces in head space.
-  const ray = new T.Raycaster(new V(), new V(0, 0, -1))
-  function face(x, y, lift = 0) {
-    ray.ray.origin.set(x, y, 0.2)
-    return [x, y, ray.intersectObject(head, false)[0].point.z + lift]
-  }
-  head.geometry.userData.tint = (i) => {
-    const pos = head.geometry.attributes.position
-    const x = Math.abs(pos.getX(i)),
-      y = pos.getY(i)
-    const socket = Math.exp(-(((x - 0.034) / 0.024) ** 2 + ((y - 0.004) / 0.016) ** 2))
-    return 0.98 - 0.32 * socket - 0.15 * Math.max(0, -y / 0.112)
-  }
-
-  // Bridge, tip, nostrils and lips
-  rings(
-    skin,
-    [
-      [-0.044, 0.006, 0.007, 0.091],
-      [-0.036, 0.013, 0.014, 0.096],
-      [-0.029, 0.012, 0.016, 0.098],
-      [0.006, 0.008, 0.011, 0.085],
-      [0.022, 0.008, 0.005, 0.085],
-    ],
-    12,
-  )
-  for (const s of [-1, 1]) {
-    oval(skin, s * 0.013, -0.034, 0.092, 0.009, 0.006, 0.01)
-    oval(brown, s * 0.011, -0.038, 0.101, 0.004, 0.002, 0.003)
-    oval(skin, s * 0.079, -0.013, -0.008, 0.014, 0.028, 0.019)
-    oval(brown, s * 0.09, -0.012, -0.003, 0.004, 0.016, 0.01)
-    const x = s * 0.033
-    oval(0xb5a18d, ...face(x, 0, -0.002), 0.013, 0.0045, 0.005).rotation.y = s * 0.37
-    oval(0x241b17, ...face(x, 0, 0.0025), 0.0046, 0.0041, 0.0018)
-    cord(hair, 0.00135, face(s * 0.019, -0.001), face(x, 0.004, 0.0016), face(s * 0.048, 0.003))
-    cord(
-      0x412c23,
-      long ? 0.0022 : 0.0028,
-      face(s * 0.015, 0.016),
-      face(x, 0.02),
-      face(s * 0.045, 0.021),
-      face(s * 0.057, 0.015),
-    )
-  }
-  oval(long ? 0x9c5145 : 0x99594b, ...face(0, -0.061), 0.021, 0.005, 0.004)
-  cord(0x67382e, 0.0015, face(-0.021, -0.054), face(0, -0.059, 0.004), face(0.021, -0.054))
-  // Wrap a swept hairline around the ears and down the nape.
-  rings(
-    hair,
-    [
-      [0, 0.081, 0.093, -0.009],
-      [0.02, 0.089, 0.106, -0.012],
-      [0.065, 0.088, 0.108, -0.014],
-      [0.099, 0.075, 0.092, -0.016],
-      [0.121, 0.055, 0.068, -0.02],
-      [0.132, 0.001, 0.001],
-    ],
-    26,
-    (v, a, j) => {
-      const front = Math.cos(a)
-      const cut =
-        (long ? 0.071 : 0.061) * Math.tanh(4 * (front - 0.22)) +
-        0.009 * Math.sin(3 * a + id) +
-        0.003 * Math.sin(a * 11)
-      if (j < 3) v.y += cut * [1, 0.8, 0.31][j]
-      if (j === 0 && front > 0.42) v.z += 0.009
-      v.x += 0.006 * Math.sin(a * 8 + id) * Math.sin(j * 0.7)
-    },
-  )
-  if (long) {
-    oval(hair, 0, -0.036, -0.106, 0.057, 0.058, 0.063)
-    if (helmet) oval(hair, 0, -0.114, -0.141, 0.039, 0.103, 0.035).rotation.x = 0.31
-  }
+  visage(parent, tools, id, long, skin, low, helmet)
   if (helmet) {
     rings(
       helmet,
@@ -227,7 +128,8 @@ function portrait(parent, id, skin, helmet, mask, long) {
       cord(ivory, 0.0018, [s * 0.068, -0.068, 0.072], [s * 0.088, 0.006, -0.011], [s * 0.069, -0.021, 0.072])
   }
 }
-export function tailor(root, id, pose, seat, jacket) {
+export function tailor(root, id, pose, seat, jacket, low = false) {
+  root.userData.simple = low
   const { rings, cord, oval, sleeve } = tools(root)
   const driver = pose === 'ride',
     passenger = pose === 'passenger',
@@ -251,32 +153,39 @@ export function tailor(root, id, pose, seat, jacket) {
           : id === 2
             ? 0.128
             : 0.081
-  const size = long ? 0.927 : 1.02
-  const h = 0.448 * size
+  const size = (long ? 0.935 : 1.015) + 0.05 * Math.cos(id * 3.6)
+  const build = 1 + 0.085 * Math.sin(id * 4.2)
+  const belly = 0.013 * (1 + Math.cos(id * 2.1))
+  const width = (long ? 0.94 : 1) * build
+  const h = 0.463 * size
   const trim = new T.Color(jacket).multiplyScalar(0.58)
   oval(pants, 0, origin.y, origin.z, 0.158, 0.094, 0.132)
   const torso = rings(
     jacket,
     [
-      [-0.026, 0.135, 0.112],
-      [0.002, 0.164, 0.127],
-      [0.044, 0.157, 0.128],
-      [0.076, 0.168, 0.135],
+      [-0.051, 0.165, 0.126],
+      [-0.041, 0.17, 0.131],
+      [0.034, 0.167, 0.128],
+      [0.062, 0.174, 0.135],
       [0.09, 0.157, 0.124],
       [0.125, 0.163, 0.125],
       [0.187, 0.149, 0.113],
       [0.26, 0.16, 0.121],
       [0.343, 0.18, 0.133],
       [0.394, 0.19, 0.122],
-      [0.44, 0.182, 0.104],
+      [0.44, 0.19, 0.104],
       [0.469, 0.138, 0.087],
       [0.494, 0.069, 0.063],
     ],
     24,
     (v, a, j) => {
-      const fold = 0.006 * Math.sin(a * 7 + j * 0.35) + 0.002 * Math.cos(a * 13 - j)
-      v.x = (v.x + fold * Math.sin(a)) * size
-      v.z += fold * Math.cos(a) + (lean * v.y) / 0.448
+      const fold = 0.005 * Math.sin(a * 8 + j * 0.53 + id) + 0.002 * Math.cos(a * 13 - j)
+      v.x = (v.x + fold * Math.sin(a)) * width
+      v.z +=
+        fold * Math.cos(a) +
+        (lean * v.y) / 0.463 +
+        belly * Math.exp(-(((v.y - 0.15) / 0.119) ** 2)) * Math.max(0, Math.cos(a))
+      v.y += 0.009 * Math.sin(2 * a + id) + 0.006 * Math.cos(a * 4 + j)
       if (j > 1 && j < 7) v.y += 0.009 * Math.sin(a * 3 + j * 0.5)
       v.y *= size
     },
@@ -289,11 +198,30 @@ export function tailor(root, id, pose, seat, jacket) {
       (1 + 0.045 * Math.sin(i * 1.6))
     )
   }
+  // Attach seams to sampled shirt vertices, including the fabric folds.
+  const shirt = (j, k, lift = 0.003) => {
+    const v = new V().fromBufferAttribute(torso.geometry.attributes.position, j * 24 + ((k + 24) % 24))
+    return v
+      .add(origin)
+      .add(new V(0, 0, lift))
+      .toArray()
+  }
+  if (!low) {
+    if (!bike && id % 3 !== 0) {
+      cord(trim, 0.002, shirt(8, 1), shirt(8, 2), shirt(8, 3))
+      cord(trim, 0.0014, shirt(8, 1), shirt(7, 1), shirt(7, 2), shirt(7, 3), shirt(8, 3))
+    }
+    for (const s of [-1, 1]) {
+      cord(trim, 0.002, shirt(12, s * 2), shirt(11, s * 2), shirt(10, s), shirt(9, 0))
+    }
+    cord(driver ? ivory : trim, 0.0025, ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((j) => shirt(j, 0)))
+    if (!bike) for (const j of [5, 7, 9]) oval(ivory, ...shirt(j, 0, 0.005), 0.004, 0.004, 0.002)
+  }
   const collar = p(0, h, lean)
   sleeve(
     skin,
     collar,
-    p(0, h + 0.138, lean + 0.017),
+    p(0, h + 0.15, lean + 0.022),
     [
       [0, 0.061],
       [0.62, 0.052],
@@ -311,7 +239,7 @@ export function tailor(root, id, pose, seat, jacket) {
     ],
     18,
     (v, a) => {
-      v.y -= 0.026 * Math.cos(a)
+      v.y -= (bike ? 0.026 : 0.033) * Math.cos(a)
     },
   ).position.copy(collar)
   if (vendor && id !== 11 && id < 17) {
@@ -319,9 +247,10 @@ export function tailor(root, id, pose, seat, jacket) {
     rings(
       apron,
       [
-        [0.01, 0.177, 0.143],
-        [0.17, 0.158, 0.127],
-        [0.21, 0.157, 0.124],
+        [-0.16, 0.202, 0.16],
+        [0.01, 0.2, 0.171],
+        [0.17, 0.182, 0.161],
+        [0.21, 0.174, 0.151],
       ],
       20,
       (v) => {
@@ -331,7 +260,7 @@ export function tailor(root, id, pose, seat, jacket) {
     for (const s of [-1, 1])
       cord(
         apron,
-        0.017,
+        0.011,
         p(s * 0.117, 0.193, lean * 0.47 + 0.082).toArray(),
         p(s * 0.09, 0.34, lean * 0.75 + 0.123).toArray(),
         p(s * 0.09, h + 0.023, lean + 0.062).toArray(),
@@ -339,7 +268,7 @@ export function tailor(root, id, pose, seat, jacket) {
       )
   }
   const head = new T.Group()
-  head.position.copy(p(0, h + 0.181, lean + 0.041))
+  head.position.copy(p(0, h + 0.185, lean + 0.041))
   head.rotation.set(
     market ? 0.16 + 0.14 * Math.cos(id) : driver ? 0.045 : vendor ? 0.21 : 0.099,
     market
@@ -357,8 +286,11 @@ export function tailor(root, id, pose, seat, jacket) {
               : 0.18,
     0.026 * Math.sin(id),
   )
+  root.userData.eye = head.position.y
+  root.userData.depth = head.position.z
+  head.userData.simple = low
   root.add(head)
-  portrait(head, id, skin, bike && helmet, bike && id % 3 !== 2, long)
+  portrait(head, id, skin, bike && helmet, bike && id % 3 !== 2, long, low)
   if (market && (id === 9 || id === 15)) {
     const hat = tools(head)
     hat.rings(
@@ -391,46 +323,6 @@ export function tailor(root, id, pose, seat, jacket) {
     for (const s of [-1, 1])
       hat.cord(0x753246, 0.008, [s * 0.174, 0.061, 0.01], [s * 0.066, -0.114, 0.059], [0, -0.128, 0.056])
   }
-  if (!bike && id === 2) {
-    for (const s of [-1, 1]) {
-      cord(
-        trim,
-        0.011,
-        p(s * 0.013, h - 0.045, lean + 0.13).toArray(),
-        p(s * 0.069, h + 0.002, lean + 0.091).toArray(),
-        p(s * 0.06, h + 0.046, lean + 0.056).toArray(),
-      )
-    }
-    for (let j = 0; j < 3; j++)
-      oval(
-        ivory,
-        0.004,
-        origin.y + h - 0.042 - j * 0.038,
-        origin.z + lean + 0.121 - j * 0.008,
-        0.005,
-        0.005,
-        0.004,
-      )
-    cord(
-      trim,
-      0.004,
-      p(0.049, h - 0.103, lean + 0.118).toArray(),
-      p(0.086, h - 0.105, lean + 0.105).toArray(),
-      p(0.124, h - 0.105, lean + 0.082).toArray(),
-    )
-  }
-  const zip = driver ? ivory : trim
-  cord(
-    zip,
-    0.003,
-    ...[
-      [0.065, 0.135],
-      [0.18, 0.119],
-      [0.34, 0.136],
-      [0.4, 0.122],
-      [0.47, 0.085],
-    ].map(([t, d]) => p(0, t * size, d + (lean * t) / 0.448).toArray()),
-  )
   if (driver && (id === 0 || id === 6)) {
     for (const s of [-1, 1])
       cord(
@@ -448,12 +340,12 @@ export function tailor(root, id, pose, seat, jacket) {
       knee = p(
         (bike ? 0.194 : 0.137) * s,
         vendor ? -0.396 : bike ? -0.152 : -0.062,
-        vendor ? 0.023 : passenger ? 0.213 : 0.344,
+        vendor ? 0.021 + 0.028 * s : passenger ? 0.213 : bike ? 0.344 : 0.365 + 0.024 * s,
       )
     const ankle = p(
       (bike ? 0.19 : 0.147) * s,
       (bike ? (passenger ? 0.343 : 0.246) : 0.077) - origin.y,
-      vendor ? 0.06 * s : passenger ? 0.073 : bike ? 0.23 : 0.325 + 0.066 * s,
+      vendor ? 0.082 * s : passenger ? 0.073 : bike ? 0.23 : 0.348 + 0.089 * s,
     )
     sleeve(pants, hip, knee, [
       [-0.1, 0.055],
@@ -481,6 +373,7 @@ export function tailor(root, id, pose, seat, jacket) {
     const shoe = new T.Group()
     shoe.position.copy(ankle)
     shoe.rotation.y = s * 0.16
+    shoe.userData.simple = low
     root.add(shoe)
     const foot = tools(shoe)
     foot.rings(
@@ -493,20 +386,29 @@ export function tailor(root, id, pose, seat, jacket) {
       ],
       14,
     )
-    foot.oval(skin, 0, -0.032, 0.045, 0.049, 0.034, 0.111)
-    foot.oval(bike ? hair : 0x382c25, 0, -0.024, 0.076, 0.055, 0.04, 0.052)
-    const shoulder = p(s * 0.148 * size, h - 0.05, lean)
-    const elbow = p(s * (driver ? 0.227 : 0.19), 0.192, passenger ? 0.011 : driver ? 0.139 : 0.094)
+    foot.oval(bike || id % 4 === 0 ? 0x413e39 : skin, 0, -0.032, 0.045, 0.049, 0.034, 0.111)
+    foot.oval(bike ? hair : 0x382c25, 0, -0.024, 0.076, 0.055, 0.04, bike || id % 4 === 0 ? 0.088 : 0.042)
+    if (!low) foot.cord(trim, 0.004, [-0.05, -0.024, 0.057], [0, 0.017, 0.066], [0.05, -0.024, 0.057])
+    const shoulder = p(s * 0.159 * width, h - 0.063 + s * 0.009 * Math.sin(id), lean)
+    const elbow = p(
+      s * (driver ? 0.227 : 0.217 * width),
+      0.155 + 0.016 * s,
+      passenger ? 0.011 : driver ? 0.139 : 0.094,
+    )
     const hand = driver
       ? new V(s * 0.275, [1.058, 1.009, 1.019, 1.041, 1.033, 0.974][id % 6], 0.369)
       : p(s * (passenger ? 0.18 : 0.122), vendor ? 0.181 : passenger ? 0.124 : 0.119 + 0.04 * s, 0.32)
-    if (market) {
+    if (pose === 'seated') {
+      elbow.z += 0.05 + 0.026 * s
+      hand.copy(p(s * 0.129, 0.037 + 0.012 * s, 0.329 + 0.026 * s))
+    }
+    if (market && vendor) {
       const reach = s === (id % 2 ? 1 : -1)
       hand.copy(p(s * (reach ? 0.098 : 0.195), reach ? 0.032 : 0.17, reach ? 0.441 : 0.217))
       elbow.z += reach ? 0.107 : 0.014
       elbow.y -= reach ? 0.054 : 0
     }
-    if (market && id >= 17 && s === -1) {
+    if (market && vendor && id >= 17 && s === -1) {
       hand.copy(p(-0.235, -0.062, 0.083))
       elbow.copy(p(-0.203, 0.152, 0.009))
       const color = id === 17 ? 0x8e3945 : 0x3f714d
@@ -524,13 +426,13 @@ export function tailor(root, id, pose, seat, jacket) {
     }
     if (pose === 'seated' && (id === 2 || id === 5)) {
       const inner = id === 2 ? s === 1 : s === -1
-      if (inner) hand.copy(p(s * 0.197, 0.102, 0.299))
+      if (inner) hand.copy(p(s * 0.197, 0.077, 0.299))
       else hand.copy(p(s * 0.122, 0.041, 0.244))
     }
     const short = !bike && id % 2 === 0
     sleeve(jacket, shoulder, elbow, [
-      [-0.25, 0.021],
-      [-0.17, 0.054],
+      [-0.28, 0.006],
+      [-0.2, 0.046],
       [-0.04, 0.069],
       [0.1, 0.072],
       [0.26, 0.065],
@@ -557,26 +459,42 @@ export function tailor(root, id, pose, seat, jacket) {
       [0.78, short ? 0.033 : 0.043],
       [0.86, 0.034],
       [0.9, 0.034],
-      [0.91, 0.02],
+      [0.94, 0.033],
+      [0.98, 0.025],
     ])
     const palm = new T.Group()
     palm.position.copy(hand)
-    palm.rotation.set(driver ? 0.31 : 0.11, -s * 0.35, s * 0.18)
+    palm.rotation.set(driver ? 0.31 : 0.16, -s * 0.27, s * 0.23)
+    if (market && vendor && id >= 17 && s === -1) palm.rotation.x = 1.32
+    palm.userData.simple = low
     root.add(palm)
     const fingers = tools(palm)
     fingers.oval(skin, 0, 0.009, 0, 0.039, 0.023, 0.061)
-    for (let k = 0; k < 4; k++)
-      fingers.oval(
-        skin,
-        (k - 1.5) * 0.016,
-        -0.004,
-        0.041,
-        0.009,
-        0.012,
-        0.037 - 0.004 * Math.abs(k - 1),
-      ).rotation.x = driver ? 1.04 : 0.48
+    if (!low)
+      for (let k = 0; k < 4; k++)
+        fingers.oval(
+          skin,
+          (k - 1.5) * 0.016,
+          -0.004,
+          0.058 + (k === 1 ? 0.005 : 0),
+          0.008,
+          0.012,
+          0.037 - 0.004 * Math.abs(k - 1),
+        ).rotation.x = driver ? 1.04 : 0.36 + k * 0.084
     fingers.oval(skin, -s * 0.034, -0.004, 0.007, 0.014, 0.014, 0.039).rotation.y = -s * 0.38
   }
+  root.traverse((m) => {
+    if (!m.isMesh) return
+    if (m.material.color.getHex() === jacket && !bike && id % 3 !== 0)
+      m.geometry.userData.weave = id % 3 === 1 ? -0.6 : -0.25
+    if (m.material.color.getHex() === skin) {
+      m.material.roughness = 0.66
+      if (!m.geometry.userData.tint) m.geometry.userData.tint = (i) => 0.88 + 0.04 * Math.sin(i * 0.71)
+    }
+    if (m.material.color.getHex() === pants) {
+      m.geometry.userData.tint = (i) => 0.83 + 0.09 * Math.sin(i * 0.68) + 0.08 * Math.cos(i * 0.13)
+    }
+  })
 }
 
 // Sway around the seated or standing pelvis. Blend only above the waist

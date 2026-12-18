@@ -1,6 +1,6 @@
 import { litMaterial, late, bikeLights } from './evening.js'
 import { idleMotion } from './tailoring.js'
-import { packedMaterial } from './fleet.js'
+import { characterMaterial } from './portrait.js'
 import * as T from 'three'
 import { streetZ as Z } from './drive.mjs'
 import { vehicle, resident } from './people.js'
@@ -49,10 +49,10 @@ const forward = new T.Vector3(),
   ahead = new T.Vector3()
 export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   const audio = neighborhoodAudio()
-  const material = litMaterial(packedMaterial(false))
+  const material = litMaterial(characterMaterial())
   const clock = { value: 0 }
   const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
-  const clothing = litMaterial(idleMotion(packedMaterial(false), clock))
+  const clothing = litMaterial(idleMotion(characterMaterial(), clock))
   const people = places.map(({ id, pose, matrix }) => {
     const mesh = resident(id, pose, clothing)
     mesh.applyMatrix4(matrix)
@@ -164,7 +164,11 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     if (animate) clock.value = time
     const eye = camera.position
     let built = false
-    for (const mesh of people) mesh.visible = eye.distanceToSquared(mesh.position) < (economy ? 324 : 784)
+    for (const mesh of people) {
+      const d = eye.distanceTo(mesh.position)
+      mesh.visible = d < (economy ? 18 : 28)
+      if (mesh.visible) mesh.userData.select(d)
+    }
     for (const b of pool) {
       const distance = eye.distanceTo(b.p)
       b.group.visible = !b.offDuty && distance < 65 && (eye.z < -29 || Math.abs(b.p.x) < 3.3)
