@@ -128,7 +128,7 @@ function portrait(parent, id, skin, helmet, mask, long, low) {
       cord(ivory, 0.0018, [s * 0.068, -0.068, 0.072], [s * 0.088, 0.006, -0.011], [s * 0.069, -0.021, 0.072])
   }
 }
-export function tailor(root, id, pose, seat, jacket, low = false) {
+export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
   root.userData.simple = low
   const { rings, cord, oval, sleeve } = tools(root)
   const driver = pose === 'ride',
@@ -289,6 +289,7 @@ export function tailor(root, id, pose, seat, jacket, low = false) {
   root.userData.eye = head.position.y
   root.userData.depth = head.position.z
   head.userData.simple = low
+  if (rig) rig.head = head
   root.add(head)
   portrait(head, id, skin, bike && helmet, bike && id % 3 !== 2, long, low)
   if (market && (id === 9 || id === 15)) {
@@ -390,6 +391,10 @@ export function tailor(root, id, pose, seat, jacket, low = false) {
     foot.oval(bike ? hair : 0x382c25, 0, -0.024, 0.076, 0.055, 0.04, bike || id % 4 === 0 ? 0.088 : 0.042)
     if (!low) foot.cord(trim, 0.004, [-0.05, -0.024, 0.057], [0, 0.017, 0.066], [0.05, -0.024, 0.057])
     const shoulder = p(s * 0.159 * width, h - 0.063 + s * 0.009 * Math.sin(id), lean)
+    if (rig && s === -1) {
+      Object.assign(rig, { shoulder, skin, sleeve: tools })
+      continue
+    }
     const elbow = p(
       s * (driver ? 0.227 : 0.217 * width),
       0.155 + 0.016 * s,
@@ -402,6 +407,7 @@ export function tailor(root, id, pose, seat, jacket, low = false) {
       elbow.z += 0.05 + 0.026 * s
       hand.copy(p(s * 0.129, 0.037 + 0.012 * s, 0.329 + 0.026 * s))
     }
+    if (rig) hand.set(0.148, 0.467, 0.195)
     if (market && vendor) {
       const reach = s === (id % 2 ? 1 : -1)
       hand.copy(p(s * (reach ? 0.098 : 0.195), reach ? 0.032 : 0.17, reach ? 0.441 : 0.217))
@@ -429,7 +435,7 @@ export function tailor(root, id, pose, seat, jacket, low = false) {
       if (inner) hand.copy(p(s * 0.197, 0.077, 0.299))
       else hand.copy(p(s * 0.122, 0.041, 0.244))
     }
-    const short = !bike && id % 2 === 0
+    const short = !rig && !bike && id % 2 === 0
     sleeve(jacket, shoulder, elbow, [
       [-0.28, 0.006],
       [-0.2, 0.046],
@@ -510,6 +516,13 @@ export function idleMotion(material, clock) {
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
+ // Small alternating preparation gestures at standing counters.
+ if(residentHip>.8 && position.z>.16){
+   float reach=smoothstep(.16,.33,position.z)*(1.-smoothstep(1.15,1.34,position.y));
+   float beat=localTime*2.3+modelMatrix[3].x+sign(position.x);
+   transformed.y+=.036*reach*sin(beat);
+   transformed.x+=.031*reach*cos(beat*.65);
+ }
  float phase=modelMatrix[3].z*3.7+modelMatrix[3].x;
  float breath=sin(localTime*1.69+phase);
  float waist=position.y-residentHip;

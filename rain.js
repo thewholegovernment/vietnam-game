@@ -122,8 +122,17 @@ export function showers(scene, camera, mode) {
   const menu = document.querySelector('#weather')
   const initial = new URL(location.href).searchParams.get('weather')
   menu.value = Object.hasOwn(presets, initial) ? initial : 'clear'
+  let blend
   function apply() {
-    const [amount, water, clouds] = presets[menu.value]
+    const target = presets[menu.value]
+    if (document.body.classList.contains('dining')) {
+      blend = { from: [rainfall.value, wetness.value, cloudCover.value], target, t: 0 }
+    } else {
+      blend = null
+      set(...target)
+    }
+  }
+  function set(amount, water, clouds) {
     cloudCover.value = clouds
     rainfall.value = amount
     wetness.value = water
@@ -139,6 +148,11 @@ export function showers(scene, camera, mode) {
   }
   apply()
   return (dt) => {
+    if (blend) {
+      blend.t = Math.min(1, blend.t + dt / 2.6)
+      set(...blend.from.map((n, i) => n + (blend.target[i] - n) * blend.t))
+      if (blend.t === 1) blend = null
+    }
     rainTime.value = (rainTime.value + dt) % 3600
     return drops.visible
   }

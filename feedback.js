@@ -90,3 +90,23 @@ export function meters(needs, t) {
     )
     .join('')
 }
+
+// Short, spatially placed spoon and ice transients share the feedback bus.
+export function clink(source, camera, metal) {
+  if (!audio || audio.state !== 'running' || !document.querySelector('#ambient')?.checked) return
+  const offset = source.clone().sub(camera.position).applyQuaternion(camera.quaternion.clone().invert())
+  const p = audio.createStereoPanner()
+  p.pan.value = Math.max(-1, Math.min(1, offset.x / Math.max(0.1, offset.length())))
+  p.connect(audio.destination)
+  for (const [i, hz] of (metal ? [1750, 3470] : [1180, 1430, 2420]).entries()) {
+    const o = audio.createOscillator(),
+      g = audio.createGain(),
+      t = audio.currentTime + i * 0.034
+    o.frequency.value = hz
+    g.gain.setValueAtTime(0.012 / (1 + offset.length()), t)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13)
+    o.connect(g).connect(p)
+    o.start(t)
+    o.stop(t + 0.14)
+  }
+}

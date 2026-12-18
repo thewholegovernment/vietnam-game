@@ -116,7 +116,7 @@ export function fixtures({ put, local, rod, bar, orb, sign, shadow, cable, chrom
   }
   function cafe() {
     local(1.61, 0.49, 3.98, 0.12, () => {
-      for (let j of [-1, 1]) {
+      for (let j of [1]) {
         const x = j * 0.103,
           z = j * 0.069
         put(cup, china, j > 0 ? 0xc2874a : 0xebdec5, x, 0.064, z, 1, 1, 1)

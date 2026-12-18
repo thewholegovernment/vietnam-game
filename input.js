@@ -1,5 +1,5 @@
 import { analog, tune } from './handling.mjs'
-export function inputs({ act, dialog, ride, look, keys }) {
+export function inputs({ act, dialog, ride, look, keys, seated }) {
   const body = document.body
   let mode,
     prev = [],
@@ -74,6 +74,15 @@ export function inputs({ act, dialog, ride, look, keys }) {
     const trigger = (i) => analog(pad.buttons[i]?.value || 0, 0.035, tune.trigger)
     if (trigger(6) || trigger(7)) change('pad')
     if (held.some((v, i) => v && tap(i)) || a.some(Boolean)) change('pad')
+    if (seated?.()) {
+      triangle = null
+      if (tap(0)) act('speed')
+      else if (tap(1)) act('leave')
+      else if (tap(2)) act('finish')
+      else if (tap(3)) act('view')
+      prev = held
+      return axis
+    }
     if (mode !== 'pad') triangle = null
     if (mode === 'pad') {
       if (!held[1] || !ride.mounted || dialog.open) reverse = false

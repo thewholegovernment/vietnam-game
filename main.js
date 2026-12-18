@@ -452,7 +452,11 @@ function bay(w, H, id, counter) {
         width: Math.min(0.31, w / 2 - 1.32),
         restaurant: true,
       })
-    local(0, 0.154, 0, 0, () => dining(name, w, !!counter, index))
+    local(0, 0.154, 0, 0, () =>
+      dining(name, w, !!counter, index, () => {
+        restaurants[index].seat = frame.clone()
+      }),
+    )
     return
   }
   for (let j = 0; j < 4; j++) {
@@ -1082,7 +1086,7 @@ rod(steel, [1.61, 0, 3.98], [1.61, 0.48, 3.98], 0.044)
 put(new T.CylinderGeometry(1, 1, 1, 36), chrome, 0xe5e6e8, 1.61, 0.47, 3.98, 0.38, 0.04, 0.38)
 objects.cafe()
 for (const [id, z, angle] of [
-  [2, 3.36, -0.84],
+  // The near stool at Liên’s table is available to the player.
   [5, 4.52, -2.29],
   [7, -13.6, -1.97],
   [0, 23.5, -1.42],
@@ -1476,7 +1480,7 @@ export function render() {
   }
   renderer.info.reset()
   if (game?.render()) return
-  body(ride, phase, gait)
+  body(ride, phase, gait, game?.seated)
   ride.display()
   stream.update(camera.position)
   showLights()
@@ -1564,7 +1568,8 @@ function applySize() {
   resizePending = false
 }
 onkeydown = (e) => {
-  if (game.paused || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('details')) return
+  if (game.paused || game.seated || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('details'))
+    return
   keys[e.code] = 1
   if (dev && !ride.mounted && !game.state.inside && e.code === 'KeyR') {
     reset()
@@ -1576,7 +1581,7 @@ onkeydown = (e) => {
 }
 onkeyup = (e) => delete keys[e.code]
 function look(dx, dy) {
-  if (game.paused) return
+  if (game.paused || game.seated) return
   turning = dirty = true
   if (tune.invertY) dy = -dy
   if (ride.mounted) return ride.look(dx, dy)
@@ -1701,7 +1706,7 @@ function frameLoop(now) {
   if (!document.hidden) {
     if (!inside && rainTick(dt) && animate) moving = dirty = true
     tickClock(dt)
-    if (!inside) life.update(dt)
+    if (!inside) life.update(dt, game.seated ? game.seatPosition : null)
     if (camera.position.z < -24 || (animate && camera.position.z < -15)) dirty = true
   }
   if (updateGesture(dt)) dirty = true
@@ -1710,7 +1715,11 @@ function frameLoop(now) {
     0,
     mz + gz + (keys.KeyS || 0) - (keys.KeyW || 0),
   )
-  if (ride.mounted) {
+  if (game.seated) {
+    gait = 0
+    stride.set(0, 0, 0)
+    dirty = true
+  } else if (ride.mounted) {
     stride.set(0, 0, 0)
     gait = 0
     if (ride.tick(dt, mx + gx, mz + gz)) moving = dirty = true
@@ -1750,7 +1759,7 @@ function frameLoop(now) {
     camera.position.z = p.z
     moving = dirty = true
   }
-  if (!ride.mounted) {
+  if (!ride.mounted && !game.seated) {
     game.player.yaw = camera.rotation.y
     if (!inside || camera.position.x < 3.42) ride.tick(0, 0, 0)
     else document.querySelector('#mount').hidden = true

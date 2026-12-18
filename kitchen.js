@@ -81,7 +81,7 @@ export function kitchen({
         orb(green, x + 0.116 * Math.cos(a), y + 0.116 * Math.sin(a), z, 0.108, 0.053, 0.017, 0, 0, a)
     }
   }
-  return function dining(name, w, street, index) {
+  return function dining(name, w, street, index, reserve) {
     const rice = name === 'CƠM TẤM',
       grill = rice || name === 'BÚN THỊT NƯỚNG',
       pho = name === 'PHỞ',
@@ -141,6 +141,7 @@ export function kitchen({
       for (const s of [-1, 1]) {
         local(tx + s * 0.047, 0, Z + s * 0.569, s > 0 ? Math.PI : 0, () => {
           stool(0, 0, (index + j) % 3 === 0 ? 0x17549c : red)
+          if (j === 0 && s === 1) reserve()
           if (s === -1 && j === 0 && index !== 3 && index !== 8) seat([2, 5, 3, 6, 1, 4][index % 6], 'seated')
           if (s > 0 && j === 1 && index === 2) seat(4, 'seated')
         })
@@ -148,7 +149,7 @@ export function kitchen({
       settings(tx - side * 0.229, 0.65, Z)
       detail(() => {
         for (const s of [-1, 1]) {
-          if (j && s < 0) continue
+          if (j ? s < 0 : s > 0) continue
           const x = tx + side * 0.093,
             d = Z + s * 0.15
           dish(x, 0.623, d, rice)

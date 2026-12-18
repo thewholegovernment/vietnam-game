@@ -120,3 +120,18 @@ Original courier release (83b2433), Chromium SwiftShader, Mobile preset at 460 �
 Compared to 83b2433 on the same software renderer, the alley measured 87 → 90 draws, 372,452 → 373,502 triangles and 1,471.8 → 1,529.7 ms. The main street measured 70 → 70 draws, 167,438 → 167,430 triangles and 636 → 571 ms. Single runs are sensitive to system load. Physical device timing remains unverified.
 
 The two neighboring doors are private. The player can walk through 201 from both sides. Limb motion is procedural. Steering uses wrist targets and bent elbows. Household gestures are short first-person poses and do not solve exact fingertip contact for arbitrary approach angles. The mobile test animates the initial mount and skips the transition for its bulk fleet checks.
+
+### Coffee and meals
+
+Walk up to Liên's café near 47/23 or a restaurant counter when open and interact on foot. While on an active pickup the exchange takes priority. Choose **Dine in** for the free stool or **Takeaway** for a short walking animation. Vendors without seating sell takeaway only. Select a default dining camera in phone settings. Cycling through the available views also remembers whether you prefer first person.
+
+| During a break | Keyboard | Standard DualSense |
+| --- | --- | --- |
+| Normal or 4× time | T | Cross |
+| Next view | V | Triangle |
+| Finish the serving and advance to the end | F | Square |
+| Leave with only the benefits already received | Esc | Circle |
+
+Tap the matching controls on touchscreens. Water takes 4 game minutes, coffee 20, breakfast before 10 am takes 15 and later meals take 30. One real second passes 0.6 game minutes at normal speed. Time acceleration changes the world clock, needs, light, weather and dispatch while keeping local motion at real speed. The ledger records the full purchase once. The autosave retains the elapsed portion and resumes a seated order on reload.
+
+Run `node check-break.mjs` for time, save data and spending tests. With the development server running, `node check-dining.mjs` uses Chromium with simulated time steps and staged venue positions. It writes morning, camera, rain and evening screenshots to `/tmp/dine-*.jpg` and checks payment, partial servings, camera switching, time controls and takeaway.

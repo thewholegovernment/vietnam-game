@@ -888,3 +888,58 @@ body:has(dialog[open]) #receipt {
 [data-input='pad'][lang='vi'] #mount:before {
   content: 'Giữ △';
 }
+
+/* Seated controls share the action dispatcher, away from the tabletop. */
+.dining #shift > :not(#breakBar),
+.dining #mount,
+.dining details,
+.dining aside {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.dining #shift > :not(#breakBar) * {
+  pointer-events: none !important;
+}
+#breakBar {
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 16px;
+  background: #0d191ee0;
+  padding: 4px 10px;
+  opacity: 0;
+  gap: 3px;
+  color: #fff;
+  font-size: clamp(11px, 2.8vw, 14px);
+}
+.dining #breakBar {
+  opacity: 1;
+}
+#breakBar time {
+  font-variant-numeric: tabular-nums;
+  color: #ffe2b0;
+  padding: 0 5px;
+}
+#shift #breakBar button {
+  padding: 0 clamp(5px, 1.4vw, 13px);
+  height: 42px;
+  font: inherit;
+  background: none;
+  color: inherit;
+  border: none;
+}
+#shift #breakBar button:hover {
+  color: #ffcd81;
+}
+#breakBar::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 5%;
+  width: 90%;
+  height: 2px;
+  background: linear-gradient(to right, #edcd91 var(--progress), #ffffff21 var(--progress));
+}

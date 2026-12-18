@@ -1,3 +1,5 @@
+import { order as buyServing, portions, duration } from './seated.mjs'
+import { dining } from './dining.js'
 import { sliders, bindTuning } from './ride-settings.js'
 import { icon, radar } from './hud.js'
 import { inputs } from './input.js'
@@ -53,7 +55,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   $('#phone').ariaLabel = 'Phone'
   $('#pause').ariaLabel = 'Pause'
   const drawMap = radar($('#radar canvas'), shops),
-    poll = inputs({ act, ride, dialog, look, keys })
+    poll = inputs({ act, ride, dialog, look, keys, seated: () => !!s.activity })
   const settings = $('details'),
     prefs = [...settings.querySelectorAll('label')]
   const tr = (en, vi) => (s.vi ? vi : en)
@@ -90,6 +92,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     pos = () => (ride.mounted ? d : player)
   const clock = () =>
     [Math.floor(s.time / 60) % 24, Math.floor(s.time % 60)].map((n) => String(n).padStart(2, '0')).join(':')
+  const breakTime = dining({ scene, camera, s, shops, root, clock, tr, persist })
   const btn = (k, text = t(k)) => '<button data-do="' + k + '">' + text + '</button>'
   const line = (k, v) => '<p>' + t(k) + ' · <strong>' + v + '</strong></p>'
   function place(x, z, yaw = 0) {
@@ -121,7 +124,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   ride.notify = (k) => notify(t(k))
   ride.destination = () => route || target()
   dialog.addEventListener('close', () => {
-    if (resumeLook && !dialog.open && !document.hidden)
+    if (resumeLook && !s.activity && !dialog.open && !document.hidden)
       renderer.domElement.requestPointerLock?.()?.catch(() => {})
     resumeLook = false
   })
@@ -132,7 +135,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   function time() {
     const n = Math.floor(s.time) % 1440
     if (dev) {
-      s.time = +hour.value
+      if (s.activity) hour.value = Math.floor(s.time) % 1440
+      else s.time = +hour.value
       return
     }
     if (n === lastMinute) return
@@ -425,7 +429,14 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     if (which === 'pause') pauseMode = true
     const n = names(),
       menu = which in n
-    const config = btn('lang', s.vi ? 'English' : 'Tiếng Việt') + btn('real', t(s.real ? 'real' : 'easy'))
+    const cameraPref = btn(
+      'perspective',
+      tr('Dining camera', 'Góc nhìn khi ăn') +
+        ' · ' +
+        (s.firstPerson ? tr('First person', 'Góc nhìn thứ nhất') : tr('Cinematic', 'Điện ảnh')),
+    )
+    const config =
+      cameraPref + btn('lang', s.vi ? 'English' : 'Tiếng Việt') + btn('real', t(s.real ? 'real' : 'easy'))
     dialog.className = menu ? (pauseMode ? 'pauseSheet' : 'device') : 'sheet'
     if (menu) {
       if (pauseMode) {
@@ -538,20 +549,35 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           html += open(c, s)
             ? '<hr>' +
               [c.type, 'water']
-                .map((k) =>
-                  btn(
-                    k,
-                    t(k) +
-                      ' · ' +
-                      money(B[k]) +
-                      ' · ' +
-                      {
-                        meal: '+68 ' + icon('meal') + ' +8 ' + icon('coffee') + ' +6 ' + iconEnergy + '',
-                        bread: '+36 ' + icon('meal') + '',
-                        coffee: '+18 ' + icon('coffee') + ' +19 ' + iconEnergy + '',
-                        water: '+50 ' + icon('coffee') + '',
-                      }[k],
-                  ),
+                .map(
+                  (k) =>
+                    (c.seat
+                      ? btn(
+                          'sit:' + k,
+                          tr('Dine in', 'Tại chỗ') +
+                            ' · ' +
+                            t(k) +
+                            ' · ' +
+                            money(B[k]) +
+                            ' · ' +
+                            duration(k, s.time) +
+                            tr(' min', ' phút'),
+                        )
+                      : '') +
+                    btn(
+                      k,
+                      (c.seat ? tr('Takeaway', 'Mang đi') + ' · ' : '') +
+                        t(k) +
+                        ' · ' +
+                        money(B[k]) +
+                        ' · ' +
+                        {
+                          meal: '+68 ' + icon('meal') + ' +8 ' + icon('coffee') + ' +6 ' + iconEnergy + '',
+                          bread: '+36 ' + icon('meal') + '',
+                          coffee: '+18 ' + icon('coffee') + ' +19 ' + iconEnergy + '',
+                          water: '+50 ' + icon('coffee') + '',
+                        }[k],
+                    ),
                 )
                 .join('') +
               (c.type === 'coffee' ? btn('rest', t('rest') + ' · +26 ' + iconEnergy + '') : '')
@@ -599,6 +625,21 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
   }
   function act(k) {
+    if (s.activity) return breakTime.control(k)
+    const sitting = k.startsWith('sit:')
+    if (sitting) k = k.slice(4)
+    if (sitting || Object.hasOwn(portions, k)) {
+      if (
+        !dialog.open ||
+        page !== 'use' ||
+        !context?.type ||
+        !open(context, s) ||
+        ride.mounted ||
+        (k !== context.type && k !== 'water') ||
+        (sitting && !context.seat)
+      )
+        return
+    }
     if (k === 'primary' || k === 'alternate') {
       const use = find(),
         bike = !$('#mount').hidden
@@ -674,6 +715,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       return
     }
     if (k === 'sleep') return show('summary')
+    if (k === 'perspective') s.firstPerson = !s.firstPerson
     if (k === 'lang') {
       s.vi = !s.vi
       localize()
@@ -738,9 +780,12 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       if (result === 'pickup') notify(c.person + ' · ' + t('ready'))
     }
     if (['water', 'meal', 'bread', 'coffee'].includes(k)) {
-      if (pay(s, 'food', B[k]))
-        restore(s, ...{ meal: [68, 8, 6], bread: [36, 0, 0], coffee: [0, 18, 19], water: [0, 50, 0] }[k])
-      else notify(t('low'))
+      if (sitting) {
+        if (!buyServing(s, k, shops.indexOf(context))) notify(t('low'))
+      } else if (pay(s, 'food', B[k])) {
+        s.snack = portions[k].map((v, i) => v + (s.snack?.[i] || 0))
+        s.snackTime = 1.6
+      } else notify(t('low'))
     }
     if (k === 'pay' && !pay(s, 'other', B.rent)) notify(t('low'))
     else if (k === 'pay') s.paid++
@@ -751,7 +796,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       if (litres > 0 && pay(s, 'fuel', Math.min(amount, Math.ceil(litres * B.petrol)))) b.fuel += litres
       else notify(t('low'))
     }
-    if (before !== s.cash || !['coffee', 'water', 'meal', 'bread'].includes(k)) interact(k)
+    if (!sitting && (before !== s.cash || !['coffee', 'water', 'meal', 'bread'].includes(k))) interact(k)
     if (before !== s.cash)
       receipt(
         $('#receipt'),
@@ -764,7 +809,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     persist()
     time()
     refresh()
-    if (['lang', 'real'].includes(k)) {
+    if (['lang', 'real', 'perspective'].includes(k)) {
       const scroll = dialog.scrollTop
       show(page)
       dialog.scrollTop = scroll
@@ -778,6 +823,14 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   })
   addEventListener('keydown', (e) => {
     if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('details')) return
+    if (s.activity) {
+      const key = { Escape: 'leave', KeyT: 'speed', KeyV: 'view', KeyF: 'finish' }[e.code]
+      if (key) {
+        e.preventDefault()
+        act(key)
+      }
+      return
+    }
     if (dialog.open) {
       if (e.code === 'Escape') e.preventDefault()
       if (e.code === 'KeyP' || e.code === 'Escape' || (e.code === 'KeyF' && page === 'use')) dialog.close()
@@ -817,7 +870,15 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   }
   function tick(dt, walking) {
     const hot = sky.value === 'clear' && !s.inside && s.time % 1440 > 600 && s.time % 1440 < 960
-    advance(s, dev ? 0 : dt * B.minutesPerSecond, walking, hot)
+    if (s.snackTime > 0) {
+      const fraction = Math.min(1, dt / s.snackTime)
+      restore(s, ...s.snack.map((n) => n * fraction))
+      s.snack = s.snack.map((n) => n * (1 - fraction))
+      s.snackTime = Math.max(0, s.snackTime - dt)
+    }
+    if (s.activity) {
+      if (dt > 0) breakTime.update(dt, hot)
+    } else advance(s, dev ? 0 : dt * B.minutesPerSecond, walking, hot)
     time()
     d.energy = 0.55 + 0.45 * Math.min(1, s.needs[2] / 30)
     d.vi = s.vi
@@ -832,6 +893,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       notify('Giao Hẻm · ' + count + tr(count === 1 ? ' new order' : ' new orders', ' đơn mới'))
       sound('offer')
     }
+    if (s.activity) return
     if (!s.inbox?.[selected]) selected = 0
     const c = find(),
       j = route || target()
@@ -1032,6 +1094,12 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     shops,
     persist,
     act,
+    get seatPosition() {
+      return breakTime.position
+    },
+    get seated() {
+      return !!s.activity
+    },
     get paused() {
       return dialog.open
     },

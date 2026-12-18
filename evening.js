@@ -215,7 +215,8 @@ export function daylight(scene, sun, updateShadow, redraw) {
     zenith.value.lerp(cloud, storm * 0.89)
     scene.fog.color.lerp(cloud, storm * 0.8)
     scene.fog.density += 0.015 * storm
-    const next = Math.round(t * 2) / 2
+    const slots = document.body.classList.contains('dining') ? 10 : 2
+    const next = Math.round(t * slots) / slots
     if (sun.intensity > 0.04 && angle !== next) {
       angle = next
       solar(angle, sun.position).multiplyScalar(60).add(sun.target.position)

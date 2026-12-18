@@ -28,10 +28,17 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 export function locations(restaurants) {
   const shops = restaurants
     .filter((r) => r.reachable)
-    .map(({ matrix, name }, i) => {
+    .map(({ matrix, name, seat }, i) => {
       const [x, , z] = matrix.elements.slice(12)
       return {
         name,
+        seat: seat && {
+          matrix: seat,
+          height: 0.623,
+          aisle: Math.sign(
+            (seat.elements[12] - x) * matrix.elements[0] + (seat.elements[14] - z) * matrix.elements[2],
+          ),
+        },
         counter: { x, z },
         x: x > 200 ? (x < 234 ? 216 : 252) : Math.abs(x) < 5 ? 0 : x,
         z: x > 200 ? z : z > 29 ? 28 : z < -30 ? streetZ + Math.sign(z - streetZ) * 4 : z,
@@ -46,6 +53,7 @@ export function locations(restaurants) {
     {
       name: 'Cà phê • Hẻm 47',
       person: 'Liên',
+      seat: { height: 0.49, aisle: -1 },
       counter: { x: 1.56, z: 4 },
       x: 0.5,
       z: 4,

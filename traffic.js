@@ -146,9 +146,9 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   })
   const lamps = bikeLights(scene, ride, pool)
   let time = 0
-  function step(dt) {
+  function step(dt, seatedPlayer) {
     time += dt
-    const player = ride.mounted ? ride.drive : camera.position
+    const player = seatedPlayer || (ride.mounted ? ride.drive : camera.position)
     const noseX = ride.mounted ? 0.66 * Math.sin(player.yaw) : 0
     const noseZ = ride.mounted ? 0.66 * Math.cos(player.yaw) : 0
     for (const b of pool) {
@@ -310,9 +310,9 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     }
     return true
   }
-  function update(dt) {
+  function update(dt, seatedPlayer) {
     const n = Math.ceil(dt / 0.025)
-    for (let j = 0; j < n; j++) step(dt / n)
+    for (let j = 0; j < n; j++) step(dt / n, seatedPlayer)
     audio.update(pool, camera, time)
   }
   return { display, update, pool, clear, people, audio }

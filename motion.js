@@ -111,7 +111,11 @@ export function embodiment(scene, camera) {
     mesh.setMatrixAt(count, obj.matrix)
     mesh.setColorAt(count++, color.setHex(c))
   }
-  return (ride, phase, gait) => {
+  return (ride, phase, gait, hidden) => {
+    if (hidden) {
+      mesh.visible = false
+      return
+    }
     const d = ride.drive,
       seated = ride.mounted,
       p = seated ? (d.seating ?? 1) : 0
@@ -177,7 +181,22 @@ export function embodiment(scene, camera) {
             0.011,
           )
         if (reach && sip) {
-          limb(0x73b2ba, wx - 0.045, wy - 0.12, wz - 0.04, wx - 0.045, wy + 0.02, wz - 0.14, 0.044)
+          if (kind === 'bread')
+            limb(0xce8c41, wx - 0.13, wy - 0.05, wz - 0.06, wx + 0.036, wy + 0.042, wz - 0.12, 0.05)
+          else if (kind === 'meal' || kind === 'rice') {
+            limb(0xb4b8b3, wx, wy - 0.02, wz - 0.07, wx - 0.075, wy + 0.052, wz + 0.04, 0.008)
+            limb(0xede3b1, wx - 0.075, wy + 0.052, wz + 0.04, wx - 0.076, wy + 0.052, wz + 0.076, 0.019)
+          } else
+            limb(
+              kind === 'coffee' ? 0x925832 : 0x73b2ba,
+              wx - 0.045,
+              wy - 0.12,
+              wz - 0.04,
+              wx - 0.045,
+              wy + 0.02,
+              wz - 0.14,
+              0.044,
+            )
         }
         if (reach && (kind === 'pickup' || kind === 'handoff'))
           limb(0xded5b9, wx, wy - 0.13, wz - 0.12, wx, wy - 0.29, wz - 0.12, 0.116)
