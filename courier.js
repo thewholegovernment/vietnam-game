@@ -1,3 +1,6 @@
+import { interact } from './motion.js'
+import { receipt, meters } from './feedback.js'
+import { wake, door, centre, indoors, height } from './building.mjs'
 import { unpack } from './inventory.mjs'
 import './courier.css'
 import { load, save } from './save.mjs'
@@ -9,17 +12,24 @@ import { specs } from './garage.mjs'
 import { rental } from './rental.js'
 export function courier({ ride, camera, renderer, scene, mode, restaurants, keys, dev, refresh }) {
   const s = load(ride),
-    room = rental(renderer, camera, mode),
+    room = rental(scene, camera),
     people = neighbors(scene),
     shops = locations(restaurants)
-  const player = s.player || { x: 0, z: -1.72, yaw: 2.79 }
+  const player = s.player && !(s.inside && !s.building) ? s.player : { ...wake }
+  s.building = 1
+  s.inside = s.mounted == null && indoors(player)
+  let route
+  const touch = matchMedia('(pointer:coarse)').matches
+  const bed = { key: 'bed' },
+    kitchen = { key: 'kitchen' },
+    leaf = { key: 'door' }
   const root = document.createElement('div')
   root.id = 'shift'
   document.body.classList.add('play')
   if (dev) document.body.classList.add('dev')
   document.querySelector('summary').textContent = dev ? 'Time & Graphics' : 'Graphics'
   root.innerHTML =
-    '<div id="wallet"></div><div id="target"></div><div id="controls"></div><div class="actions"><button id="use"></button><button id="phone"></button></div><dialog></dialog>'
+    '<div id="eyes"></div><div id="receipt" role="status"></div><div id="advice"></div><div id="wallet"></div><div id="target"></div><div id="controls"></div><div class="actions"><button id="use"></button><button id="phone"></button></div><dialog></dialog>'
   document.body.append(root)
   const $ = (q) => document.querySelector(q),
     dialog = $('dialog'),
@@ -34,15 +44,15 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     page
   const t = (k) => translate(s.vi, k),
     money = (n) => n.toLocaleString('vi-VN') + ' ₫',
-    pos = () => (s.inside ? home : ride.mounted ? d : player)
+    pos = () => (ride.mounted ? d : player)
   const clock = () =>
     [Math.floor(s.time / 60) % 24, Math.floor(s.time % 60)].map((n) => String(n).padStart(2, '0')).join(':')
   const btn = (k, text = t(k)) => '<button data-do="' + k + '">' + text + '</button>'
   const line = (k, v) => '<p>' + t(k) + ' · <strong>' + v + '</strong></p>'
   function place(x, z, yaw = 0) {
     Object.assign(player, { x, z, yaw })
-    camera.position.set(x, 1.5, z)
-    camera.rotation.set(-0.305, yaw, 0)
+    camera.position.set(x, 1.5 + height(x, z), z)
+    camera.rotation.set(-0.135, yaw, 0)
     refresh()
   }
   place(player.x, player.z, player.yaw)
@@ -51,7 +61,7 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     const b = ride.garage.find((o) => o.id === s.mounted)
     if (b) {
       place(b.x, b.z)
-      ride.toggle()
+      ride.toggle(true)
     }
   }
   function persist() {
@@ -88,15 +98,39 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     return ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗'][(Math.round((a * 4) / Math.PI) + 16) % 8]
   }
   function find() {
-    if (s.inside) return { name: t('home') }
+    if (indoors(player) && !ride.mounted) {
+      const x = player.x,
+        u = centre - player.z
+      const facing = Math.cos(player.yaw)
+      if (x > door + 0.3 && x < 12.6 && (u > 0.36 || (x > 11.12 && u > 0.05) || (facing > 0.58 && u > -0.38)))
+        return kitchen
+      if (x > door + 0.35 && facing < -0.58 && x > 10.7) return bed
+      if (x > 11.12 || (x > door + 0.3 && u < -0.36)) return bed
+      if (Math.abs(x - door) < 1.5 && Math.abs(u) < 1.05 && (!s.doorOpen || Math.abs(x - door) > 0.3))
+        return leaf
+      return null
+    }
     if (ride.mounted) return null
     if (target() && distance(player, target()) < 2.4) return target()
-    if (distance(player, home) < 1.65) return home
+
     if (distance(player, pump) < 2.7) return pump
     return (
       shops.find((o) => distance(o, player) < 2.3) ||
       (distance(customers[0], player) < 1.55 ? customers[0] : null)
     )
+  }
+  function action(c) {
+    if (c === leaf) return t(s.doorOpen ? 'shut' : 'door') + ' · 201'
+    if (c.key) return t(c.key)
+    if (c === pump) return t(fuelBike() ? 'refuel' : 'parkNear')
+    if (c === target()) return t(s.job.picked ? 'handoff' : s.time < s.job.ready ? 'wait' : 'pickup')
+    if (!c.type) return t('talk') + ' · ' + c.name
+    return open(c, s) ? t(c.type) + ' / ' + t('water') : t('closed') + ' · ' + c.name
+  }
+  function closest(types) {
+    return shops
+      .filter((o) => types.includes(o.type) && open(o, s))
+      .sort((a, b) => distance(pos(), a) - distance(pos(), b))[0]
   }
   function map(o) {
     const angle = ride.mounted ? d.yaw : player.yaw + Math.PI
@@ -124,6 +158,10 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       streets
         .map((a) => '<polyline fill="none" stroke="white" stroke-width="2.5" points="' + a.join(' ') + '"/>')
         .join('') +
+      shops
+        .filter((c) => open(c, s))
+        .map((c) => pt(c, '#198466', 1.28))
+        .join('') +
       pt(home, '#654a30') +
       pt(pump, '#7955ab') +
       ride.garage
@@ -134,6 +172,8 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
         )
         .join('') +
       (o ? pt(shops[o.p], '#cf611b') + pt(customers[o.c], '#ab255b') : '') +
+      '<path d="M2 7 L12 7" stroke="#654a30" stroke-width=".6"/><text x="13" y="8" font-size="3.5" fill="#553318">47/24 · 201</text>' +
+      (route ? pt(route, '#113837', 2) : '') +
       pointer +
       pt(pos(), '#0077c0', 1.4) +
       '</svg><small>🔵 ' +
@@ -142,7 +182,15 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       t('home') +
       '　🟣 ' +
       t('fuelStop') +
-      '　⚫ Dream</small>'
+      '　⚫ Dream　🟢 ' +
+      t('shop') +
+      '</small><div class="routes">' +
+      btn('toHome', '⌂ 201') +
+      btn('toFood', t('meal')) +
+      btn('toWater', t('water')) +
+      btn('toPump', t('fuelStop')) +
+      (route ? btn('end', t('stopRoute')) : '') +
+      '</div>'
     )
   }
   function order(o) {
@@ -201,7 +249,9 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
         '</small><br>' +
         btn('lang', s.vi ? 'English' : 'Tiếng Việt') +
         btn('real', t(s.real ? 'real' : 'easy')) +
-        btn('rest', t('bike') + ' · ' + t('rest')).repeat(+(!ride.mounted && !s.inside && !!ride.nearby())) +
+        btn('rest', t('bike') + ' · ' + t('rest') + ' · +12 ⚡').repeat(
+          +(!ride.mounted && !s.inside && !!ride.nearby()),
+        ) +
         rent()
     } else if (which === 'summary') {
       html =
@@ -219,19 +269,15 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
         btn('next')
     } else {
       const c = context
-      html = '<h2>' + c.name + '</h2>'
-      if (s.inside)
+      html = '<h2>' + (c.key ? t('room') : c.name) + '</h2>'
+      if (c === bed || c === kitchen) {
         html +=
-          btn('leave') +
-          btn('light', t('light') + (s.light ? ' ●' : ' ○')) +
-          btn('drink') +
-          btn('rest') +
-          btn('sleep') +
-          '<p>' +
-          t('help') +
-          '</p>'
-      else if (c === home) html += btn('enter')
-      else {
+          c === bed
+            ? btn('sleep', t('sleep') + ' · ' + t('energy') + ' 100%') + btn('rest', t('rest') + ' · +40 ⚡')
+            : btn('drink', t('drink') + ' · 💧 100%') +
+              (s.riceDay === s.day ? '' : btn('rice', t('rice') + ' · +45 🍚') + '<p>' + t('cooked') + '</p>')
+        html += btn('light', t('light') + (s.light ? ' ●' : ' ○'))
+      } else {
         html += line(
           c.person,
           c === pump
@@ -248,8 +294,24 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
         if (c.type)
           html += open(c, s)
             ? '<hr>' +
-              [c.type, 'water'].map((k) => btn(k, t(k) + ' · ' + money(B[k]))).join('') +
-              (c.type === 'coffee' ? btn('rest') : '')
+              [c.type, 'water']
+                .map((k) =>
+                  btn(
+                    k,
+                    t(k) +
+                      ' · ' +
+                      money(B[k]) +
+                      ' · ' +
+                      {
+                        meal: '+68 🍚 +8 💧 +6 ⚡',
+                        bread: '+36 🍚',
+                        coffee: '+18 💧 +19 ⚡',
+                        water: '+50 💧',
+                      }[k],
+                  ),
+                )
+                .join('') +
+              (c.type === 'coffee' ? btn('rest', t('rest') + ' · +26 ⚡') : '')
             : line('closed', c.open / 60 + '–' + c.close / 60)
         if (c === pump) {
           const bike = fuelBike()
@@ -280,6 +342,19 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     dialog.scrollTop = 0
   }
   function act(k) {
+    if (ride.transitioning) return
+    const before = s.cash
+    if (['toHome', 'toFood', 'toWater', 'toPump', 'end'].includes(k)) {
+      route = {
+        toHome: home,
+        toFood: closest(['meal', 'bread']),
+        toWater: closest(['coffee', 'bread', 'meal']),
+        toPump: pump,
+      }[k]
+      if (!route && k !== 'end') notify(t('closed'))
+      dialog.close()
+      return
+    }
     if (['start', 'clutch', 'up', 'down', 'lights', 'left', 'right'].includes(k)) {
       ride.control(k)
       return
@@ -295,7 +370,12 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     if (k === 'phone') return show(k)
     if (k === 'use') {
       context = find()
-      if (context) show(k)
+      if (context === leaf) {
+        s.doorOpen = !s.doorOpen
+        interact('door')
+        refresh()
+        persist()
+      } else if (context) show(k)
       return
     }
     if (k === 'sleep') return show('summary')
@@ -316,17 +396,14 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     }
     if (k === 'next') {
       sleep(s)
-      place(0, -1.72, 2.79)
+      s.doorOpen = false
+      route = null
     }
-    if (k === 'enter') {
-      s.inside = true
-      place(0, -1.36, Math.PI)
+    if (k === 'rice' && s.riceDay !== s.day) {
+      s.riceDay = s.day
+      restore(s, 45)
     }
-    if (k === 'leave') {
-      s.inside = false
-      place(0.2, 7.54, Math.PI / 2)
-      ride.tick(0, 0, 0)
-    }
+    if (['rice', 'drink', 'rest'].includes(k)) notify(t(k === 'rest' ? 'awake' : k) + ' ✓')
     if (k === 'light') s.light = !s.light
     if (k === 'drink') restore(s, 0, 100)
     if (k === 'rest') {
@@ -340,9 +417,8 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       return
     }
     if (k === 'pickup' || k === 'handoff') {
-      const price = s.job.price
       const result = deliver(s, shops, player)
-      if (result) notify(result === 'paid' ? t('paid') + ' +' + money(price) : t('bag') + ' ✓')
+      if (result && result !== 'paid') notify(t('bag') + ' ✓')
     }
     if (['water', 'meal', 'bread', 'coffee'].includes(k)) {
       if (pay(s, 'food', B[k]))
@@ -358,6 +434,16 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       if (litres > 0 && pay(s, 'fuel', Math.min(amount, Math.ceil(litres * B.petrol)))) b.fuel += litres
       else notify(t('low'))
     }
+    if (before !== s.cash || !['coffee', 'water', 'meal', 'bread'].includes(k)) interact(k)
+    if (before !== s.cash)
+      receipt(
+        $('#receipt'),
+        s.cash - before,
+        t(k === 'handoff' ? 'paid' : k === 'fill' ? 'fuel' : k),
+        t('cash') + ' · ' + money(s.cash),
+        money,
+      )
+    if (k === 'accept') route = null
     persist()
     time()
     refresh()
@@ -403,44 +489,42 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
       persist()
     }
     const c = find(),
-      j = target()
+      j = route || target()
     $('#use').hidden = !c
-    if (c) html('#use', 'F · ' + c.name)
-    html('#phone', 'P · ' + t('phone'))
+    if (c) html('#use', (touch ? '' : 'F · ') + action(c))
+    html('#phone', (touch ? '' : 'P · ') + t('phone'))
     html(
       '#wallet',
-      t('day') +
-        ' ' +
-        s.day +
-        '　' +
-        clock() +
-        '　' +
-        money(s.cash) +
-        '<br>' +
-        s.needs
-          .map(
-            (v, i) =>
-              ['🍚', '💧', '⚡'][i] +
-              '<meter min="0" max="100" low="20" optimum="95" value="' +
-              Math.round(v) +
-              '"></meter>',
-          )
-          .join(''),
+      t('day') + ' ' + s.day + '　' + clock() + '　' + money(s.cash) + '<br>' + meters(s.needs, t),
     )
-    const msg =
-      performance.now() < until
-        ? notice
-        : j
-          ? direction(j) +
-            ' ' +
-            (s.job.picked ? t('handoff') : t('pickup')) +
-            ' · ' +
-            j.name +
-            ' · ' +
-            Math.ceil(distance(pos(), j)) +
-            ' m' +
-            (s.time < s.job.ready ? ' · ' + t('wait') + ' ' + Math.ceil(s.job.ready - s.time) + 'm' : '')
-          : ''
+    const lowest = s.needs.indexOf(Math.min(...s.needs))
+    html('#advice', s.needs[lowest] < 22 ? t(['hungry', 'thirsty', 'tired'][lowest]) : '')
+    let msg = ''
+    if (s.inside) {
+      msg =
+        player.x > door
+          ? t('room') +
+            (c === leaf
+              ? ' · ' + (s.doorOpen ? t('out') : touch ? '↕ ' + t('walkHint') : 'WASD')
+              : ' · ' + t('approach'))
+          : t(route === home ? 'approach' : 'stairs')
+      if (route === home && player.x > door) route = null
+    } else if (j) {
+      const dist = distance(pos(), j)
+      const label = route
+        ? route === home
+          ? t('room')
+          : route === pump
+            ? t('fuelStop')
+            : route.name
+        : t(s.job.picked ? 'handoff' : 'pickup') + ' · ' + j.name
+      msg = direction(j) + ' ' + label + ' · ' + Math.ceil(dist) + ' m'
+      if (ride.mounted && dist < 2.4) msg = t('parkFirst') + ' · ' + label
+      else if (route && route !== home && dist < 2 && !ride.mounted) route = null
+      else if (!route && s.time < s.job.ready)
+        msg += ' · ' + t('wait') + ' ' + Math.ceil(s.job.ready - s.time) + 'm'
+    } else if (!s.book.done.length && !ride.mounted) msg = t('jobs')
+    if (performance.now() < until) msg = notice
     $('#target').hidden = !msg
     html('#target', msg)
     let controls = ''
@@ -492,12 +576,9 @@ export function courier({ ride, camera, renderer, scene, mode, restaurants, keys
     get paused() {
       return dialog.open
     },
-    fits: room.fits,
+
     render() {
-      if (s.inside) {
-        room.render(s)
-        return true
-      }
+      room(s)
       people(camera.position, s)
       return false
     },

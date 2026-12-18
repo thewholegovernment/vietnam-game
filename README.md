@@ -58,27 +58,35 @@ Both versions used six draw calls. Baseline a766085 used the same harness with t
 
 ## Courier day
 
-A new save opens at 07:00 in the 4 × 4.5 m room across from the red Dream. Use **F** for the local menu and **P** for Giao Hẻm. Touch the matching prompts on a phone. Leave the room, face the red Dream and press **E** to mount. The first offer takes you to the café a few metres down the lane. Get off before talking to the staff. Pick up the bag, follow the distance arrow to the customer, then use F again for payment. The arrow indicates bearing, so follow the streets on the map around buildings.
+A new save opens at 07:00 in room **201** at **47/24**. Use **F** for the nearby action and **P** for Giao Hẻm. Touch the matching prompts on a phone. Slide the numbered door open, walk straight down the stairs to the alley, face the red Dream and press **E** to mount. The first offer takes you to the café a few metres down the lane. Get off before talking to the staff. Pick up the bag, follow the distance arrow to the customer, then use F again for payment. The arrow indicates bearing, so follow the streets on the map around buildings.
 
 - Walk with WASD, sprint with Shift, click for mouse look and press Escape to release. Touch left to move and right to look. Phone and interaction menus pause play.
 - W accelerates, S or Space brakes, B backs up, A/D steer, H honks, T turns around at a stop, L switches lights, Z/V toggle signals. E parks at a stop. If the lane is blocked, reverse and park toward the edge. Walk near a parked bike to rest from the phone. Loan permission is enabled for all 27 bikes in this build.
 - Switch from Assisted to Realistic on the phone. Press I to insert the key, then I to start or stop. Q and X shift down and up on the Dream, Wave and Exciter. Toggle C to disengage the Exciter clutch before starting or shifting, then toggle again to drive. Automatic scooters handle shifting. Hold W with the engine off to push. Park by the purple map dot east of the alley entrance on the north side of the main road. Pay the attendant in đồng or fill the tank. Fuel uses actual distance, throttle and engine time.
-- The three bars show fullness, hydration and energy. Buy food at restaurants, coffee by the café table, and bread or water near 47/3. Rest at the café or at home. The brown marker is home at 47/24. Sleep from the room menu to settle the day. Confirming cancels unfinished deliveries. Rent is payable from the phone every fourteen days. There is no quota. Try talking to Minh on day one.
+- The three bars show fullness, hydration and energy. Buy food at restaurants, coffee by the café table, and bread or water near 47/3. Rest at the café or at home. Use the buttons below the map to find home, open shops or fuel. End the route to resume the current delivery. Approach the fridge for water and a daily portion of rice. Approach the bed to rest or sleep to settle the day. Confirming cancels unfinished deliveries. Rent is payable from the phone every fourteen days. There is no quota. Try talking to Minh on day one.
 - A 24-hour cycle takes 40 minutes of active play. The clock continues after midnight. Sleeping advances the workday. Use `?dev=1` for manual clock and weather controls. Browser local storage holds one save per origin. Clear the key `hem47.courier.1` to start over.
 
 ### Implementation and checks
 
-`day.mjs` coordinates the daily lifecycle with `economy.mjs`, `inventory.mjs`, `needs.mjs` and `world-time.mjs`. `missions.mjs` builds offers, street paths and destinations. `neighborhood.js` supplies the customer and petrol scenes. `rental.js` renders the independent home interior. `garage.mjs` defines drivetrains, permissions and fuel. `riding.js` connects the shared Drive controller to input and the assembled bike. `courier.js` coordinates the phone and interactions with `language.mjs` and `save.mjs`.
+`day.mjs` coordinates the daily lifecycle with `economy.mjs`, `inventory.mjs`, `needs.mjs` and `world-time.mjs`. `missions.mjs` builds offers, street paths and destinations. `neighborhood.js` supplies the customer and petrol scenes. `rental.js` batches the apartment and parking area in street coordinates. `building.mjs` defines the walkable space and stair profile. Existing saves made inside the old separate room start at the new door once. `motion.js` supplies timed cues, body poses and instanced limbs. `riding.js` blends the walking and riding views over 0.94 s on entry and 0.75 s on exit. `feedback.js` draws needs and transaction receipts and synthesizes audio. `garage.mjs` defines drivetrains, permissions and fuel. `riding.js` connects the shared Drive controller to input and the assembled bike. `courier.js` coordinates the phone and interactions with `language.mjs` and `save.mjs`.
 
-Run `node check-drive.mjs` and `node check-simulation.mjs` for simulation checks. With Vite at localhost port 5173 run `node check-day.mjs` for mobile emulation, `node check-shift.mjs` for desktop and `node check-shift-perf.mjs` for two fixed street views. The mobile integration test places the player at shops and customers between interaction tests, advances preparation time and moves a bike to the pump. It does not test continuous navigation between every pair of stops.
+Run `node check-drive.mjs` and `node check-simulation.mjs` for simulation checks. With Vite at localhost port 5173 run `node check-day.mjs` for mobile emulation, `node check-shift.mjs` for desktop and `node check-shift-perf.mjs` for two fixed street views. Run `node check-embodiment.mjs` for the stair and door bounds, low hydration guidance, receipt, camera continuity and first-person captures. Both shift tests walk out from the apartment. The mobile integration test then places the player at shops and customers between interaction tests, advances preparation time and moves a bike to the pump. It does not test continuous navigation between every pair of stops.
 
 [Courier screenshots](qa/courier.jpg) · [Bike wear comparison](qa/bike-wear.jpg)
 
 Run `node check-wear.mjs` to inspect the six models. Shared procedural textures in `patina.js` add paint wear, dirt and oxidation to the parked fleet, riding models and inspection scene. The old Dream gets the heaviest wear. Passing traffic retains its simpler materials.
 
-Chromium SwiftShader, Mobile preset at 460 × 310, median of five synchronized renders after three warmups, compared with 306adbb. These software timings include pixel readback and cannot predict device FPS.
+Original courier release (83b2433), Chromium SwiftShader, Mobile preset at 460 × 310, median of five synchronized renders after three warmups, compared with 306adbb. These software timings include pixel readback and cannot predict device FPS.
 
 | View | Draw calls | Triangles | Median ms |
 | --- | --- | --- | --- |
 | Alley | 94 → 87 | 406,946 → 372,452 | 968.1 → 966.8 |
 | Main street | 65 → 70 | 167,526 → 167,438 | 450.3 → 439.0 |
+
+### Apartment and movement pass
+
+[Entrance, reach and first-person views](qa/embodiment.jpg)
+
+Compared to 83b2433 on the same software renderer, the alley measured 87 → 90 draws, 372,452 → 373,502 triangles and 1,471.8 → 1,529.7 ms. The main street measured 70 → 70 draws, 167,438 → 167,430 triangles and 636 → 571 ms. Single runs are sensitive to system load. Physical device timing remains unverified.
+
+The two neighboring doors are private. The player can walk through 201 from both sides. Limb motion is procedural. Steering uses wrist targets and bent elbows. Household gestures are short first-person poses and do not solve exact fingertip contact for arbitrary approach angles. The mobile test animates the initial mount and skips the transition for its bulk fleet checks.

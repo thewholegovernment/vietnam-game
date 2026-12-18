@@ -166,11 +166,12 @@ export function visibility(scene, blade, shade) {
   addEventListener('bike-ready', () => {
     previous = ''
   })
-  function update(camera, mode) {
+  function update(camera, mode, enclosed = false) {
+    const key = enclosed ? 'enclosed' : mode
     camera.updateMatrixWorld()
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-    if (previous === mode && vp.equals(last)) return
-    previous = mode
+    if (previous === key && vp.equals(last)) return
+    previous = key
     last.copy(vp)
     frustum.setFromProjectionMatrix(vp)
     const pos = camera.position,
@@ -189,6 +190,7 @@ export function visibility(scene, blade, shade) {
       const d = b.distanceToPoint(pos)
       if (data.request && d < (mobile ? 9 : 15)) data.request()
       if (
+        enclosed ||
         !frustum.intersectsBox(b) ||
         // Cross-street occlusion is only conservative beyond a room's depth.
         (d > 7 &&

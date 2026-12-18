@@ -158,6 +158,7 @@ export function vehicleModel(scene, materials, shade, name, options) {
   }
   return {
     sync,
+    wrists: hands.wrists,
     root,
     dispose() {
       scene.remove(root)

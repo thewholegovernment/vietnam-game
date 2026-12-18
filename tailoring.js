@@ -516,7 +516,9 @@ export function idleMotion(material, clock) {
  float body=smoothstep(.15,.48,waist);
  transformed.y+=body*.004*breath;
  transformed.z+=body*(.004*breath+.009*sin(localTime*.78+phase));
- float turn=smoothstep(.48,.56,waist)*.083*sin(phase+localTime*.95);
+ float shift=sin(localTime*.74+phase)*sin(localTime*.31+phase*1.71);
+ transformed.x+=.019*shift*smoothstep(-.34,.32,waist);
+ float turn=smoothstep(.48,.56,waist)*(.18*shift+.052*sin(phase+localTime*1.35));
  vec2 pivot=vec2(0.,.102);
  transformed.xz=pivot+mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*(transformed.xz-pivot);
  #include <project_vertex>`,

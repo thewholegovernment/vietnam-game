@@ -49,8 +49,26 @@ const forward = new T.Vector3(),
   ahead = new T.Vector3()
 export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   const audio = neighborhoodAudio()
-  const material = litMaterial(characterMaterial())
   const clock = { value: 0 }
+  const rider = characterMaterial(),
+    compile = rider.onBeforeCompile
+  rider.customProgramCacheKey = () => 'traffic-motion'
+  rider.onBeforeCompile = (shader) => {
+    compile(shader)
+    shader.uniforms.streetTime = clock
+    shader.vertexShader =
+      'uniform float streetTime;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `
+      float pulse=sin(streetTime*1.25+modelMatrix[3].x*.24+modelMatrix[3].z);
+      float torso=smoothstep(1.06,1.43,position.y);
+      transformed.z+=torso*.015*pulse;
+      transformed.x+=torso*.012*sin(streetTime*.96+modelMatrix[3].z);
+      #include <project_vertex>`,
+      )
+  }
+  const material = litMaterial(rider)
   const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
   const clothing = litMaterial(idleMotion(characterMaterial(), clock))
   const people = places.map(({ id, pose, matrix }) => {
@@ -151,7 +169,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         p.z = pz
       }
       b.spin += (dt * b.speed) / 0.289
-      p.y = p.z < Z + 5.2 ? 0.019 : 0.004
+      p.y = (p.z < Z + 5.2 ? 0.019 : 0.004) + 0.004 * Math.sin(p.x * 3.6 + p.z * 2)
       path.getPointAt(((b.d + 0.74) % length) / length, ahead)
       path.getPointAt(b.d / length, forward)
       ahead.sub(forward).normalize()

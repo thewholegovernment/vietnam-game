@@ -1,3 +1,4 @@
+import { clip, ease } from './motion.js'
 import { specs, permission, consume, clearance } from './garage.mjs'
 import { rainfall } from './rain.js'
 import { Drive } from './drive.mjs'
@@ -89,7 +90,77 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     prompt()
     invalidate()
   }
-  function toggle() {
+  let transition
+  const angleDelta = (to, from) => Math.atan2(Math.sin(to - from), Math.cos(to - from))
+  function transfer(foot, leaving, finish) {
+    const { x, z, yaw } = drive
+    const side = (foot.x - x) * Math.cos(yaw) - (foot.z - z) * Math.sin(yaw) < 0 ? -1 : 1
+    drive.swingSide = side
+    const parked = current.fresh && !leaving ? current : { x, z, yaw }
+    const view = yaw - Math.PI + pan
+    const apply = (t) => {
+      const u = leaving ? 1 - t : t,
+        seat = ease(u, 0.32, 0.91),
+        align = ease(u, 0, 0.57)
+      const lift = Math.sin(Math.PI * seat)
+      const settle = leaving ? 0 : Math.sin(ease(u, 0.69, 1) * Math.PI)
+      drive.seating = seat
+      drive.reach = ease(u, 0.18, 0.69)
+      drive.heave = -0.026 * settle
+      sync()
+      // Roll a parked bike clear of the curb while stepping up beside it.
+      if (align < 1)
+        model.sync(
+          {
+            ...drive,
+            x: parked.x + (x - parked.x) * align,
+            z: parked.z + (z - parked.z) * align,
+            yaw: parked.yaw + angleDelta(yaw, parked.yaw) * align,
+          },
+          true,
+          false,
+        )
+      const p = camera.position,
+        approach = ease(u, 0, 0.48)
+      const lateral = side * 0.53 * (1 - seat)
+      p.x = foot.x + (p.x + lateral * Math.cos(yaw) - foot.x) * approach
+      p.z = foot.z + (p.z - lateral * Math.sin(yaw) - foot.z) * approach
+      p.y = foot.y + (p.y - foot.y) * seat + 0.105 * lift - 0.033 * settle
+      camera.rotation.set(
+        foot.pitch + (-0.31 + tilt - foot.pitch) * ease(u) - 0.35 * Math.sin(Math.PI * u),
+        foot.yaw + angleDelta(view, foot.yaw) * ease(u, 0, 0.87),
+        side * 0.082 * lift,
+      )
+    }
+    const sample = clip(
+      leaving ? 0.75 : 0.94,
+      apply,
+      leaving
+        ? [
+            [0.13, 'click'],
+            [0.33, 'cloth'],
+            [0.76, 'step'],
+          ]
+        : [
+            [0.1, 'step'],
+            [0.36, 'cloth'],
+            [0.79, 'click'],
+          ],
+    )
+    transition = (dt) => {
+      if (sample(dt)) {
+        transition = null
+        drive.seating = drive.reach = 1
+        drive.heave = 0
+        finish()
+      }
+    }
+    action.hidden = true
+    apply(0)
+  }
+  function toggle(instant = false) {
+    if (transition) return
+    const foot = { ...camera.position, pitch: camera.rotation.x, yaw: camera.rotation.y }
     if (!mounted) {
       const b = nearby()
       if (!b || (!b.loan && b.owner !== 'player')) return
@@ -119,6 +190,15 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       mounted = true
       paused = false
       audio.start()
+      drive.seating = drive.reach = 1
+      show()
+      if (instant !== true)
+        transfer(foot, false, () => {
+          sync()
+          prompt()
+        })
+      api.onChange?.()
+      return
     } else {
       if (Math.abs(drive.speed) >= 0.16) return
       const { x, z, yaw } = drive
@@ -142,21 +222,30 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         }
       }
       if (!exit) return
-      Object.assign(current, { x, z, y: 0, yaw, fresh: false })
-      park(current)
-      current.root.visible = true
-      model.hide()
-      drive.engine = drive.mounted = false
-      mounted = false
-      audio.stop()
-      drive.reset({ x, z, yaw })
-      camera.position.set(exit[0], 1.5, exit[1])
-      camera.rotation.set(-0.61, Math.atan2(exit[0] - x, exit[1] - z), 0)
+      const finish = () => {
+        Object.assign(current, { x, z, y: 0, yaw, fresh: false })
+        park(current)
+        current.root.visible = true
+        model.hide()
+        drive.engine = drive.mounted = false
+        mounted = false
+        audio.stop()
+        drive.reset({ x, z, yaw })
+        camera.position.set(exit[0], 1.5, exit[1])
+        camera.rotation.set(-0.61, Math.atan2(exit[0] - x, exit[1] - z), 0)
+        show()
+        api.onChange?.()
+      }
+      if (instant === true) finish()
+      else
+        transfer(
+          { x: exit[0], y: 1.5, z: exit[1], pitch: -0.61, yaw: Math.atan2(exit[0] - x, exit[1] - z) },
+          true,
+          finish,
+        )
     }
-    show()
-    api.onChange?.()
   }
-  action.onclick = toggle
+  action.onclick = () => toggle()
   for (const button of panel.querySelectorAll('button')) {
     button.onpointerdown = (e) => {
       button.setPointerCapture(e.pointerId)
@@ -176,6 +265,10 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     if (!mounted) {
       prompt()
       return false
+    }
+    if (transition) {
+      transition(dt)
+      return true
     }
     if (paused) return false
     let steer = (keys.KeyA || 0) - (keys.KeyD || 0) - mx
@@ -232,6 +325,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     }
   }
   function control(cmd) {
+    if (transition) return
     if (!mounted) return
     if (cmd === 'start') {
       if (!drive.key) drive.key = true
@@ -262,9 +356,10 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     }
   }
   function look(dx, dy) {
+    if (transition) return
     looking = true
     pan = clamp(pan - dx * 0.004, 1.45)
-    tilt = clamp(tilt - dy * 0.004, 0.68)
+    tilt = clamp(tilt - dy * 0.004, 1.13)
   }
   addEventListener('blur', () => {
     paused = true
@@ -292,6 +387,12 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     look,
     drive,
     input,
+    get wrists() {
+      return model?.wrists
+    },
+    get transitioning() {
+      return !!transition
+    },
     get mounted() {
       return mounted
     },

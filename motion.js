@@ -1,0 +1,176 @@
+import * as T from 'three'
+import { sound } from './feedback.js'
+export function ease(t, lo = 0, hi = 1) {
+  const x = Math.min(1, Math.max(0, (t - lo) / (hi - lo)))
+  return x * x * (3 - 2 * x)
+}
+export function clip(duration, sample, cues = []) {
+  let t = 0
+  return (dt) => {
+    const next = Math.min(1, t + dt / duration)
+    for (const [at, key] of cues) if (t < at && next >= at) sound(key)
+    sample(next)
+    t = next
+    return t === 1
+  }
+}
+export const gesture = { kind: '', amount: 0, phase: 0 }
+let current
+export function interact(kind) {
+  if (
+    ![
+      'door',
+      'pickup',
+      'handoff',
+      'rest',
+      'next',
+      'drink',
+      'coffee',
+      'water',
+      'rice',
+      'meal',
+      'bread',
+    ].includes(kind)
+  )
+    return
+  document.querySelector('#eyes').style.opacity = 0
+  const sleep = kind === 'next'
+  gesture.kind = kind
+  gesture.phase = gesture.amount = 0
+  current = clip(
+    sleep ? 1.18 : kind === 'door' ? 0.52 : 0.81,
+    (t) => {
+      gesture.phase = t
+      gesture.amount = ease(t, 0, 0.43) * (1 - ease(t, 0.61, 1))
+      document.querySelector('#eyes').style.opacity = sleep ? gesture.amount : 0
+    },
+    [
+      [0.12, 'cloth'],
+      [0.48, kind === 'door' ? 'click' : 'cloth'],
+    ],
+  )
+}
+export function updateGesture(dt) {
+  if (!current) return false
+  if (current(dt)) {
+    current = null
+    gesture.kind = ''
+  }
+  return true
+}
+
+// One instanced mesh for the visible first-person silhouette. Local -Z faces forward.
+export function embodiment(scene, camera) {
+  const mesh = new T.InstancedMesh(
+    new T.SphereGeometry(1, 12, 8),
+    new T.MeshStandardMaterial({ roughness: 0.84 }),
+    36,
+  )
+  scene.add(mesh)
+  mesh.frustumCulled = false
+  const obj = new T.Object3D(),
+    axis = new T.Vector3(0, 1, 0),
+    dir = new T.Vector3(),
+    color = new T.Color()
+  const denim = 0x293443,
+    shoe = 0x453733,
+    skin = 0xbd805d,
+    jacket = 0x205647
+  const wrist = new T.Vector3(),
+    shoulder = new T.Vector3(),
+    elbow = new T.Vector3(),
+    bend = new T.Vector3()
+  // Solve a bent sleeve from the fixed shoulder to the actual steering joint.
+  function sleeve(side, node) {
+    wrist
+      .set(0, 0, 0)
+      .applyMatrix4(node.matrixWorld)
+      .sub(camera.position)
+      .applyAxisAngle(axis, -mesh.rotation.y)
+    shoulder.set(side * 0.192, -0.252, 0.032)
+    dir.subVectors(wrist, shoulder)
+    const span = dir.length()
+    dir.normalize()
+    bend.set(side * 0.54, -1, 0)
+    bend.addScaledVector(dir, -bend.dot(dir)).normalize()
+    elbow
+      .lerpVectors(shoulder, wrist, 0.49)
+      .addScaledVector(bend, Math.sqrt(Math.max(0.001, 0.355 ** 2 - span ** 2 * 0.25)))
+    limb(jacket, shoulder.x, shoulder.y, shoulder.z, elbow.x, elbow.y, elbow.z, 0.071)
+    limb(jacket, elbow.x, elbow.y, elbow.z, wrist.x, wrist.y, wrist.z, 0.059)
+    bend.lerpVectors(elbow, wrist, 0.84)
+    limb(0x143d36, bend.x, bend.y, bend.z, wrist.x, wrist.y, wrist.z, 0.048)
+  }
+  let count
+  function limb(c, x, y, z, X, Y, Z, r, w = r) {
+    obj.position.set((x + X) / 2, (y + Y) / 2, (z + Z) / 2)
+    dir.set(X - x, Y - y, Z - z)
+    obj.scale.set(r, dir.length() * 0.5 + r * 0.54, w)
+    obj.quaternion.setFromUnitVectors(axis, dir.normalize())
+    obj.updateMatrix()
+    mesh.setMatrixAt(count, obj.matrix)
+    mesh.setColorAt(count++, color.setHex(c))
+  }
+  return (ride, phase, gait) => {
+    const d = ride.drive,
+      seated = ride.mounted,
+      p = seated ? (d.seating ?? 1) : 0
+    const a = gesture.amount,
+      kind = gesture.kind,
+      sit = kind === 'rest' || kind === 'next' ? a : 0
+    mesh.visible = camera.rotation.x < -0.44 || a > 0 || seated
+    if (!mesh.visible) return
+    count = 0
+    mesh.position.copy(camera.position)
+    mesh.rotation.y = seated ? d.yaw - Math.PI : camera.rotation.y
+    const drop = 0.39 * sit
+    for (const side of [-1, 1]) {
+      const stride = Math.sin(phase) * side * gait
+      const swing = side === d.swingSide ? Math.sin(Math.PI * p) : 0
+      const knee = side * (0.118 + p * 0.078 + swing * 0.18)
+      const ky = -1.04 + 0.21 * p + 0.31 * swing - 0.075 * Math.max(0, stride) + 0.07 * sit
+      const kz = -0.104 - 0.39 * p - 0.19 * stride - 0.31 * sit + 0.25 * swing
+      const fx = knee + 0.012 * side,
+        fy = -1.42 + 0.265 * p + 0.69 * swing + 0.095 * Math.max(0, Math.cos(phase) * side) * gait + drop
+      const fz = -0.085 - 0.34 * p - 0.26 * stride + 0.43 * swing - 0.26 * sit
+      limb(denim, side * 0.098, -0.61, -0.028, knee, ky, kz, 0.09, 0.1)
+      limb(denim, knee, ky, kz, fx, fy, fz, 0.068)
+      limb(shoe, fx, fy, fz + 0.055, fx, fy - 0.016, fz - 0.16, 0.055, 0.053)
+      limb(0x1f2021, fx, fy - 0.047, fz + 0.06, fx, fy - 0.05, fz - 0.17, 0.05, 0.021)
+      if (seated && ride.wrists[side === 1 ? 0 : 1].parent.visible) {
+        sleeve(side, ride.wrists[side === 1 ? 0 : 1])
+      } else {
+        const reach = side === 1 && !sit ? a : 0
+        const sip = ['drink', 'coffee', 'water', 'rice', 'meal', 'bread'].includes(kind)
+        const wx = side * (0.249 - reach * (sip ? 0.18 : 0.11)),
+          wy = -0.78 + reach * (sip ? 0.72 : 0.56),
+          wz = -0.12 + 0.11 * stride - reach * (sip ? 0.19 : 0.47)
+        limb(jacket, side * 0.19, -0.22, 0.05, side * 0.262, -0.5 + 0.16 * reach, -0.08, 0.077)
+        limb(jacket, side * 0.262, -0.5 + 0.16 * reach, -0.08, wx, wy, wz, 0.058)
+        limb(skin, wx, wy, wz, wx, wy - 0.09 + 0.1 * reach, wz - 0.08, 0.046, 0.037)
+        for (let i = 0; i < 4; i++)
+          limb(
+            skin,
+            wx - 0.023 + i * 0.016,
+            wy - 0.08 + 0.09 * reach,
+            wz - 0.06,
+            wx - 0.023 + i * 0.016,
+            wy - 0.136 + 0.11 * reach,
+            wz - 0.119,
+            0.011,
+          )
+        if (reach && sip) {
+          limb(0x73b2ba, wx - 0.045, wy - 0.12, wz - 0.04, wx - 0.045, wy + 0.02, wz - 0.14, 0.044)
+        }
+        if (reach && (kind === 'pickup' || kind === 'handoff'))
+          limb(0xded5b9, wx, wy - 0.13, wz - 0.12, wx, wy - 0.29, wz - 0.12, 0.116)
+      }
+    }
+    limb(jacket, 0, -0.61, 0.036, 0, -0.31, 0.07, 0.178, 0.124)
+    limb(0x173634, 0, -0.575, -0.072, 0, -0.33, -0.044, 0.009)
+    limb(0xa2aaa3, 0, -0.39, -0.06, 0, -0.36, -0.049, 0.006)
+    mesh.count = count
+    mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true
+    mesh.updateMatrixWorld(true)
+  }
+}

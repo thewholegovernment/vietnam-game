@@ -11,6 +11,7 @@ try {
     isMobile: true,
     reducedMotion: 'reduce',
   })
+  p.setDefaultTimeout(150000)
   const errors = []
   p.on('pageerror', (e) => {
     errors.push(e.message)
@@ -33,7 +34,17 @@ try {
   await p.tap('[data-do=accept]')
   await p.tap('[data-do=close]')
   await p.tap('#use')
-  await p.tap('[data-do=leave]')
+  assert(await p.evaluate(() => g.game.state.doorOpen))
+  const touch = await p.context().newCDPSession(p)
+  const move = (type, y) =>
+    touch.send('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 64, y }] : [] })
+  await move('touchStart', 480)
+  await move('touchMove', 360)
+  await p.waitForFunction(() => g.game.player.x < 7.9)
+  await shot('stairs')
+  await p.waitForFunction(() => g.game.player.x < 0.45)
+  await move('touchEnd')
+  await p.waitForFunction(() => g.ride.nearby()?.id === 2)
   await p.waitForTimeout(500)
   console.log(
     await p.evaluate(() => [
@@ -46,6 +57,7 @@ try {
   )
   await shot('exit')
   await p.tap('#mount')
+  await p.waitForFunction(() => g.ride.mounted && !g.ride.transitioning)
   console.log(
     await p.evaluate(async () => {
       const { ride, game } = g
@@ -77,17 +89,17 @@ try {
       ride.tick(0.5, 0, -1)
       if (!ride.drive.travel) throw Error('no travel')
       ride.drive.speed = 0
-      ride.toggle()
+      ride.toggle(true)
       const models = []
       for (const b of ride.garage) {
         go(b.x, b.z)
-        ride.toggle()
+        ride.toggle(true)
         if (!ride.mounted || ride.current.id !== b.id) throw Error('mount ' + b.id)
         ride.tick(0.06, 0, -1)
         if (!ride.drive.travel) throw Error('blocked ' + b.id)
         models.push([b.id, b.name, ride.drive.travel])
         ride.drive.speed = 0
-        ride.toggle()
+        ride.toggle(true)
         if (ride.mounted) throw Error('park ' + b.id)
       }
       console.log(JSON.stringify(models))
@@ -111,7 +123,9 @@ try {
       Object.assign(b, { x: 14, z: -45 })
       ride.park(b)
       visit(14, -45, 'fuel')
-      visit(0.78, 7.54, 'enter')
+      if (!document.querySelector('#receipt').innerText.includes('10.000')) throw Error('fuel receipt')
+      go(11.9, 7.6)
+      s.inside = true
       click('use')
       click('sleep')
       return [s.cash, s.book, models]

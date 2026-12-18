@@ -3,7 +3,7 @@ import { characterMaterial } from './portrait.js'
 import { litMaterial } from './evening.js'
 import { customers } from './missions.mjs'
 export const pump = { x: 14, z: -45, person: 'Chú Ba', name: 'Xăng lẻ' }
-export const home = { x: 0.78, z: 7.54, name: '47/24' }
+export const home = { x: 2.25, z: 7.37, name: '47/24' }
 export function seller({ local, bar, rod, sign, shadow }) {
   local(14, 0.125, -46.85, 0, () => {
     bar(0xcd4523, 0, 0.47, 0, 0.56, 0.94, 0.49)

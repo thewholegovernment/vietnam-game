@@ -164,3 +164,110 @@ body.play:not(.dev) details label:has(#weather, #hour, #cycle) {
     padding: 6px;
   }
 }
+#shift .vital {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+  color: #f6cf87;
+}
+#shift .vital:nth-of-type(2) {
+  color: #83dcff;
+}
+#shift .vital:nth-of-type(3) {
+  color: #a7e9be;
+}
+#shift .vital.urgent {
+  color: #ff8e78;
+}
+#shift .vital svg {
+  width: 16px;
+  height: 16px;
+  background: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.vital i {
+  background: #ffffff36;
+  width: 36px;
+  height: 5px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.vital b {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+#receipt,
+#advice {
+  position: absolute;
+  left: 10px;
+  border-radius: 13px;
+  background: #102c2bf5;
+  padding: 9px 13px;
+  font-size: 13px;
+  max-width: 80vw;
+}
+#receipt {
+  top: 33%;
+  opacity: 0;
+  color: #ffd4ae;
+  box-shadow: 0 3px 16px #0003;
+}
+#receipt.income {
+  color: #9cebb6;
+}
+#receipt b {
+  font-size: 17px;
+}
+#receipt small {
+  display: block;
+  color: white;
+  margin-top: 3px;
+}
+#advice {
+  top: 114px;
+  color: #ffc49f;
+}
+#advice:empty {
+  display: none;
+}
+body.riding #advice {
+  top: 172px;
+}
+#shift .routes button {
+  padding: 7px 9px;
+  font-size: 12px;
+  background: #dce9df;
+  color: #15483d;
+  margin-bottom: 1px;
+}
+#shift .routes button:first-child {
+  float: none;
+  background: #eaddcb;
+}
+#shift #use {
+  white-space: normal;
+  max-width: 57vw;
+}
+#shift dialog button[data-do='cancel'] {
+  background: #814136;
+}
+#shift .vital i {
+  display: block;
+}
+#shift .vital b,
+#receipt b {
+  margin: 0;
+  color: inherit;
+}
+#eyes {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  opacity: 0;
+  background: #111515;
+}

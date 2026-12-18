@@ -9,7 +9,10 @@ export function load(ride) {
   for (const b of ride.garage) {
     const saved = s?.bikes[b.id]
     if (saved) Object.assign(b, saved)
-    else b.fuel = balance.fuel * specs[b.name].tank
+    else {
+      b.fuel = balance.fuel * specs[b.name].tank
+      if (b.id === 6) Object.assign(b, { x: 4.08, z: 8.49, yaw: -Math.PI / 2, y: 0, fresh: false })
+    }
     ride.park(b)
   }
   return s || fresh()

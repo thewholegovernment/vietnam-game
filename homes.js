@@ -1,3 +1,4 @@
+import { wind } from './garden.js'
 import * as T from 'three'
 
 // Material coordinates are in metres, so tile sizes survive changes in lot width.
@@ -53,7 +54,25 @@ const spool = new T.TorusGeometry(1, 0.054, 5, 20)
 const tank = new T.CylinderGeometry(0.534, 0.534, 1.34, 32)
 const cap = new T.SphereGeometry(1, 20, 10)
 const laundry = new T.PlaneGeometry(1, 1, 16, 6)
-const cloth = new T.MeshStandardMaterial({ side: T.DoubleSide })
+export const cloth = new T.MeshStandardMaterial({ side: T.DoubleSide })
+cloth.customProgramCacheKey = () => 'hanging-fabric'
+cloth.onBeforeCompile = (shader) => {
+  shader.uniforms.breeze = wind
+  shader.vertexShader =
+    'uniform float breeze;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `
+    #include <begin_vertex>
+    vec3 line=instanceMatrix[3].xyz;
+    float phase=dot(line,vec3(1.4,.72,1.08));
+    float gust=sin(breeze*1.8+phase+position.x*2.)+.42*sin(breeze*3.1+phase*.67);
+    float hem=clamp(.5-position.y,0.,1.);
+    transformed.z+=hem*hem*gust*.036/max(length(instanceMatrix[2].xyz),.6);
+    transformed.y+=hem*abs(gust)*.014;
+  `,
+    )
+}
 const att = laundry.attributes.position
 for (let i = 0; i < att.count; i++) {
   const x = att.getX(i),

@@ -1,15 +1,13 @@
+import { gesture, ease } from './motion.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { lens } from './light.js'
-export function rental(renderer, camera, mode) {
-  const scene = new T.Scene(),
-    lamp = new T.PointLight(0xfff1d9, 8, 7)
-  scene.background = new T.Color(0xe5e8ea)
-  scene.fog = new T.FogExp2(0xe3e9ee, 0.009)
-  lamp.position.set(0, 2.6, 0)
-  const ambient = new T.HemisphereLight(0xe1eeff, 0xd7bf9d, 1)
-  scene.add(lamp, ambient)
+import { centre, origin, floor } from './building.mjs'
+export function rental(world, camera) {
+  const scene = new T.Group()
+  scene.position.set(origin, floor, centre)
+  scene.rotation.y = Math.PI / 2
+  world.add(scene)
   const cream = 0xded6ba,
     wood = 0x854d30,
     blue = 0x196573,
@@ -27,9 +25,9 @@ export function rental(renderer, camera, mode) {
   const can = (c, x, y, z, r, h) => put(new T.CylinderGeometry(r, r, h, 20), c, x, y, z)
   for (const s of [-1, 1]) {
     box(cream, 2.04 * s, 1.5, 0, 0.08, 3, 4.6)
-    box(cream, 0, 1.5, 2.29 * s, 4, 3, 0.08)
+    if (s > 0) box(cream, 0, 1.5, 2.29 * s, 4, 3, 0.08)
     box(blue, 2 * s, 0.07, 0, 0.03, 0.14, 4.5)
-    box(blue, 0, 0.07, 2.25 * s, 4, 0.14, 0.03)
+    if (s > 0) box(blue, 0, 0.07, 2.25 * s, 4, 0.14, 0.03)
   }
   box(white, 0, 3, 0, 4, 0.08, 4.5)
   const tile = document.createElement('canvas')
@@ -49,10 +47,97 @@ export function rental(renderer, camera, mode) {
   map.repeat.set(10, 11)
   map.colorSpace = T.SRGBColorSpace
   box(0xffffff, 0, -0.03, 0, 4, 0.06, 4.5).material.map = map
-  box(wood, 0, 1.07, -2.21, 1.04, 2.14, 0.07)
-  for (const x of [-0.21, 0.21]) box(0x995c38, x, 0.79, -2.16, 0.39, 1.42, 0.04)
-  for (let j = 0; j < 7; j++) box(blue, 0, 1.6 + j * 0.07, -2.15, 0.92, 0.052, 0.04).rotation.x = 0.4
-  can(0xd4ab5f, 0.4, 1, -2.1, 0.044, 0.07)
+  // Each floor shares one tiled finish. The stair runs towards the rear.
+  const hall = new T.Group()
+  hall.position.set(0, -floor, -origin)
+  scene.add(hall)
+  function slab(color, x, y, z, w, h, d) {
+    const m = box(color, x, y - floor, z - origin, w, h, d)
+    return m
+  }
+  function plaque(parent, x, y, z, angle, text, w = 0.42, h = 0.19) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 384
+    canvas.height = 144
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#125361'
+    ctx.fillRect(0, 0, 384, 144)
+    ctx.strokeStyle = ctx.fillStyle = '#fff1cf'
+    ctx.lineWidth = 5
+    ctx.strokeRect(7, 7, 370, 130)
+    ctx.font = 'bold 96px Arial'
+    ctx.textAlign = 'center'
+    ctx.fillText(text, 192, 108, 343)
+    const tex = new T.CanvasTexture(canvas)
+    tex.colorSpace = T.SRGBColorSpace
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex }))
+    m.position.set(x, y, z)
+    m.rotation.y = angle
+    parent.add(m)
+  }
+  slab(cream, 0, 1.62, 8.09, 4, 3.24, 0.12)
+  slab(cream, 0, 2.98, 2.3, 4, 1.4, 0.24)
+  slab(cream, 0, 4.85, 2.8, 4, 3.25, 0.15)
+  slab(white, 0, 6.3, 6.05, 4, 0.14, 7.4)
+  slab(white, 0, -0.035, 5.12, 4, 0.07, 5.76).material.map = map
+  slab(white, 0, floor - 0.085, 8.86, 4, 0.17, 1.54).material.map = map
+  for (const side of [-1, 1]) {
+    slab(cream, side * 1.96, 3.2, 5.94, 0.14, 6.4, 7.32)
+    slab(0x85aaa0, side * 1.88, 0.53, 5.19, 0.03, 1.06, 5.8)
+    slab(blue, side * 1.86, 1.07, 5.19, 0.025, 0.035, 5.8)
+    slab(cream, side * 1.83, 1.26, 2.3, 0.38, 2.52, 0.41)
+    for (let j = 0; j < 5; j++) slab(blue, side * (1.61 + j * 0.044), 1.13, 2.21, 0.03, 2.26, 0.35)
+    slab(0xd7d195, side * 1.12, 0.006, 3.99, 0.82, 0.008, 0.046)
+    for (let i = 0; i < 2; i++) slab(0xd7d195, side * 1.12 + i * 0.84 - 0.42, 0.006, 4.14, 0.035, 0.008, 2.65)
+    // Neighbours' pressed steel doors, meter boxes and conduit.
+    slab(blue, side * 1.86, floor + 1.08, 8.86, 0.11, 2.16, 1)
+    for (let j = -4; j <= 4; j++) slab(0x36747b, side * 1.795, floor + 1.04, 8.86 + j * 0.096, 0.03, 2, 0.078)
+    slab(steel, side * 1.74, floor + 1, 9.18, 0.1, 0.035, 0.17)
+    plaque(hall, side * 1.77, floor + 1.58, 8.86, (-side * Math.PI) / 2, side > 0 ? '202' : '203')
+    for (let j = 0; j < 3; j++) {
+      const z = 3.15 + j * 0.34
+      slab(steel, side * 1.84, 1.55, z, 0.12, 0.35, 0.27)
+      slab(white, side * 1.77, 1.53, z, 0.03, 0.27, 0.22)
+      slab(dark, side * 1.75, 1.59, z, 0.02, 0.062, 0.154)
+      slab(blue, side * 1.79, 2.47, z, 0.026, 1.5, 0.026)
+    }
+    for (let j = 0; j < 2; j++) slab(dark, side * (1.34 + j * 0.18), floor + 0.028, 8.9, 0.12, 0.055, 0.28)
+    for (let j = 0; j < 18; j++) {
+      slab(steel, side * 0.631, (j + 1) * 0.18 + 0.45, 3.725 + j * 0.25, 0.023, 0.9, 0.023)
+    }
+    slab(wood, side * 0.631, 2.61, 5.85, 0.064, 0.07, 5.54).rotation.x = -Math.atan(0.72)
+    slab(blue, side * 1.875, 3.24, 5.85, 0.036, 0.05, 5.54).rotation.x = -Math.atan(0.72)
+  }
+  for (let i = 0; i < 18; i++) {
+    const y = (i + 1) * 0.18,
+      z = 3.725 + i * 0.25
+    slab(0xaba799, 0, y / 2, z, 1.23, y, 0.25)
+    slab(0xe8dfc8, 0, y - 0.018, z - 0.009, 1.27, 0.036, 0.268)
+    slab(blue, 0, y + 0.002, z - 0.098, 1.23, 0.004, 0.023)
+  }
+  plaque(hall, 0, 2.67, 2.44, 0, 'LỐI RA ↓', 1, 0.29)
+  plaque(hall, 1.81, 1.85, 2.08, Math.PI, '47/24', 0.37, 0.18)
+  for (const z of [4.2, 8.7]) slab(white, 0, 6.18, z, 1.18, 0.075, 0.14).material.emissive.setHex(0xfff6d7)
+  // Sliding leaf runs against the landing side of the partition.
+  for (const side of [-1, 1]) {
+    box(cream, side * 1.27, 1.5, -2.29, 1.46, 3, 0.08)
+    box(wood, side * 0.531, 1.11, -2.25, 0.057, 2.22, 0.13)
+  }
+  box(cream, 0, 2.59, -2.29, 1.1, 0.82, 0.08)
+  box(steel, -0.55, 2.19, -2.39, 2.22, 0.05, 0.05)
+  const leaf = new T.Group()
+  scene.add(leaf)
+  const panel = box(wood, 0, 1.08, -2.376, 1.09, 2.16, 0.074)
+  leaf.add(panel)
+  for (const side of [-1, 1]) {
+    for (const x of [-0.245, 0.245])
+      leaf.add(box(0x995c38, x, 0.84, -2.376 + side * 0.047, 0.43, 1.43, 0.024))
+    for (let j = 0; j < 6; j++)
+      leaf.add(box(blue, 0, 1.84 + j * 0.046, -2.376 + side * 0.052, 0.94, 0.03, 0.024))
+    leaf.add(box(steel, 0.422, 1, -2.376 + side * 0.086, 0.033, 0.24, 0.072))
+    plaque(leaf, 0, 1.67, -2.376 + side * 0.044, side > 0 ? 0 : Math.PI, '201')
+  }
+  const furnitureStart = scene.children.length
   for (const x of [0.69, -1.6]) {
     box(white, x, 1.31, -2.19, 0.12, 0.17, 0.05)
     for (const i of [-1, 1]) box(dark, x + 0.022 * i, 1.31, -2.157, 0.012, 0.04, 0.02)
@@ -108,7 +193,7 @@ export function rental(renderer, camera, mode) {
       0.03,
     ).rotation.z = -a
   }
-  box(white, 0, 2.93, 0, 1.18, 0.06, 0.12).material.emissive.setHex(0x999988)
+  const bulb = box(white, 0, 2.93, 0, 1.18, 0.06, 0.12)
   // Printed wall calendar, barred frosted window and a shelf above the bed.
   const paper = document.createElement('canvas')
   paper.width = 256
@@ -148,43 +233,64 @@ export function rental(renderer, camera, mode) {
   box(white, -1.05, 0.31, -1.31, 0.501, 0.043, 0.48)
   put(new T.SphereGeometry(0.16, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0x212631, -1.05, 0.55, -1.31)
   box(dark, -1.05, 0.56, -1.18, 0.3, 0.025, 0.2, 0.01)
+  const furniture = new T.Group()
+  furniture.add(...scene.children.slice(furnitureStart))
+  scene.add(furniture)
   // Bake solid room props by vertex colour into a single draw.
-  const solids = scene.children.filter(
-    (m) => m.isMesh && !m.material.map && m !== pane && !m.material.emissive.getHex(),
-  )
-  const meshes = solids.map((m) => {
-    m.updateMatrix()
-    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry
-    g.applyMatrix4(m.matrix)
-    const colors = new Float32Array(g.attributes.position.count * 3)
-    for (let i = 0; i < colors.length; i += 3) m.material.color.toArray(colors, i)
-    g.setAttribute('color', new T.BufferAttribute(colors, 3))
-    scene.remove(m)
-    return g
-  })
-  scene.add(
-    new T.Mesh(mergeGeometries(meshes), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.76 })),
-  )
-  const draw = lens(renderer, scene, camera, mode)
-  return {
-    render(s) {
-      const daylight = s.time % 1440 >= 360 && s.time % 1440 < 1080
-      pane.material.emissive.setHex(daylight ? 0x9bbaba : 0x081021)
-      lamp.intensity = s.light ? 8 : 0
-      ambient.intensity = daylight ? 1 : 0.21
-      draw()
-    },
-    fits(x, z) {
-      return (
-        Math.abs(x) < 1.82 &&
-        Math.abs(z) < 2.03 &&
-        !(x < -0.52 && z < 1.65) &&
-        !(x > 1.17 && z < 0.29) &&
-        !(x > 0.59 && z > -0.98 && z < -0.15) &&
-        !(Math.abs(x - 0.56) < 0.21 && z > 0.63) &&
-        !(x > 1.19 && z > 0.62) &&
-        !(x < -0.25 && z > 1.58)
+  function batch(group) {
+    const solids = group.children.filter(
+      (m) => m.isMesh && !m.material.map && m !== bulb && m !== pane && !m.material.emissive.getHex(),
+    )
+    const meshes = solids.map((m) => {
+      m.updateMatrix()
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry
+      g.applyMatrix4(m.matrix)
+      const colors = new Float32Array(g.attributes.position.count * 3)
+      for (let i = 0; i < colors.length; i += 3) m.material.color.toArray(colors, i)
+      g.setAttribute('color', new T.BufferAttribute(colors, 3))
+      group.remove(m)
+      return g
+    })
+
+    return mergeGeometries(meshes)
+  }
+  // Local bounced fluorescent light without a world-wide point light pass.
+  const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79 })
+  const power = { value: 1 }
+  solid.onBeforeCompile = (shader) => {
+    shader.uniforms.roomPower = power
+    shader.vertexShader =
+      'varying vec3 roomPos;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nroomPos=position;')
+    shader.fragmentShader =
+      'varying vec3 roomPos; uniform float roomPower;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      float inRoom=step(-2.34,roomPos.z);
+      vec3 delta=roomPos-vec3(0.,2.86,inRoom>.5?0.:-3.9);
+      float bounce=mix(.36,roomPower,inRoom)/(1.+dot(delta,delta)*.12);
+      outgoingLight=outgoingLight*.68+diffuseColor.rgb*bounce*vec3(1.,.94,.81);
+      #include <opaque_fragment>`,
       )
-    },
+  }
+  scene.add(new T.Mesh(batch(scene), solid))
+  furniture.add(new T.Mesh(batch(furniture), solid))
+  leaf.add(new T.Mesh(batch(leaf), solid))
+  scene.updateMatrixWorld(true)
+  return (s) => {
+    scene.visible =
+      Math.abs(camera.position.z - centre) < 21 && camera.position.x > -14 && camera.position.x < 25
+    if (!scene.visible) return
+    // Below the first step the landing slab hides the entire room.
+    leaf.visible = camera.position.x > 2
+    furniture.visible =
+      camera.position.x > 3.5 && (camera.position.x > 9.25 || s.doorOpen || gesture.kind === 'door')
+    pane.material.emissive.setHex(s.time % 1440 >= 360 && s.time % 1440 < 1080 ? 0x678889 : 0x081021)
+    power.value = s.light ? 0.82 : 0.03
+    bulb.material.emissive.setHex(s.light ? 0xfff5cc : 0)
+    const slide = gesture.kind === 'door' ? ease(gesture.phase, 0.15, 0.96) : 1
+    leaf.position.x = -1.1 * (s.doorOpen ? slide : 1 - slide)
+    leaf.updateMatrixWorld(true)
   }
 }

@@ -12,14 +12,16 @@ export class Lane {
       this.solids.push({ x, z, w, d })
   }
   clear(x, z, r) {
-    if (
-      !(
-        (Math.abs(x) + r < 1.68 && z + r < 29.64 && z - r > streetZ) ||
-        onStreet(x, z, r) ||
-        district(x, z, r) ||
-        (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
-      )
-    )
+    if (!(
+      (x > 0 &&
+        x + r < 5.65 &&
+        Math.abs(z - 7.37) + r < 1.57 &&
+        (x + r < 3.53 || Math.abs(z - 7.37) - r > 0.62)) ||
+      (Math.abs(x) + r < 1.68 && z + r < 29.64 && z - r > streetZ) ||
+      onStreet(x, z, r) ||
+      district(x, z, r) ||
+      (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
+    ))
       return false
     for (const o of this.solids) {
       const dx = Math.max(0, Math.abs(x - o.x) - o.w)

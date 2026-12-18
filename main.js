@@ -1,3 +1,6 @@
+import { embodiment, gesture, updateGesture } from './motion.js'
+import { sound } from './feedback.js'
+import { passage, height, indoors } from './building.mjs'
 import { clearOf } from './garage.mjs'
 import { courier } from './courier.js'
 import { seller } from './neighborhood.js'
@@ -22,7 +25,7 @@ import { signage } from './signage.js'
 import { bake } from './bounce.js'
 import { supply, business } from './stalls.js'
 import { grow, wind } from './garden.js'
-import { homes } from './homes.js'
+import { homes, cloth } from './homes.js'
 import { motorcycles } from './bikes.js'
 import { lens } from './light.js'
 import * as T from 'three'
@@ -657,105 +660,111 @@ function house(w, low = false) {
   const open = shop || [4, 9, 11, 19, 24, 32, 37].includes(id)
   const visit = [3, 4, 11, 13, 24, 33].includes(id)
   const extra = visit && shop ? 1.34 : 0
-  if (visit) {
-    const matrix = frame.clone()
-    if (id !== 13)
-      entries.push({
-        id,
-        shop,
-        matrix,
-        inverse: matrix.clone().invert(),
-        reach: Math.abs(frame.elements[12]) - 0.76,
-        depth: shop ? 1.21 : 1.31,
-        width: Math.min(shop ? 0.93 : 0.53, width * 0.29),
-      })
-    if (shop) {
-      home.tile(0xc5bca8, 0, 0.076, -0.57, width, 0.154, 1.39)
-      box(0x847965, 0, H - 0.47, -0.58, width, 0.16, 1.46)
-      for (const s of [-1, 1]) {
-        home.tile(0xcecab4, s * (width / 2 - 0.048), 0.782, -0.59, 0.084, 1.25, 1.4)
-        bar(steel, s * (width / 2 - 0.08), 1.411, -0.59, 0.035, 0.044, 1.37)
+  if (id === 24) {
+    // Leave the stairwell open behind the original upper facade.
+    sign(0, 2.54, 0.24, 2.32, 0.48, '#164964', 'white', 'NHÀ TRỌ 47/24', 'PHÒNG 201 • 202 • 203')
+    shadow(0, 0, 0.28, w * 1.75, 2.2)
+  } else {
+    if (visit) {
+      const matrix = frame.clone()
+      if (id !== 13)
+        entries.push({
+          id,
+          shop,
+          matrix,
+          inverse: matrix.clone().invert(),
+          reach: Math.abs(frame.elements[12]) - 0.76,
+          depth: shop ? 1.21 : 1.31,
+          width: Math.min(shop ? 0.93 : 0.53, width * 0.29),
+        })
+      if (shop) {
+        home.tile(0xc5bca8, 0, 0.076, -0.57, width, 0.154, 1.39)
+        box(0x847965, 0, H - 0.47, -0.58, width, 0.16, 1.46)
+        for (const s of [-1, 1]) {
+          home.tile(0xcecab4, s * (width / 2 - 0.048), 0.782, -0.59, 0.084, 1.25, 1.4)
+          bar(steel, s * (width / 2 - 0.08), 1.411, -0.59, 0.035, 0.044, 1.37)
+        }
+        local(-width / 2 + 0.09, 0, -0.69, Math.PI / 2, () => {
+          bar(0x4d3525, 0, 1.94, 0, 0.725, 0.838, 0.044)
+          const menu =
+            id === 3
+              ? ['BÁNH MÌ', 'Thịt nướng  25.000', 'Xíu mại  20.000']
+              : id === 13
+                ? ['BÚN BÒ', 'Tô thường  40.000', 'Đặc biệt  55.000']
+                : ['TẠP HÓA', 'Cà phê sữa  18.000', 'Trà đá  3.000']
+          for (let j = 0; j < 3; j++)
+            sign(
+              0,
+              2.19 - 0.25 * j,
+              0.025,
+              0.67,
+              0.241,
+              j ? '#fff3cb' : '#942816',
+              j ? '#5d2312' : 'white',
+              menu[j],
+              '',
+              0,
+              0,
+            )
+        })
+        put(cube, tube, white, 0, H - 0.585, -0.76, 1.08, 0.054, 0.062)
+        lights.shop(H)
       }
-      local(-width / 2 + 0.09, 0, -0.69, Math.PI / 2, () => {
-        bar(0x4d3525, 0, 1.94, 0, 0.725, 0.838, 0.044)
-        const menu =
-          id === 3
-            ? ['BÁNH MÌ', 'Thịt nướng  25.000', 'Xíu mại  20.000']
-            : id === 13
-              ? ['BÚN BÒ', 'Tô thường  40.000', 'Đặc biệt  55.000']
-              : ['TẠP HÓA', 'Cà phê sữa  18.000', 'Trà đá  3.000']
-        for (let j = 0; j < 3; j++)
-          sign(
-            0,
-            2.19 - 0.25 * j,
-            0.025,
-            0.67,
-            0.241,
-            j ? '#fff3cb' : '#942816',
-            j ? '#5d2312' : 'white',
-            menu[j],
-            '',
-            0,
-            0,
-          )
-      })
-      put(cube, tube, white, 0, H - 0.585, -0.76, 1.08, 0.054, 0.062)
-      lights.shop(H)
     }
-  }
-  if (open) {
-    box(wall, 0, H / 2, -D / 2 - 1.355 - extra / 2, w, H, D - 2.25 - extra)
-    for (let i of [-1, 1])
-      box(wall, (i * (w + width)) / 4, H / 2, -1.32 - extra / 2, (w - width) / 2, H, 2.29 + extra)
-    if (shop) local(0, 0, -extra, 0, () => bay(width, H, id))
-    else {
-      home.residence(id, width, H)
-      if (visit) detail(() => frontRoom(id, width))
-      lights.house(H)
-    }
-  } else box(wall, 0, H / 2, -D / 2 - 0.23, w, H, D)
-  home.front(id, w, width, H)
-  home.belongings(id, edge)
-  utilities(edge, id, H)
-  seed = state
-  box(0x89857a, 0, 0.066, 0.016, w, 0.132, 0.69)
-  shadow(0, 0, 0.28, w * 1.75, 2.2)
-  shadow(0, 0.002, 0.29, w * 1.55, 0.61)
-  for (let i of [-1, 1]) {
-    let x = (i * (w + width)) / 4
-    box(trim, x, H / 2, -0.048, (w - width) / 2, H, 0.43)
-    box(0x76736b, x, 0.34, 0.002, (w - width) / 2 + 0.02, 0.68, 0.38)
-    bar(steel, i * (edge - 0.09), H * 0.51, 0.223, 0.053, H, 0.047)
-  }
-  box(wall, 0, H - 0.246, 0, w, 0.49, 0.42)
-  if (!open) {
-    bar(0x141719, 0, (H - 0.38) / 2, -0.215, width, H - 0.47, 0.04)
-    for (let i = 0; i < 5; i++) bar(steel, 0, H - 0.67 + i * 0.043, -0.092, width, 0.017, 0.041)
-    const h = H - 0.73
-    if (id % 4 === 1) {
-      for (let y = 0.19; y < h + 0.14; y += 0.075) {
-        bar(gate, 0, y, -0.066, width, 0.076, 0.064, 0.125)
-        bar(0x696963, 0, y - 0.029, -0.028, width, 0.008, 0.01)
+    if (open) {
+      box(wall, 0, H / 2, -D / 2 - 1.355 - extra / 2, w, H, D - 2.25 - extra)
+      for (let i of [-1, 1])
+        box(wall, (i * (w + width)) / 4, H / 2, -1.32 - extra / 2, (w - width) / 2, H, 2.29 + extra)
+      if (shop) local(0, 0, -extra, 0, () => bay(width, H, id))
+      else {
+        home.residence(id, width, H)
+        if (visit) detail(() => frontRoom(id, width))
+        lights.house(H)
       }
-      for (let x of [-1, 1]) bar(steel, x * (width / 2 - 0.034), h / 2 + 0.144, -0.029, 0.064, h, 0.105)
-      bar(dark, 0, 0.205, -0.015, width, 0.091, 0.081)
-    } else if (id % 4 === 2 || id % 7 === 0) grille(width, h, id % 2 ? 0x2a6460 : 0x3e8170)
-    else {
-      for (let j = 0; j < 5; j++) bar(gate, width * (j / 4 - 0.5), h / 2 + 0.14, -0.046, 0.075, h, 0.11)
-      for (let y of [0.2, 0.91, h - 0.29, h + 0.1]) bar(gate, 0, y, -0.041, width, 0.09, 0.11)
-      if (style === 0 || style === 2) {
-        for (let y = 0.26; y < h + 0.09; y += style ? 0.122 : 0.077)
-          bar(gate, 0, y, -0.112, width, style ? 0.058 : 0.074, 0.053, 0.19)
-      } else {
-        for (let x = -width / 2; x < width / 2; x += 0.108)
-          bar(gate, x, h / 2 + 0.14, -0.117, 0.054, h, 0.051)
-        for (let i = 0; i < 4; i++)
-          bar(gate, ((i - 1.5) * width) / 4, 0.57, -0.085, width / 4 - 0.09, 0.654, 0.044)
-      }
-      for (let i of [-1, 1]) rod(steel, [i * 0.081, 1, -0.005], [i * 0.081, 1.37, 0.02], 0.017)
+    } else box(wall, 0, H / 2, -D / 2 - 0.23, w, H, D)
+    home.front(id, w, width, H)
+    home.belongings(id, edge)
+    utilities(edge, id, H)
+    seed = state
+    box(0x89857a, 0, 0.066, 0.016, w, 0.132, 0.69)
+    shadow(0, 0, 0.28, w * 1.75, 2.2)
+    shadow(0, 0.002, 0.29, w * 1.55, 0.61)
+    for (let i of [-1, 1]) {
+      let x = (i * (w + width)) / 4
+      box(trim, x, H / 2, -0.048, (w - width) / 2, H, 0.43)
+      box(0x76736b, x, 0.34, 0.002, (w - width) / 2 + 0.02, 0.68, 0.38)
+      bar(steel, i * (edge - 0.09), H * 0.51, 0.223, 0.053, H, 0.047)
     }
+    box(wall, 0, H - 0.246, 0, w, 0.49, 0.42)
+    if (!open) {
+      bar(0x141719, 0, (H - 0.38) / 2, -0.215, width, H - 0.47, 0.04)
+      for (let i = 0; i < 5; i++) bar(steel, 0, H - 0.67 + i * 0.043, -0.092, width, 0.017, 0.041)
+      const h = H - 0.73
+      if (id % 4 === 1) {
+        for (let y = 0.19; y < h + 0.14; y += 0.075) {
+          bar(gate, 0, y, -0.066, width, 0.076, 0.064, 0.125)
+          bar(0x696963, 0, y - 0.029, -0.028, width, 0.008, 0.01)
+        }
+        for (let x of [-1, 1]) bar(steel, x * (width / 2 - 0.034), h / 2 + 0.144, -0.029, 0.064, h, 0.105)
+        bar(dark, 0, 0.205, -0.015, width, 0.091, 0.081)
+      } else if (id % 4 === 2 || id % 7 === 0) grille(width, h, id % 2 ? 0x2a6460 : 0x3e8170)
+      else {
+        for (let j = 0; j < 5; j++) bar(gate, width * (j / 4 - 0.5), h / 2 + 0.14, -0.046, 0.075, h, 0.11)
+        for (let y of [0.2, 0.91, h - 0.29, h + 0.1]) bar(gate, 0, y, -0.041, width, 0.09, 0.11)
+        if (style === 0 || style === 2) {
+          for (let y = 0.26; y < h + 0.09; y += style ? 0.122 : 0.077)
+            bar(gate, 0, y, -0.112, width, style ? 0.058 : 0.074, 0.053, 0.19)
+        } else {
+          for (let x = -width / 2; x < width / 2; x += 0.108)
+            bar(gate, x, h / 2 + 0.14, -0.117, 0.054, h, 0.051)
+          for (let i = 0; i < 4; i++)
+            bar(gate, ((i - 1.5) * width) / 4, 0.57, -0.085, width / 4 - 0.09, 0.654, 0.044)
+        }
+        for (let i of [-1, 1]) rod(steel, [i * 0.081, 1, -0.005], [i * 0.081, 1.37, 0.02], 0.017)
+      }
+    }
+    sign(-edge + 0.23, 1.98, 0.225, 0.37, 0.22, '#16428a', 'white', '47/' + id, 'P. 11  •  GÒ VẤP')
   }
-  sign(-edge + 0.23, 1.98, 0.225, 0.37, 0.22, '#16428a', 'white', '47/' + id, 'P. 11  •  GÒ VẤP')
   if (shop || r() < 0.46) {
     const depth = r(0.69, 1.43),
       fabric = pick([0x366c66, 0xe4ac38, 0x56777e, 0x923931])
@@ -768,7 +777,7 @@ function house(w, low = false) {
     bar(fabric, 0, H - 0.58, depth / 2, w - 0.13, 0.067, depth, 0.29)
     for (let x = -edge + 0.095; x < edge - 0.1; x += 0.103)
       bar(fabric, x, H - 0.54, depth / 2, 0.031, 0.034, depth, 0.29)
-    bar(fabric, 0, H - 0.68 - depth * 0.14, depth - 0.025, w - 0.14, 0.22, 0.036)
+    put(cube, cloth, fabric, 0, H - 0.68 - depth * 0.14, depth - 0.025, w - 0.14, 0.22, 0.036)
     for (let i of [-1, 1])
       rod(
         steel,
@@ -794,7 +803,8 @@ function house(w, low = false) {
   for (let k = 0; k < N; k++) {
     const Y = H + k * floorHeight,
       L = k === 0 && shop ? 0.51 : 0
-    box(wall, 0, Y + floorHeight / 2, -D / 2 + offset, w, floorHeight, D)
+    const depth = id === 24 && !k ? 0.16 : D
+    box(wall, 0, Y + floorHeight / 2, -depth / 2 + offset, w, floorHeight, depth)
     box(trim, 0, Y + 0.09, bal / 2 - 0.32, w, 0.21, bal + 0.78)
     box(wall, 0, Y + 0.23, bal, w, 0.17, 0.13)
     if ((id === 1 || id === 12 || id === 26) && k === 0) {
@@ -1410,11 +1420,16 @@ const draw = lens(renderer, scene, camera, mode)
 export function render() {
   renderer.info.reset()
   if (game?.render()) return
+  body(ride, phase, gait)
   ride.display()
   stream.update(camera.position)
   showLights()
   life.display()
-  cells.update(camera, mode)
+  cells.update(
+    camera,
+    mode,
+    game?.state.inside && camera.position.x > 9.85 && !game.state.doorOpen && gesture.kind !== 'door',
+  )
   draw()
 }
 const keys = {},
@@ -1438,7 +1453,7 @@ export const ride = riding({
   garage,
   shade,
   keys,
-  walkable: (x, z) => ok(x, z) && life.clear(x, z, 0.18),
+  walkable: (x, z) => (ok(x, z) || (x < 3.4 && passage(x, z, false))) && life.clear(x, z, 0.18),
   invalidate: () => {
     resizePending = dirty = true
     mx = mz = 0
@@ -1499,7 +1514,7 @@ onkeydown = (e) => {
     ride.reset()
     Object.assign(game.player, { x: camera.position.x, z: camera.position.z })
   }
-  if (!game.state.inside && e.code === 'KeyE' && !e.repeat) ride.toggle()
+  if ((!game.state.inside || camera.position.x < 3.42) && e.code === 'KeyE' && !e.repeat) ride.toggle()
   if (ride.mounted && e.code === 'Space') e.preventDefault()
 }
 onkeyup = (e) => delete keys[e.code]
@@ -1591,14 +1606,23 @@ ride.onChange = () => {
     Object.assign(game.player, { x: camera.position.x, z: camera.position.z, yaw: camera.rotation.y })
   game.persist()
 }
+const body = embodiment(scene, camera),
+  stride = new V()
+let phase = 0,
+  gait = 0,
+  glance = 0
 function frameLoop(now) {
   if (game.paused || document.hidden) {
     last = now
     requestAnimationFrame(frameLoop)
     return
   }
+  if (!ride.mounted) {
+    camera.rotation.x += glance
+    glance = 0
+  }
   const step = Math.max(0, Math.min(1, (now - last) / 1000))
-  const inside = game.state.inside
+  const inside = (game.state.inside = !ride.mounted && indoors(game.player))
   game.tick(step, !!(mx || mz || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD))
   if (!inside && animate && now - lastWind >= 65 && !document.hidden) {
     lastWind = now
@@ -1614,36 +1638,61 @@ function frameLoop(now) {
     if (!inside) life.update(dt)
     if (camera.position.z < -24 || (animate && camera.position.z < -15)) dirty = true
   }
+  if (updateGesture(dt)) dirty = true
   const v = velocity.set(
     mx + (keys.KeyD || 0) - (keys.KeyA || 0),
     0,
     mz + (keys.KeyS || 0) - (keys.KeyW || 0),
   )
   if (ride.mounted) {
+    stride.set(0, 0, 0)
+    gait = 0
     if (ride.tick(dt, mx, mz)) moving = dirty = true
-  } else if (v.lengthSq()) {
+  } else if (v.lengthSq() || stride.lengthSq() > 0.0001 || gait) {
     v.clampLength(0, 1)
-      .multiplyScalar(ride.drive.energy * dt * (keys.ShiftLeft ? 4 : 1.88))
+      .multiplyScalar(ride.drive.energy * (keys.ShiftLeft ? 4 : 1.88))
       .applyAxisAngle(up, camera.rotation.y)
-    const p = game.player
+    stride.lerp(v, 1 - Math.exp(-dt * (v.lengthSq() ? 12 : 19)))
+    v.copy(stride).multiplyScalar(dt)
+    const p = game.player,
+      px = p.x,
+      pz = p.z
     const fits = (x, z) =>
-      inside
-        ? game.fits(x, z)
-        : ok(x, z) &&
-          life.clear(x, z, 0.18) &&
-          garage.every((b) => clearOf(b, x, z, 0.14) || !clearOf(b, p.x, p.z, 0.14))
+      (passage(x, z, game.state.doorOpen) || (ok(x, z) && life.clear(x, z, 0.18))) &&
+      garage.every((b) => clearOf(b, x, z, 0.14) || !clearOf(b, p.x, p.z, 0.14))
     if (fits(p.x + v.x, p.z)) p.x += v.x
     if (fits(p.x, p.z + v.z)) p.z += v.z
+    const ds = Math.hypot(p.x - px, p.z - pz)
+    const next = phase + ds * (keys.ShiftLeft ? 3.5 : 4.65)
+    if (Math.floor(next / Math.PI) !== Math.floor(phase / Math.PI)) sound('step')
+    phase = next
+    gait += (Math.min(1, ds / Math.max(0.001, dt * 2)) - gait) * (1 - Math.exp(-dt * 18))
+    if (gait < 0.005) gait = 0
     camera.position.x = p.x
     camera.position.z = p.z
     moving = dirty = true
   }
   if (!ride.mounted) {
     game.player.yaw = camera.rotation.y
-    if (!inside) ride.tick(0, 0, 0)
+    if (!inside || camera.position.x < 3.42) ride.tick(0, 0, 0)
     else document.querySelector('#mount').hidden = true
-    const depth = inside ? Infinity : entrance(camera.position.x, camera.position.z)
-    camera.position.y = 1.5 + 0.15 * (1 - T.MathUtils.smoothstep(depth, 0.08, 0.57))
+    const depth = inside ? -1 : entrance(camera.position.x, camera.position.z)
+    camera.position.y =
+      1.5 +
+      (inside ? height(game.player.x, game.player.z) : 0.15 * (1 - T.MathUtils.smoothstep(depth, 0.08, 0.57)))
+    const act = gesture.amount,
+      sitting = ['rest', 'next'].includes(gesture.kind)
+    const sway = 0.012 * gait * Math.sin(phase)
+    camera.position.x = game.player.x + sway * Math.cos(camera.rotation.y)
+    camera.position.z = game.player.z - sway * Math.sin(camera.rotation.y)
+    camera.position.y += 0.014 * gait * Math.cos(phase * 2) - (sitting ? 0.39 : 0.04) * act
+    const ramp = Math.min(
+      T.MathUtils.smoothstep(game.player.x, 3, 4),
+      1 - T.MathUtils.smoothstep(game.player.x, 8, 9.48),
+    )
+    glance = (inside ? 0.32 * ramp * Math.sin(camera.rotation.y) : 0) + act * (sitting ? 0.16 : 0.06)
+    glance = T.MathUtils.clamp(glance, camera.rotation.x - 1.46, camera.rotation.x + 1.46)
+    camera.rotation.x -= glance
     shelter.value = 1 - T.MathUtils.smoothstep(depth, -0.75, 0.74)
   } else shelter.value = 0
   // Input integration stays at display refresh even when a render is skipped.
