@@ -29,6 +29,8 @@ export function sleep(s) {
     time: balance.start,
     book: ledger(),
     job: null,
+    inbox: [],
+    nextDispatch: 0,
     light: false,
     serial: s.serial + 1,
   })

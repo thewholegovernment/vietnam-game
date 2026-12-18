@@ -781,3 +781,91 @@ body:not([data-input='touch']) #controls button[aria-pressed='false'] {
     bottom: 208px;
   }
 }
+#receipt.income {
+  top: 29%;
+  right: 50%;
+  translate: 50% 0;
+  width: max-content;
+  max-width: min(83vw, 410px);
+  padding: 12px 24px;
+  text-align: center;
+  background: linear-gradient(90deg, transparent, #09181cf5 10% 90%, transparent);
+  pointer-events: none;
+}
+#receipt.income b {
+  display: block;
+  font-size: 23px;
+}
+#phone sup {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 1px 5px;
+  background: var(--gold);
+  color: #10171f;
+  border-radius: 10px;
+  font: 700 11px system-ui;
+  text-shadow: none;
+}
+.offers {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+.offers button {
+  text-align: left;
+  background: #ffffff09;
+  padding: 7px 9px;
+  border-left: 2px solid transparent;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.offers button[aria-pressed='true'] {
+  background: #ffd28a17;
+  border-color: var(--gold);
+}
+.offers button b {
+  float: right;
+  color: var(--gold);
+  margin-left: 6px;
+}
+.offers span,
+.offers small {
+  display: block;
+}
+.offers small {
+  color: #b9c5ce;
+  margin-left: 21px;
+  font-size: 11px;
+}
+.offers .symbol {
+  width: 15px;
+  height: 15px;
+  margin-right: 6px;
+}
+.offers span .symbol {
+  color: #ff9e8d;
+}
+.offers + button,
+.offers + button + button {
+  margin: 9px 1%;
+}
+@media (max-height: 610px) {
+  .offers button {
+    padding-block: 4px;
+    line-height: 1.35;
+  }
+  .offers small {
+    line-height: 1.3;
+  }
+  .device:has(.offers) h2 {
+    margin-block: 8px;
+  }
+}
+#shift dialog .offers button[aria-pressed='true'] {
+  background: #ffd28a17;
+  color: white;
+}
+body:has(dialog[open]) #receipt {
+  visibility: hidden;
+}

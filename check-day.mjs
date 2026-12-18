@@ -113,6 +113,8 @@ try {
       visit(-0.6, 12, 'water')
       for (let i = 0; i < 3; i++) {
         if (!s.job) {
+          s.time += 24
+          game.tick(0, false)
           click('phone')
           click('accept')
         }

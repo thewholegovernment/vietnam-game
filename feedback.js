@@ -4,8 +4,13 @@ export function sound(kind) {
     const a = (audio ??= new AudioContext())
     if (a.state === 'suspended') a.resume()
     const t = a.currentTime
-    if (kind === 'pay' || kind === 'buy') {
-      for (const [i, f] of (kind === 'pay' ? [659, 988] : [554, 440]).entries()) {
+    if (['pay', 'buy', 'offer'].includes(kind)) {
+      for (const [i, f] of (kind === 'offer'
+        ? [880, 740]
+        : kind === 'pay'
+          ? [659, 988]
+          : [554, 440]
+      ).entries()) {
         const start = t + i * 0.085,
           o = a.createOscillator(),
           g = a.createGain()
@@ -42,7 +47,7 @@ export function receipt(el, delta, reason, balance, money) {
     '<b>' +
     (delta > 0 ? '+' : '−') +
     money(Math.abs(delta)) +
-    '</b> · ' +
+    (delta > 0 ? '</b>' : '</b> · ') +
     reason +
     '<small>' +
     balance +
@@ -59,7 +64,7 @@ export function flash(el) {
       { opacity: 1, offset: 0.78 },
       { opacity: 0 },
     ],
-    3500,
+    el.classList.contains('income') ? 2150 : 3500,
   )
 }
 const icons = [

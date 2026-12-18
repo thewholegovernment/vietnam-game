@@ -108,6 +108,7 @@ export function accept(s, o) {
   if (!s.job && o) {
     s.job = { ...o, ready: s.time + o.delay }
     s.serial = o.serial + 1
+    s.inbox = []
   }
 }
 export function deliver(s, shops, position) {
@@ -123,5 +124,55 @@ export function deliver(s, shops, position) {
   s.book.done.push(j)
   s.job = null
   unpack(s)
+  waitForDispatch(s)
   return 'paid'
+}
+
+// Dispatch runs on the shift clock. Menus pause both the wait and offer expiry.
+export function rush(s) {
+  const h = (s.time % 1440) / 60
+  return (h >= 7 && h < 9) || (h >= 11 && h < 13) || (h >= 17 && h < 20)
+}
+export function waitForDispatch(s) {
+  s.inbox = []
+  s.nextDispatch = s.time + balance.minutesPerSecond * ((rush(s) ? 12 : 25) + Math.floor(Math.random() * 9))
+}
+export function dispatch(s, shops, pos) {
+  if (s.job) return false
+  if (s.inbox?.length) {
+    if (s.time >= s.expires) {
+      s.serial = Math.max(...s.inbox.map((o) => o.serial)) + 1
+      waitForDispatch(s)
+    } else if (s.inbox.some((o) => !open(shops[o.p], s))) {
+      s.inbox = s.inbox.filter((o) => open(shops[o.p], s))
+      if (!s.inbox.length) waitForDispatch(s)
+    }
+    return false
+  }
+  if (s.time < s.nextDispatch) return false
+  const pool = []
+  // Scan successive kitchen rotations for both short and cross-district jobs.
+  for (let serial = s.serial; serial < s.serial + shops.length * 4;) {
+    const o = offer({ ...s, serial }, shops)
+    if (!o) break
+    pool.push(o)
+    serial = o.serial + 1
+  }
+  s.inbox = []
+  const east = pos.x > 135
+  for (let slot = 0; slot < (rush(s) ? 3 : 2); slot++) {
+    const across = slot === 0 ? null : slot === 1 ? customers[s.inbox[0].c].x > 135 === east : false
+    const candidates = pool.filter((o) => !s.inbox.some((j) => j.c === o.c || j.p === o.p))
+    const local = candidates.filter((o) => shops[o.p].x > 135 === east)
+    const from = local.length ? local : candidates
+    const next = from.find((o) => across === null || (customers[o.c].x > 135 !== east) === across) || from[0]
+    if (!next) break
+    s.inbox.push(next)
+  }
+  if (!s.inbox.length) {
+    s.nextDispatch = s.time + 1
+    return false
+  }
+  s.expires = s.time + 60
+  return true
 }

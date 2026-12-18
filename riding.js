@@ -50,13 +50,17 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       ? drive.vi
         ? 'Vướng'
         : 'Blocked'
-      : !drive.engine || speed < 0
+      : speed < 0
         ? drive.vi
-          ? 'Dắt'
-          : 'Push'
-        : drive.spec.type === 'auto'
-          ? 'D'
-          : (drive.vi ? 'Số ' : 'Gear ') + gear
+          ? 'Lùi'
+          : 'Reverse'
+        : !drive.engine
+          ? drive.vi
+            ? 'Dắt'
+            : 'Push'
+          : drive.spec.type === 'auto'
+            ? 'D'
+            : (drive.vi ? 'Số ' : 'Gear ') + gear
     if (readout.textContent !== number) readout.textContent = number
     if (status.textContent !== info) status.textContent = info
   }
@@ -302,6 +306,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         }
   }
   const input = { turn: 0, gas: 0, brake: false, back: false }
+  let reverseDelay = 0
   function tick(dt, mx, mz) {
     if (!mounted) {
       prompt()
@@ -314,7 +319,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     if (paused) return false
     let steer = (keys.KeyA || 0) - (keys.KeyD || 0) - mx
     let throttle = Math.max(keys.KeyW || 0, Math.min(1, -mz)),
-      brake = keys.KeyS || keys.Space || mz > 0.15
+      brake = keys.Space || mz > 0.15
     let back = keys.KeyB,
       honk = keys.KeyH
     for (const value of buttons.values()) {
@@ -325,6 +330,17 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       if (value === 'back') back = true
       if (value === 'horn') honk = true
     }
+    // A fresh S from rest backs up immediately. Holding through a stop leaves
+    // time to release the brake without accidentally rolling backwards.
+    if (!keys.KeyS) reverseDelay = 0
+    else if (drive.speed > 0 || throttle || brake) {
+      brake = true
+      reverseDelay = 0.45
+    } else if (reverseDelay > 0) {
+      reverseDelay -= dt
+      brake = true
+    } else back = true
+    if (drive.speed < 0 && !back) brake = true
     input.turn = steer
     input.gas = brake || back ? 0 : throttle
     input.brake = brake

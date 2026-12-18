@@ -36,7 +36,7 @@ const words = {
   ice: 'Cà phê sữa đá như mọi khi hả em?',
   fresh: 'Bánh mì mới ra lò đó em.',
   neighbor: 'Hôm nay chạy được nhiều đơn không em?',
-  keys: 'W ga · A/D lái · S phanh · B lùi · H còi',
+  keys: 'W ga · A/D lái · Giữ S để phanh rồi lùi · Space phanh · B lùi · H còi',
   guide:
     'I tra chìa và đề · C côn · Q/X số · Z/V xi nhan · L đèn · T quay xe. Xe tay côn cần bóp côn để đề và sang số. Khi tắt máy, giữ ga để dắt xe.',
   phone: 'Điện thoại',
@@ -151,7 +151,7 @@ const en = {
   ice: 'Iced coffee with milk, the usual?',
   fresh: 'The bread just came out of the oven.',
   neighbor: 'Busy day on the bike?',
-  keys: 'W gas · A/D steer · S brake · B reverse · H horn',
+  keys: 'W gas · A/D steer · Hold S to brake then reverse · Space brake · B reverse · H horn',
   guide:
     'I key/start · C clutch · Q/X gears · Z/V signals · L lamp · T turn. Hold gas with engine off to push. Engage clutch to start and shift the Exciter, then release.',
   home: 'Rented room',

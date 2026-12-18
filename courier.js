@@ -2,13 +2,23 @@ import { icon, radar } from './hud.js'
 import { inputs } from './input.js'
 import { hem, pathTo, lengthOf, waypoint } from './network.mjs'
 import { interact } from './motion.js'
-import { receipt, meters, flash } from './feedback.js'
+import { receipt, meters, flash, sound } from './feedback.js'
 import { wake, door, centre, indoors, height } from './building.mjs'
 import { unpack } from './inventory.mjs'
 import './courier.css'
 import { load, save, snapshot } from './save.mjs'
 import { pay, balance as B, advance, sleep, restore, weather } from './day.mjs'
-import { locations, customers, offer, accept, deliver, distance, streets, open } from './missions.mjs'
+import {
+  locations,
+  customers,
+  dispatch,
+  waitForDispatch,
+  accept,
+  deliver,
+  distance,
+  streets,
+  open,
+} from './missions.mjs'
 import { pump, home, neighbors } from './neighborhood.js'
 import { translate } from './language.mjs'
 import { specs } from './garage.mjs'
@@ -252,6 +262,55 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       '</div>'
     )
   }
+  let selected = 0
+  function choices() {
+    if (!s.inbox?.length)
+      return (
+        '<p>' +
+        (shops.some((r) => open(r, s))
+          ? tr(
+              'Listening for orders. Close the phone to resume your shift.',
+              'Đang chờ đơn. Đóng điện thoại để tiếp tục chạy đơn.',
+            )
+          : t('empty')) +
+        '</p>'
+      )
+    return (
+      '<div class="offers">' +
+      s.inbox
+        .map((o, i) => {
+          const shop = shops[o.p],
+            approach = Math.ceil(lengthOf(pathTo(pos(), shop)))
+          return (
+            '<button data-do="choose' +
+            i +
+            '" aria-pressed="' +
+            (i === selected) +
+            '"><b>' +
+            money(o.price) +
+            '</b>' +
+            icon('bag') +
+            shop.name +
+            '<span>' +
+            icon('user') +
+            customers[o.c].name +
+            '</span><small>' +
+            approach +
+            ' m ' +
+            tr('to pickup', 'đến quán') +
+            '　→　' +
+            o.d +
+            ' m ' +
+            tr('delivery', 'giao hàng') +
+            '</small></button>'
+          )
+        })
+        .join('') +
+      '</div>' +
+      btn('accept') +
+      btn('decline')
+    )
+  }
   function order(o) {
     if (!o) return '<p>' + t('empty') + '</p>'
     return (
@@ -266,9 +325,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       ' m　 ·　' +
       money(o.price) +
       '</strong><br>' +
-      (s.job
-        ? line(o.picked ? 'handoff' : 'pickup', target().name) + btn('cancel')
-        : btn('accept') + btn('decline'))
+      line(o.picked ? 'handoff' : 'pickup', target().name) +
+      btn('cancel')
     )
   }
   function fuelBike() {
@@ -339,7 +397,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   function show(which) {
     page = which
     const b = s.book,
-      o = s.job || offer(s, shops)
+      o = s.job || s.inbox?.[selected]
     let html = ''
     restorePrefs()
     if (which === 'phone') pauseMode = false
@@ -387,7 +445,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             '　/　' +
             t('orders') +
             '</label>' +
-            order(o) +
+            (s.job ? order(o) : choices()) +
             line('gross', money(b.gross))
         if (which === 'map') html += map(o)
         if (which === 'wallet')
@@ -596,10 +654,26 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       d.clutch = false
       if (!d.real) d.gear = Math.min(4, d.gear)
     }
-    if (k === 'accept') accept(s, offer(s, shops))
-    if (k === 'decline') s.serial = offer(s, shops).serial + 1
+    if (k.startsWith('choose')) {
+      selected = Number(k.slice(6))
+      for (const el of dialog.querySelectorAll('.offers button'))
+        el.setAttribute('aria-pressed', String(el.dataset.do === k))
+      return
+    }
+    if (k === 'accept' || k === 'decline') {
+      const offer = s.inbox?.[selected]
+      if (!offer || s.job) return
+      if (k === 'accept') accept(s, offer)
+      else {
+        s.serial = Math.max(s.serial, offer.serial + 1)
+        s.inbox.splice(selected, 1)
+        if (!s.inbox.length) waitForDispatch(s)
+      }
+      selected = 0
+    }
     if (k === 'cancel') {
       s.job = null
+      waitForDispatch(s)
       unpack(s)
     }
     if (k === 'next') {
@@ -721,6 +795,13 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       elapsed = 0
       persist()
     }
+    if (dispatch(s, shops, pos())) {
+      selected = 0
+      const count = s.inbox.length
+      notify('Giao Hẻm · ' + count + tr(count === 1 ? ' new order' : ' new orders', ' đơn mới'))
+      sound('offer')
+    }
+    if (!s.inbox?.[selected]) selected = 0
     const c = find(),
       j = route || target()
     const preparing = s.job && !s.job.picked && s.time < s.job.ready
@@ -736,7 +817,10 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     $('#use').hidden = !!preferBike || !available
     document.body.classList.toggle('using', !$('#use').hidden)
     if (available) html('#use', key('E', '✕') + action(c))
-    html('#phone', key('P', '△') + icon('phone'))
+    html(
+      '#phone',
+      key('P', '△') + icon('phone') + (s.inbox?.length ? '<sup>' + s.inbox.length + '</sup>' : ''),
+    )
     html('#pause', key('Esc', 'Options') + icon('pause'))
     shownCash += (s.cash - shownCash) * (1 - Math.exp(-dt * 9))
     if (Math.abs(shownCash - s.cash) < 1) shownCash = s.cash
