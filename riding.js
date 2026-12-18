@@ -1,3 +1,4 @@
+import { pavement, groundPose } from './surface.mjs'
 import { tune } from './handling.mjs'
 import { fleet } from './fleet.js'
 import { clip, ease } from './motion.js'
@@ -13,7 +14,12 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   const models = new Map()
   function park(b) {
     b.root.position.set(b.x, b.y, b.z)
-    b.root.rotation.y = b.yaw
+    if (!b.fresh) {
+      b.base = fleet[b.name][0] / 1000
+      groundPose(b)
+      b.root.position.y = b.y = b.ground
+    }
+    b.root.rotation.set(b.fresh ? 0 : -b.grade, b.yaw, 0, 'YXZ')
     b.root.updateMatrixWorld(true)
   }
   for (const b of garage) {
@@ -48,7 +54,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       seat = (camera.aspect < 0.75 ? 0.5 : 0.395) + pitch * 1.15
     camera.position.set(
       x - seat * Math.sin(yaw) + side * Math.cos(yaw),
-      1.414 + (fleet[current.name][1] - 750) / 1000 + 0.65 * heave - 0.08 * lean * lean,
+      drive.ground + 1.414 + (fleet[current.name][1] - 750) / 1000 + 0.65 * heave - 0.08 * lean * lean,
       z - seat * Math.cos(yaw) - side * Math.sin(yaw),
     )
     const anticipation = clamp(drive.yawRate * tune.lead, 0.14) * Math.min(1, Math.abs(speed) * 0.45)
@@ -202,6 +208,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         signal: 0,
         clutch: false,
       })
+      groundPose(drive)
       pan = tilt = behind = idle = reverseDelay = 0
       mounted = true
       paused = false
@@ -252,6 +259,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         near && Math.hypot(exit[0] - face.x, exit[1] - face.z) > 0.45
           ? Math.atan2(exit[0] - face.x, exit[1] - face.z)
           : Math.atan2(exit[0] - x, exit[1] - z)
+      const eye = 1.5 + pavement(...exit)
       const pitch = near ? -0.16 : -0.34
       const finish = () => {
         Object.assign(current, { x, z, y: 0, yaw, fresh: false })
@@ -262,13 +270,13 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         mounted = false
         audio.stop()
         drive.reset({ x, z, yaw })
-        camera.position.set(exit[0], 1.5, exit[1])
+        camera.position.set(exit[0], eye, exit[1])
         camera.rotation.set(pitch, facing, 0)
         show()
         api.onChange?.()
       }
       if (instant === true) finish()
-      else transfer({ x: exit[0], y: 1.5, z: exit[1], pitch, yaw: facing }, true, finish)
+      else transfer({ x: exit[0], y: eye, z: exit[1], pitch, yaw: facing }, true, finish)
     }
   }
   function turnAround() {
@@ -287,6 +295,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       (t) => {
         const u = ease(t)
         drive.yaw = yaw + Math.PI * u
+        groundPose(drive)
         pan = startPan * (1 - u) + 0.15 * Math.sin(t * Math.PI)
         tilt = startTilt * (1 - u) - 0.055 * Math.sin(t * Math.PI)
         sync()

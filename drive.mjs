@@ -1,3 +1,4 @@
+import { groundPose } from './surface.mjs'
 import { tune } from './handling.mjs'
 import { eastBound } from './network.mjs'
 import { district } from './lanes.mjs'
@@ -5,13 +6,21 @@ import { district } from './lanes.mjs'
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi))
 export const streetZ = -41
 export function onStreet(x, z, r = 0) {
-  return eastBound(x, z, r) || (Math.abs(x) + r < 34.8 && Math.abs(z - streetZ) + r < 5.11)
+  return eastBound(x, z, r, true) || (x - r > -34.8 && x + r < 53 && Math.abs(z - streetZ) + r < 7.15)
 }
 export class Lane {
   solids = []
+  sidewalk = new Map()
   add(x, z, w, d) {
     if (Math.min(Math.abs(x) - w, Math.abs(z) - d) < 2 || Math.abs(z - streetZ) - d < 5.3)
       this.solids.push({ x, z, w, d })
+    else if (Math.abs(z - streetZ) - d < 9.8) {
+      const o = { x, z, w, d }
+      for (let k = Math.floor((x - w - 1) / 5); k <= Math.floor((x + w + 1) / 5); k++) {
+        if (!this.sidewalk.has(k)) this.sidewalk.set(k, [])
+        this.sidewalk.get(k).push(o)
+      }
+    }
   }
   clear(x, z, r) {
     if (!(
@@ -25,7 +34,14 @@ export class Lane {
       (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
     ))
       return false
-    for (const o of this.solids) {
+    if (Math.abs(z - streetZ) + r > 5.3 && Math.abs(z - streetZ) < 10) {
+      const near = this.sidewalk.get(Math.floor(x / 5))
+      if (near && !this.free(near, x, z, r)) return false
+    }
+    return this.free(this.solids, x, z, r)
+  }
+  free(list, x, z, r) {
+    for (const o of list) {
       const dx = Math.max(0, Math.abs(x - o.x) - o.w)
       if (dx >= r) continue
       const dz = Math.max(0, Math.abs(z - o.z) - o.d)
@@ -68,6 +84,7 @@ export class Drive {
       gear: 1,
       blocked: false,
     })
+    groundPose(this)
   }
   advance(seconds, input) {
     // Retain fractional time, including 144 Hz and uneven display frames.
@@ -166,6 +183,13 @@ export class Drive {
       dy = (ds * Math.tan(this.steer)) / this.base
     const before = this.yaw
     this.move(ds, dy, dt)
+    if (ds) {
+      const prev = this.ground
+      groundPose(this)
+      // Compress the suspension as each contact patch climbs the slope.
+      this.heave -= 0.34 * (this.ground - prev)
+      if (this.ground > prev) this.speed *= Math.exp(-0.48 * (this.ground - prev))
+    }
     this.yawRate = follow(this.yawRate, (this.yaw - before) / dt, 12)
     this.lean = follow(this.lean, clamp(Math.atan((this.speed * this.yawRate) / 9.81), -0.46, 0.46), 9)
     this.pitch = follow(this.pitch, clamp((this.speed - v) / dt, -7, 5) * 0.009, 9)

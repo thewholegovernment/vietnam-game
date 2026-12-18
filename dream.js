@@ -137,8 +137,8 @@ export function vehicleModel(scene, materials, shade, name, options) {
   scene.add(root)
   function sync(d, riding, initial) {
     hands(d)
-    root.position.set(d.x, -0.004, d.z)
-    root.rotation.y = d.yaw
+    root.position.set(d.x, (d.ground || 0) - 0.004, d.z)
+    root.rotation.set(-(d.grade || 0), d.yaw, 0, 'YXZ')
     chassis.rotation.set(-d.pitch, 0, riding ? -d.lean : 0.13)
     chassis.position.y = d.heave * 1000
     // Offset wheel travel against chassis heave and brake dive.

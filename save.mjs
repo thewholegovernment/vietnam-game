@@ -26,7 +26,7 @@ export function save(s, ride, player) {
       x,
       z,
       yaw,
-      y: moving ? 0 : b.y,
+      y: moving ? ride.drive.ground : b.y,
       fresh: !moving && b.fresh,
       fuel: b.fuel,
       owner: b.owner,

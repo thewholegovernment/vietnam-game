@@ -25,12 +25,40 @@ export function inputs({ act, dialog, ride, look, keys }) {
     const n = items.indexOf(document.activeElement)
     items[(n + step + items.length) % items.length]?.focus()
   }
-  let reverse = false
+  let triangle = null
+  let reverse = false,
+    activeSlot = -1
+  // A paired but idle controller may occupy slot zero. Keep the active
+  // device until another pad is used, and ignore stick drift.
+  function activePad() {
+    const pads = navigator.getGamepads?.() || []
+    let slot = -1
+    for (let i = 0; i < pads.length; i++) {
+      const p = pads[i]
+      if (!p || p.connected === false || p.axes.length < 4 || p.buttons.length < 16) continue
+      if (slot < 0 || i === activeSlot) slot = i
+      if (
+        p.buttons.some((b) => b.pressed || b.value > 0.035) ||
+        p.axes.some((x, k) => k < 4 && Math.abs(x) > (k < 2 ? tune.dead : tune.lookDead))
+      ) {
+        slot = i
+        break
+      }
+    }
+    if (slot !== activeSlot) {
+      if (prev[10]) delete keys.ShiftLeft
+      triangle = null
+      activeSlot = slot
+      prev = []
+      reverse = false
+    }
+    return pads[slot]
+  }
   function poll(dt) {
     ride.pad.brake = ride.pad.gas = 0
     ride.pad.back = ride.pad.rear = ride.pad.horn = false
 
-    const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean)
+    const pad = activePad()
     axis = [0, 0]
     if (!pad) {
       reverse = false
@@ -46,11 +74,14 @@ export function inputs({ act, dialog, ride, look, keys }) {
     const trigger = (i) => analog(pad.buttons[i]?.value || 0, 0.035, tune.trigger)
     if (trigger(6) || trigger(7)) change('pad')
     if (held.some((v, i) => v && tap(i)) || a.some(Boolean)) change('pad')
+    if (mode !== 'pad') triangle = null
     if (mode === 'pad') {
+      if (!held[1] || !ride.mounted || dialog.open) reverse = false
+      if (dialog.open || tap(9)) triangle = null
       if (tap(9)) act(dialog.open ? 'close' : 'pause')
       else if (dialog.open) {
         const el = document.activeElement
-        if (tap(1)) act('close')
+        if (tap(1) || tap(3) || tap(8) || tap(17)) act('close')
         else if (tap(0) && el?.tagName !== 'SELECT') el?.click()
         else if (tap(12) || tap(13) || (Math.abs(a[1]) > 0.5 && performance.now() - last > 210)) {
           navigate(tap(12) || a[1] < -0.5 ? -1 : 1)
@@ -67,14 +98,23 @@ export function inputs({ act, dialog, ride, look, keys }) {
         }
         dialog.scrollTop += (a[3] || 0) * dt * 550
       } else {
-        if (tap(8)) act('phone')
-        else if (tap(3)) ride.toggle()
+        if (tap(3)) triangle = 0
+        if (triangle !== null) {
+          if (!held[3]) {
+            triangle = null
+            act('phone')
+          } else if ((triangle += dt) >= 0.42) {
+            triangle = null
+            ride.toggle()
+          }
+        }
+        if (tap(8) || tap(17) || (!ride.mounted && tap(12))) act('phone')
         else if (!ride.mounted) {
-          if (tap(0)) act('primary')
+          if (tap(0)) act('use')
           else if (tap(2)) act('alternate')
         } else {
           if (tap(1)) reverse = Math.abs(ride.drive.speed) < 0.16
-          if (!held[1]) reverse = false
+
           Object.assign(ride.pad, {
             gas: trigger(7),
             brake: trigger(6),
@@ -83,7 +123,7 @@ export function inputs({ act, dialog, ride, look, keys }) {
             rear: held[5],
           })
           for (const [i, k] of [
-            [0, 'turn'],
+            [0, 'bikeAction'],
             [4, 'clutch'],
             [10, 'start'],
             [12, 'up'],

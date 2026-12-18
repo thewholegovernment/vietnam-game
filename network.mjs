@@ -12,7 +12,7 @@ export const lanes = [
 export function eastBound(x, z, r = 0, foot = false) {
   if (x < 34) return false
   const lateral = Math.abs(z + 41)
-  if (x + r < 273.5 && lateral + r < (x < 55 ? 5.11 : foot ? 8.86 : 7.46)) {
+  if (x + r < 273.5 && lateral + r < (x < 55 ? 5.11 : foot ? (Math.abs(x - 135) < 16 ? 8.86 : 9.58) : 7.46)) {
     if (foot && x > 55 && lateral + r > 7.5 && Math.abs(x - 135) < 1.3 + r) return false
     return true
   }

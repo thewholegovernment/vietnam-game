@@ -1,3 +1,4 @@
+import { pavement as pavementHeight } from './surface.mjs'
 import { tune } from './handling.mjs'
 import { footprints } from './hud.js'
 import { eastBound } from './network.mjs'
@@ -1429,11 +1430,13 @@ for (const { geo, list } of batches.values()) {
       bounds.copy(geo.boundingBox).applyMatrix4(m)
       footprints.push([bounds.min.x, bounds.min.z, bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z])
     }
-    if (e[13] > 2 || Math.min(Math.abs(e[12]), Math.abs(e[14]), Math.abs(e[14] - streetZ) - 3) > 2.6) continue
+    if (Math.min(Math.abs(e[12]), Math.abs(e[14]), Math.abs(e[14] - streetZ) - 7.4) > 2.6) continue
+    if (e[13] > 2 && (geo === cube || Math.abs(e[14] - streetZ) < 5.3)) continue
     bounds.copy(geo.boundingBox).applyMatrix4(m)
     const a = bounds.min,
       b = bounds.max
-    if (a.y > 1.32 || b.y < 0.19 || Math.max(b.x - a.x, b.z - a.z) < 0.125) continue
+    if (a.y > 1.32 || b.y < 0.19 + pavementHeight(e[12], e[14]) || Math.max(b.x - a.x, b.z - a.z) < 0.125)
+      continue
     lane.add(e[12], e[14], (b.x - a.x) * 0.5, (b.z - a.z) * 0.5)
   }
 }
@@ -1755,14 +1758,7 @@ function frameLoop(now) {
     camera.position.y =
       1.5 +
       (inside ? height(game.player.x, game.player.z) : 0.15 * (1 - T.MathUtils.smoothstep(depth, 0.08, 0.57)))
-    if (game.player.x > 55 && !inside && Math.abs(game.player.x - 135) > 16) {
-      const curb = Math.abs(game.player.z + 41)
-      if (
-        curb < 10.2 &&
-        !(game.player.z < -41 && [84, 216, 252].some((x) => Math.abs(game.player.x - x) < 3))
-      )
-        camera.position.y += 0.122 * T.MathUtils.smoothstep(curb, 7.54, 7.93)
-    }
+    if (!inside && depth === Infinity) camera.position.y += pavementHeight(game.player.x, game.player.z)
     const act = gesture.amount,
       sitting = ['rest', 'next'].includes(gesture.kind)
     const sway = 0.012 * gait * Math.sin(phase)

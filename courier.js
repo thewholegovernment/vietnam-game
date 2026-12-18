@@ -153,7 +153,12 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     return '<span class="bearing" style="transform:rotate(' + rotation + 'deg)">↑</span> '
   }
   function find() {
-    if (ride.mounted) return null
+    if (ride.mounted) {
+      const customer = s.job?.picked && target()
+      return customer && !ride.transitioning && Math.abs(d.speed) < 0.16 && distance(d, customer) < 2.4
+        ? customer
+        : null
+    }
     if (indoors(player)) {
       const x = player.x,
         u = centre - player.z
@@ -355,14 +360,24 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       (mode === 'pad'
         ? 'L / R · ' +
           tr('Move / Look', 'Đi / Nhìn') +
-          '<br>✕ / □ · ' +
+          '<br>' +
+          tr('On foot', 'Đi bộ') +
+          '　✕ / □ · ' +
           tr('Action / Alternate', 'Thao tác / Khác') +
           '<br>△ · ' +
-          tr('Mount / park', 'Lên / xuống xe') +
-          '<br>Create · ' +
           t('phone') +
+          '<br>' +
+          tr('Hold △', 'Giữ △') +
+          ' · ' +
+          tr('Mount / park', 'Lên / xuống xe') +
+          '<br>Create / ' +
+          tr('Touchpad', 'Bàn cảm ứng') +
+          ' · ' +
+          t('phone') +
+          '<br>' +
+          tr('Riding', 'Lái xe') +
           '　✕ · ' +
-          t('turn') +
+          tr('Deliver / turn around', 'Giao hàng / quay xe') +
           '<br>R2 / L2 · ' +
           t('gas') +
           ' / ' +
@@ -377,7 +392,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           '<br>↑ ↓ · ' +
           t('gear') +
           '　← → · ' +
-          t('left') +
+          tr('Indicators', 'Xi nhan') +
           '<br>□ · ' +
           t('horn') +
           '　R3 · ' +
@@ -578,6 +593,12 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       dialog.showModal()
     }
     dialog.scrollTop = 0
+    if (document.body.dataset.input === 'pad') {
+      const first = dialog.querySelector(
+        'button[data-do=resume], .offers button[aria-pressed=true], article button, .tuning input, button:not(:first-child)',
+      )
+      ;(first || dialog.querySelector('button')).focus({ preventScroll: true })
+    }
   }
   function act(k) {
     if (k === 'primary' || k === 'alternate') {
@@ -632,6 +653,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       ride.control(k)
       return
     }
+    if (k === 'bikeAction') return act(find() ? 'use' : 'turn')
     if (k === 'turn') {
       ride.turnAround()
       return
@@ -711,7 +733,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       const c = target()
       if (!c || (k === 'handoff') !== !!s.job.picked) return
       speaker = c.person
-      const result = deliver(s, shops, player)
+      if (ride.mounted && find() !== c) return
+      const result = deliver(s, shops, pos())
       if (!result) return
       route = null
       if (result === 'pickup') notify(c.person + ' · ' + t('ready'))
@@ -823,13 +846,14 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     const bike = !$('#mount').hidden && !ride.transitioning
     const preferBike =
       bike &&
+      input !== 'pad' &&
       (!available || (!route && c !== target() && distance(ride.nearby() || d, player) < distance(c, player)))
     $('#use').hidden = !!preferBike || !available
     document.body.classList.toggle('using', !$('#use').hidden)
     if (available) html('#use', key('E', '✕') + action(c))
     html(
       '#phone',
-      key('P', 'Create') + icon('phone') + (s.inbox?.length ? '<sup>' + s.inbox.length + '</sup>' : ''),
+      key('P', '△') + icon('phone') + (s.inbox?.length ? '<sup>' + s.inbox.length + '</sup>' : ''),
     )
     html('#pause', key('Esc', 'Options') + icon('pause'))
     shownCash += (s.cash - shownCash) * (1 - Math.exp(-dt * 9))
@@ -884,8 +908,10 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             : route.name
         : t(s.job.picked ? 'handoff' : 'pickup') + ' · ' + j.name
       msg = direction(aim) + ' ' + label + ' · ' + Math.ceil(dist) + ' m'
-      if (ride.mounted && dist < 2.4) msg = (Math.abs(d.speed) >= 0.16 ? t('slow') + ' · ' : '') + j.name
-      else if (!route && c === j)
+      if (ride.mounted && distance(d, j) < 2.4) {
+        const slow = !route && s.job?.picked ? tr('Stop to deliver', 'Dừng để giao hàng') : t('slow')
+        msg = (Math.abs(d.speed) >= 0.16 ? slow + ' · ' : '') + j.name
+      } else if (!route && c === j)
         msg =
           direction(j.counter || j) +
           j.name +
@@ -979,6 +1005,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     )
   }
   function localize() {
+    document.body.lang = s.vi ? 'vi' : 'en'
     for (const k of ['left', 'right', 'horn']) {
       const el = document.querySelector('[data-key=' + k + ']')
       el.innerHTML = icon(k)

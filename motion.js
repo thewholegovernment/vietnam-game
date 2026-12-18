@@ -137,7 +137,7 @@ export function embodiment(scene, camera) {
         fy =
           -1.42 +
           0.265 * p +
-          down * (1.231 - camera.position.y) +
+          down * (1.231 + d.ground - camera.position.y) +
           paddle * 0.08 * Math.max(0, Math.cos(step)) +
           0.69 * swing +
           0.095 * Math.max(0, Math.cos(phase) * side) * gait +

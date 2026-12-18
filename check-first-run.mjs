@@ -69,7 +69,8 @@ try {
         axes: [0, 0, 0, 0],
         buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })),
       }
-      Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] })
+      const idle = structuredClone(pad)
+      Object.defineProperty(navigator, 'getGamepads', { value: () => [idle, pad] })
       function hold(i, value, n = 1) {
         pad.buttons[i] = { value, pressed: value > 0.5 }
         framesFor(n)
@@ -81,12 +82,30 @@ try {
       function check(ok, name) {
         if (!ok) throw Error(name)
       }
+      press(3)
+      document.querySelector('[data-do=accept]').click()
       press(0)
       pad.axes[1] = -1
       framesFor(113)
       pad.axes[1] = 0
       framesFor(10)
+      pad.axes[0] = 1
+      framesFor(34)
+      pad.axes[0] = 0
+      framesFor(10)
+      press(0)
+      framesFor(17)
+      check(g.game.state.job?.picked, 'collect on foot')
+      pad.axes[0] = -1
+      framesFor(34)
+      pad.axes[0] = 0
+      framesFor(10)
       press(3)
+      check(document.querySelector('dialog').open, 'tap opens phone')
+      press(3)
+      check(!document.querySelector('dialog').open, 'tap closes phone')
+      hold(3, 1, 10)
+      hold(3, 0)
       framesFor(23)
       check(ride.mounted, 'triangle mount')
       const pitch = camera.rotation.x
@@ -135,7 +154,23 @@ try {
       hold(1, 1, 5)
       check(ride.drive.speed < 0, 'walk back')
       hold(1, 0, 10)
-      press(3)
+      hold(7, 0.42)
+      for (let i = 0; i < 260 && ride.drive.z > -3.35; i++) framesFor(1)
+      hold(7, 0)
+      check(g.game.state.cash === 150000 && document.querySelector('#use').hidden, 'no moving handoff')
+      hold(6, 1)
+      for (let i = 0; i < 20 && ride.drive.speed > 0; i++) framesFor(1)
+      hold(6, 0, 3)
+      check(
+        !document.querySelector('#use').hidden,
+        'handoff prompt ' + JSON.stringify([ride.drive.x, ride.drive.z]),
+      )
+      press(0)
+      framesFor(12)
+      check(ride.mounted && !g.game.state.job && g.game.state.cash === 164000, 'mounted payment')
+
+      hold(3, 1, 10)
+      hold(3, 0)
       framesFor(21)
       check(!ride.mounted, 'triangle park')
     })
@@ -170,6 +205,12 @@ try {
       press(9)
       choose('save')
       if (!localStorage.getItem('hem47.courier.1.manual')) throw Error('No manual save')
+      press(12)
+      if (!document.querySelector('dialog .offers')) throw Error('D-pad phone')
+      press(1)
+      press(17)
+      if (!document.querySelector('dialog .offers')) throw Error('Touchpad phone')
+      press(1)
       press(8)
       choose('map')
       choose('phone')
