@@ -47,6 +47,12 @@ export function welcome(s, shop, label) {
 }
 export function exchange(s, c, pickup, shop) {
   const m = remember(s, pickup ? shopId(c) : doorId(c), pickup ? 'collections' : 'deliveries')
+  if (pickup && m.fulfilled >= 2)
+    return phrase(
+      s,
+      'Khải, I started yours early. Ride safe!',
+      'Khải ơi, chị làm trước cho em rồi. Chạy cẩn thận nha!',
+    )
   if (pickup) return m.visits > 1 ? phrase(s, 'Khải, your order’s ready!', 'Khải ơi, có món rồi nè!') : ''
   const prev = m.from
   m.from = shop.name
@@ -152,6 +158,11 @@ export function conversation(s, a, rain = false, pass = false) {
   const pick = (en, vi, audio) => ({ text: phrase(s, en, vi), audio })
   if (rain || weather(s) === 'downpour')
     return pick('Take shelter here until it lets up.', 'Mưa rồi, vô đây trú đi!', 'Mưa rồi, vô đây trú đi!')
+  if (pass && m.visits >= 2 && s.reputation?.prompt >= 3)
+    return pick(
+      'Khải, I hear you’re the one to call for lunch!',
+      'Khải ơi, nghe nói giao cơm nhanh lắm hả em?',
+    )
   if (pass) {
     if (s.job) return pick('Khải! Ride safe!', 'Khải ơi, chạy xe cẩn thận nha!', 'Chạy xe cẩn thận nha!')
     if (at < 570) return pick('Khải, had breakfast yet?', 'Khải ăn sáng chưa?', 'Ăn sáng chưa?')

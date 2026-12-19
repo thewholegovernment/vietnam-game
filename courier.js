@@ -1,3 +1,4 @@
+import { instructions, standing } from './courier-trust.mjs'
 import { price, bought, welcome, exchange, canChat, conversation, recall, shopId } from './ties.mjs'
 import { order as buyServing, portions, duration } from './seated.mjs'
 import { dining } from './dining.js'
@@ -15,6 +16,7 @@ import { pay, balance as B, advance, sleep, restore, weather } from './day.mjs'
 import {
   locations,
   customers,
+  atDoor,
   dispatch,
   waitForDispatch,
   accept,
@@ -179,8 +181,11 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   function find() {
     if (ride.mounted) {
       const stop = target()
-      return stop && !ride.transitioning && Math.abs(d.speed) < 0.16 && distance(d, stop) < 2.4 ? stop : null
+      return stop && !stop.room && !ride.transitioning && Math.abs(d.speed) < 0.16 && distance(d, stop) < 2.4
+        ? stop
+        : null
     }
+    if (target()?.room && atDoor(player, target())) return target()
     if (indoors(player)) {
       const x = player.x,
         u = centre - player.z
@@ -333,6 +338,9 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             o.d +
             ' m ' +
             tr('delivery', 'giao hàng') +
+            (o.surge ? tr(' · Peak', ' · Cao điểm') : '') +
+            (o.delay ? ' · ' + o.delay + tr(' min prep', ' phút chờ') : '') +
+            (o.regular ? tr(' · Regular', ' · Khách quen') : '') +
             '</small></button>'
           )
         })
@@ -356,6 +364,15 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       ' m　 ·　' +
       money(o.price) +
       '</strong><br>' +
+      '<p>' +
+      instructions(s, customers[o.c]) +
+      '</p>' +
+      (o.familiar ? tr('Known kitchen · priority prep', 'Quán quen · ưu tiên làm món') + '<br>' : '') +
+      (o.by
+        ? tr('On-time window · ', 'Thời gian giao · ') +
+          Math.max(0, Math.ceil(o.by - s.time)) +
+          tr(' min', ' phút')
+        : '') +
       line(o.picked ? 'handoff' : 'pickup', target().name) +
       btn('cancel')
     )
@@ -510,6 +527,10 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             money(s.cash) +
             '</h2>' +
             line('gross', money(b.gross)) +
+            (b.tips ? '<p>' + tr('Tips included', 'Đã gồm tiền bo') + ' · ' + money(b.tips) + '</p>' : '') +
+            (s.reputation
+              ? '<p>' + standing(s) + ' · ' + s.reputation.prompt + tr(' on time', ' đơn đúng giờ') + '</p>'
+              : '') +
             rent() +
             '<p>' +
             t('bag') +
@@ -797,6 +818,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       selected = 0
     }
     if (k === 'cancel') {
+      if (s.job?.picked) (s.reputation ??= { prompt: 0, late: 0, cancelled: 0 }).cancelled++
       s.job = null
       waitForDispatch(s)
       unpack(s)
@@ -865,7 +887,10 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       receipt(
         $('#receipt'),
         s.cash - before,
-        t(k === 'handoff' ? 'paid' : k === 'fill' ? 'fuel' : k),
+        t(k === 'handoff' ? 'paid' : k === 'fill' ? 'fuel' : k) +
+          (k === 'handoff' && s.book.done.at(-1)?.tip
+            ? tr(' · incl. tip ', ' · gồm tiền bo ') + money(s.book.done.at(-1).tip)
+            : ''),
         t('cash') +
           ' · ' +
           money(s.cash) +
@@ -1065,6 +1090,11 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         : ''
     if (j && !s.inside) msg = msg.replace(title + ' · ', '')
     if (j && s.inside && j !== home) msg = j.name + ' · ' + Math.ceil(lengthOf(pathTo(player, j))) + ' m'
+    if (!route && s.job?.picked && j && distance(pos(), j) < 16) {
+      if (j.room)
+        msg = player.x > 8.29 && player.x < door ? direction(j.counter) + j.name : instructions(s, j)
+      else if (distance(pos(), j) > 2.4) msg += ' · ' + instructions(s, j)
+    }
     if (s.inside) msg = msg.replace(t('room') + ' · ', '')
     if (title !== previousObjective) {
       $('#target').animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1 }], 280)

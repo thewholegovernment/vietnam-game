@@ -6,8 +6,8 @@ import { movingPerson } from './cast.js'
 import { clearOf } from './garage.mjs'
 import { blackout } from './evening.js'
 
-// Both rotation variants share one stable character cache, regardless of save day.
-const names = [...new Set([...diary(1), ...diary(2)].map((p) => p.name))]
+// Include appointment variants even when loading a save late in the week.
+const names = [...new Set([...diary(1), ...diary(2), ...diary(3), ...diary(5)].map((p) => p.name))]
 export function alleyLife(scene, shade, ride, life, state, camera) {
   const animals = pets(scene, shade, ride)
   const shuttle = sculpture(({ oval, rings }) => {
@@ -54,6 +54,11 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
     }
     const m = state.time % 1440,
       events = occasion(day, m)
+    // Never close the service spur on a player or a vehicle parked at its end.
+    if (events.closure) {
+      const beyond = (p) => Math.abs(p.x - 84) < 2 && p.z < -61 && p.z > -70
+      if (beyond(eye) || ride.garage.some(beyond)) events.closure = false
+    }
     blackout.value = Number(events.outage)
     if (life.audio.street) life.audio.street.works = events.works
     const near = (x, z, d) => !state.inside && Math.hypot(eye.x - x, eye.z - z) < d
@@ -68,6 +73,8 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
       if (props[key]) props[key].visible = visible
     }
     life.temporary.length = 0
+    if (events.closure) life.temporary.push({ x: 84, z: -62.5, w: 1.58, d: 0.22 })
+    if (events.vacancy || events.taken) life.temporary.push({ x: 0.91, z: -19.65, w: 0.14, d: 0.32 })
     if (events.works) life.temporary.push({ x: 1.32, z: -18.5, w: 0.26, d: 0.81 })
     if (events.fruit) life.temporary.push({ x: 35, z: -34.63, w: 2.07, d: 0.81 })
     if (events.supper) life.temporary.push({ x: 0.83, z: -5.74, w: 0.305, d: 0.36 })
@@ -95,6 +102,7 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
           scene.add(mesh)
         }
         if (props[layer]) props[layer].visible = visible
+        if (visible && layer === 'grill') props.grill.userData.transfer?.(events.successor)
       }
     }
     const stop =

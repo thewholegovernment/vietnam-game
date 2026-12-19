@@ -22,6 +22,68 @@ export function sculpture(build) {
 const white = 0xf9eddb,
   red = 0xa5212b
 export const occasions = {
+  closure: [
+    84,
+    -62.5,
+    () => {
+      const barrier = sculpture(({ box }) => {
+        for (const x of [-1.14, 1.14]) {
+          box(0x494947, x, 0.55, 0, 0.055, 1.1, 0.055)
+          box(0x47433b, x, 0.04, 0, 0.16, 0.08, 0.43)
+        }
+        for (const y of [0.4, 0.92])
+          for (let i = -7; i <= 7; i++) box(i % 2 ? white : red, i * 0.195, y, 0, 0.195, 0.146, 0.06)
+        box(0x893620, 0, 0.67, 0.04, 1.31, 0.41, 0.04)
+        for (let i = 0; i < 7; i++) box(0x71685b, 0, 0.013, -1 - i * 0.53, 0.85, 0.026, 0.49)
+      })
+      label(barrier, ['TẠM CẤM XE', 'ĐÀO ĐƯỜNG'], 1.3, 0.4, 0, 0.67, 0.065, 0)
+      return barrier
+    },
+  ],
+  plaster: [
+    1.3,
+    -18.5,
+    () =>
+      sculpture(({ box, oval }) => {
+        box(0xb6aea0, 0.19, 1.15, 0, 0.066, 2.3, 1.57)
+        for (let i = 0; i < 4; i++) oval(0xd6c9a3, -0.08, 0.08 + i * 0.145, 0.66, 0.18, 0.092, 0.21)
+        box(0x847766, -0.15, 0.49, 0.66, 0.25, 0.032, 0.2)
+      }),
+  ],
+  vacancy: [0.91, -19.65, () => notice(false)],
+  taken: [0.91, -19.65, () => notice(true)],
+  birthday: [
+    0.83,
+    -5.74,
+    () => {
+      const cake = sculpture(({ box, oval, rings, cord }) => {
+        rings(
+          0xffeed7,
+          [
+            [0.59, 0.135],
+            [0.73, 0.135],
+            [0.74, 0.001],
+          ],
+          18,
+        )
+        for (let j = 0; j < 9; j++) {
+          const x = 0.093 * Math.sin(j * 0.698),
+            z = 0.093 * Math.cos(j * 0.698)
+          oval(0xea6570, x, 0.742, z, 0.023, 0.02, 0.023)
+          box(0x58a0ca, x, 0.794, z, 0.008, 0.085, 0.008)
+          oval(0xffbb32, x, 0.852, z, 0.009, 0.019, 0.009)
+        }
+        for (let j = 0; j < 5; j++) {
+          const z = 0.22 * Math.sin(j * 2),
+            y = 1.65 + j * 0.135,
+            x = 0.34 + 0.096 * Math.cos(j * 2)
+          cord(white, 0.003, [0.26, 0.48, 0.22], [x, y, z])
+          oval([0xf4b338, 0x56b1b7, 0xdb657e][j % 3], x, y, z, 0.112, 0.142, 0.112)
+        }
+      })
+      return cake
+    },
+  ],
   wedding: [
     1.61,
     -18.42,
@@ -246,25 +308,66 @@ export function curbProp(key) {
   })
 }
 
+function label(parent, lines, w, h, x, y, z, yaw, paper = false) {
+  if (typeof document === 'undefined') return
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = Math.round((512 * h) / w)
+  const g = canvas.getContext('2d'),
+    row = canvas.height / lines.length
+  g.fillStyle = paper ? '#f1e6c6' : '#a22013'
+  g.fillRect(0, 0, 512, canvas.height)
+  g.strokeStyle = paper ? '#403634' : '#ffe59c'
+  g.lineWidth = 4
+  g.strokeRect(6, 6, 500, canvas.height - 12)
+  g.textAlign = 'center'
+  lines.forEach((text, i) => {
+    g.fillStyle = paper ? (i ? '#203e72' : '#b31c17') : '#ffe59c'
+    g.font = (paper ? 'italic bold ' : 'bold ') + row * 0.6 + 'px ' + (paper ? 'cursive' : 'sans-serif')
+    g.save()
+    g.translate(256, row * (i + 0.74))
+    if (paper) g.rotate(-0.022 * Math.cos(i * 3))
+    g.fillText(text, 0, 0, 470)
+    g.restore()
+  })
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const board = new T.Mesh(
+    new T.PlaneGeometry(w, h),
+    paper ? new T.MeshStandardMaterial({ map }) : new T.MeshBasicMaterial({ map }),
+  )
+  board.rotation.y = yaw
+  board.position.set(x, y, z)
+  parent.add(board)
+  return board
+}
+function notice(taken) {
+  const stand = sculpture(({ box }) => {
+    box(0x685444, 0, 0.72, 0, 0.044, 1.44, 0.044)
+    box(0x564536, 0, 0.04, 0, 0.26, 0.08, 0.49)
+    box(0x90765d, -0.02, 1.31, 0, 0.04, 0.52, 0.63)
+  })
+  label(
+    stand,
+    taken ? ['ĐÃ CHO THUÊ', 'Cảm ơn!'] : ['CHO THUÊ PHÒNG', 'Có gác • WC riêng', 'Hỏi cô Nga số 47/24'],
+    0.59,
+    0.47,
+    -0.042,
+    1.31,
+    0,
+    -Math.PI / 2,
+    true,
+  )
+  return stand
+}
 function withSign(cart) {
   if (typeof document === 'undefined') return cart
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 128
-  const g = c.getContext('2d')
-  g.fillStyle = '#a22013'
-  g.fillRect(0, 0, 512, 128)
-  g.strokeStyle = g.fillStyle = '#ffe59c'
-  g.lineWidth = 4
-  g.strokeRect(6, 6, 500, 116)
-  g.font = 'bold 75px sans-serif'
-  g.textAlign = 'center'
-  g.fillText('BẮP NƯỚNG', 256, 94, 470)
-  const map = new T.CanvasTexture(c)
-  map.colorSpace = T.SRGBColorSpace
-  const board = new T.Mesh(new T.PlaneGeometry(1.04, 0.26), new T.MeshBasicMaterial({ map }))
-  board.rotation.y = Math.PI / 2
-  board.position.set(0.286, 1.75, 0)
-  cart.add(board)
+  const boards = ['BẮP NƯỚNG', 'BẮP NƯỚNG • CÔ HƯỜNG'].map((t) =>
+    label(cart, [t], 1.04, 0.26, 0.286, 1.75, 0, Math.PI / 2),
+  )
+  cart.userData.transfer = (changed) => {
+    boards[0].visible = !changed
+    boards[1].visible = changed
+  }
   return cart
 }

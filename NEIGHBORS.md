@@ -32,7 +32,7 @@ The existing resident and traffic simulations continue to run. The additional vi
 
 ## Checks
 
-Run `node check-alley-life.mjs` for the seven-day simulation. With the Vite server on port 5173, run `node check-daylife.mjs` for the browser captures and `node check-flow.mjs --rain` for street traffic. The capture script sets the clock, weather and viewpoint in an isolated browser. Pass shot names such as `produce lunch school grill` to select views. Run `node check-street-audio.mjs` to verify the bell changes ears when the listener turns and stays silent after clock jumps and on days off.
+Run `node check-alley-life.mjs` for the two-week simulation. With the Vite server on port 5173, run `node check-daylife.mjs` for the browser captures and `node check-flow.mjs --rain` for street traffic. The capture script sets the clock, weather and viewpoint in an isolated browser. Pass shot names such as `produce lunch school grill` to select views. Run `node check-street-audio.mjs` to verify the bell changes ears when the listener turns and stays silent after clock jumps and on days off.
 
 # Residents of Hẻm 47
 
@@ -192,3 +192,26 @@ No sampled pedestrian came within 49 cm of a traffic bike's center
 segment. This does not measure clearance to every moving body part.
 
 [Courier at the phở counter near Hẻm 47](review/flow-park.jpg)
+
+## Courier relationships and deliveries
+
+The phone shows peak pay in the quoted fare and the kitchen wait in game minutes. During 07:00–09:00, 11:00–13:00 and 17:00–20:00, a route over 32 m or an upstairs handoff pays an extra 3,000₫. Yến in room 202 pays a further 4,000₫ for the stairs at 47/24. Park outside, walk up, and turn left on the landing. A handoff from the street or through the wall of 201 will fail.
+
+The delivery window begins at collection. Late deliveries still pay the quoted fare. On-time apartment and repeat customers tip 3,000₫. With three more punctual deliveries than late deliveries and post-collection cancellations combined, regulars tip 5,000₫ and some first-time customers tip too. The wallet includes tips in gross pay. Kitchens where you have completed two jobs reduce their prep time by up to two minutes. Reputation and these memories survive sleep. An older save retains its contacts and starts tracking punctuality and completed kitchen jobs with this build.
+
+## Watch the first week
+
+* Days 2 and 3 show building work in Hẻm 47. On day 3 plaster goes up, then a handwritten room notice appears on days 4–6 and changes to rented on day 7.
+* On the second morning of each week from 08:45 until 11:50, a utility crew closes the far end of the short spur at x=84 off Nguyễn Kiệm. The barrier waits until the player and parked bikes have cleared the work site.
+* On the third evening of each week, look for a birthday cake and balloons at the supper table between 18:40 and 20:08.
+* From day 5, Cô Hường runs the grilled corn cart opposite the café. Look for her name on the canopy.
+
+Run `node check-courier-trust.mjs` for tips and kitchen priority, and `node check-alley-life.mjs` for the two-week schedule and closure checks. With Vite running, `node check-landing.mjs` stages a pickup and checks the stair and landing prompts. `node check-daylife.mjs barrier birthday notice successor` captures the four street scenes.
+
+## Street and landing captures
+
+![Yến waiting outside room 202](review/landing.jpg)
+![Birthday supper](review/day-birthday.jpg)
+![Rental notice](review/day-notice.jpg)
+![Cô Hường at the grill](review/day-successor.jpg)
+![Temporary closure](review/day-barrier.jpg)

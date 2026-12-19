@@ -1,7 +1,7 @@
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import { alleyLife } from './alley-life.js'
-import { diary, dismissal, schoolTrip } from './daily.mjs'
+import { curb, diary, dismissal, schoolTrip } from './daily.mjs'
 import { blackout } from './evening.js'
 const scene = new T.Scene(),
   ride = { garage: [], mounted: false },
@@ -64,10 +64,10 @@ at(1180, 6)
 assert.equal(blackout.value, 1)
 at(1191, 6)
 assert.equal(blackout.value, 0)
-for (let day = 1; day <= 7; day++) {
+for (let day = 1; day <= 14; day++) {
   state.day = day
   for (const p of [...sim.visitors].map((a) => a.p)) at(p.start + 4, p.z, p.x + 0.9)
-  if (day === 4) state.size = scene.children.length
+  if (day === 7) state.size = scene.children.length
 }
 assert.equal(scene.children.length, state.size)
 console.log('Alley routines, gestures, weather, audio cues, events and scene reuse passed')
@@ -95,7 +95,7 @@ at(1100, 4)
 assert(sim.props.hot.visible)
 at(1290, 4)
 assert(!sim.props.grill.visible && !sim.props.hot.visible)
-assert(!life.temporary.length)
+assert(!life.temporary.some((b) => b === curb.grill))
 console.log('Stall turnover, lunch queue, school runs and closing passed')
 
 // Sample routes before reactive avoidance can conceal a crossing or a sideways snap.
@@ -115,3 +115,16 @@ for (let m = dismissal; m < end; m += 0.02) {
   }
 }
 console.log('School routes keep their separation through the corner')
+state.day = 2
+assert(!at(600, -64, 84).events.closure)
+ride.garage.push({ x: 84, z: -65, yaw: 0 })
+assert(!at(600, -57, 84).events.closure)
+ride.garage.pop()
+assert(at(600, -57, 84).events.closure && sim.props.closure.visible)
+assert(life.temporary.some((b) => b.x === 84))
+assert(!at(710, -57, 84).events.closure && !life.temporary.some((b) => b.x === 84))
+state.day = 3
+assert(at(1164, -4).events.birthday && sim.props.birthday.visible)
+state.day = 5
+assert(at(1164, 4).events.successor && sim.visitors.some((a) => a.visible && a.p.name === 'Cô Hường'))
+assert(at(570, -17).events.vacancy && !sim.props.works.visible)

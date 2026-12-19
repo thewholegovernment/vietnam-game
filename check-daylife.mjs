@@ -31,10 +31,14 @@ try {
     g.game.state.inside = false
   })
   for (const args of [
-    ['produce',23.5,1.46,-4.32,24.91,.71,-6.57,420],
-    ['lunch',.18,1.48,-8,-.55,1.15,-11.3,690],
-    ['school',-3,1.46,0,-8,1.08,0,996],
-    ['grill',.37,1.34,5.19,-1,1,3,1150],
+    ['barrier', 84, 1.53, -59, 84, 0.8, -62.5, 600, 2],
+    ['birthday', -0.54, 1.37, -3.37, 0.84, 0.94, -5.74, 1164, 3],
+    ['notice', -0.38, 1.45, -19.1, 0.91, 1.2, -19.65, 555, 5],
+    ['successor', 0.3, 1.36, 5.2, -0.88, 1.04, 3.12, 1150, 5],
+    ['produce', 23.5, 1.46, -4.32, 24.91, 0.71, -6.57, 420],
+    ['lunch', 0.18, 1.48, -8, -0.55, 1.15, -11.3, 690],
+    ['school', -3, 1.46, 0, -8, 1.08, 0, 996],
+    ['grill', 0.37, 1.34, 5.19, -1, 1, 3, 1150],
     ['rally', 0.14, 1.34, 13.32, 0, 1.28, 18, 1025],
     ['tea', 0, 1.45, 7.96, 0, 0.86, 4.71, 1074],
     ['wedding', -0.53, 1.48, -14, 0.42, 1.46, -18.51, 680],
@@ -44,9 +48,10 @@ try {
     ['rain', 0, 1.45, 7.96, 0, 0.86, 4.71, 1074],
   ]) {
     if (process.argv.length > 2 && !process.argv.includes(args[0])) continue
-    const [info, url] = await page.evaluate(([name, x, y, z, tx, ty, tz, hour]) => {
+    const [info, url] = await page.evaluate(([name, x, y, z, tx, ty, tz, hour, day = 1]) => {
       const { game, locals, life, render, camera, renderer } = g
       Object.assign(game.player, { x, z })
+      game.state.day = day
       game.state.time = hour
       game.tick(0, false)
       const menu = document.querySelector('#weather')
@@ -68,12 +73,16 @@ try {
             .filter((a) => a.visible)
             .slice(0, 4)
             .map((a) => [a.p.name, a.action, a.x, a.z, a.yaw]),
+          Object.entries(locals.extras.props)
+            .filter(([, o]) => o.visible)
+            .map(([k]) => k),
           life.pool.filter((b) => b.group.visible).length,
         ],
         renderer.domElement.toDataURL('image/jpeg', 0.95),
       ]
     }, args)
-    assert(info[1].length || args[0] === 'dog', 'Empty gathering ' + args[0])
+    const prop = { barrier: 'closure', birthday: 'birthday', notice: 'vacancy', successor: 'grill' }[args[0]]
+    assert(prop ? info[2].includes(prop) : info[1].length || args[0] === 'dog', 'Empty gathering ' + args[0])
     console.log(JSON.stringify(info))
     writeFileSync('captures/day-' + args[0] + '.jpg', Buffer.from(url.split(',')[1], 'base64'))
   }

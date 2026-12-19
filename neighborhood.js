@@ -1,3 +1,4 @@
+import { floor } from './building.mjs'
 import { staffedPerson } from './cast.js'
 import { resident } from './people.js'
 import { characterMaterial } from './portrait.js'
@@ -27,12 +28,13 @@ export function neighbors(scene) {
     m.position.set(x, y, z)
     m.rotation.y = yaw
     m.updateMatrixWorld(true)
+    m.visible = false
     scene.add(m)
     return m
   }
   const attendant = add(11, 13.25, -46.82, 0.13, 0)
   const waiting = customers.map((c, i) =>
-    add(17 + (i % 2), c.counter.x, c.counter.z, 0, i % 2 ? -1.57 : 1.57),
+    add(17 + (i % 2), c.counter.x, c.counter.z, c.room ? floor : 0, c.room ? 0 : i % 2 ? -1.57 : 1.57),
   )
   const residents = [attendant, ...waiting]
   return (player, s) => {

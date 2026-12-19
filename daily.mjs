@@ -30,7 +30,7 @@ export function diary(day) {
   if (day % 3 === 1) {
     stop('Hạnh', 30, 'polo', 0.96, -17.85, Math.PI, 604, 780, 'chat', { woman: true })
     stop('Nam', 31, 'office', 0.96, -19, 0, 606, 780, 'chat')
-  } else {
+  } else if (day <= 3) {
     stop('Lợi', 39, 'worker', 0.79, -18, 1.57, 490, 672, 'work')
     stop('Tiến', 24, 'worker', 0.62, -19, 1.47, 516, 654, 'crate')
   }
@@ -80,7 +80,17 @@ export function diary(day) {
       )
     }
   }
-  stop('Chú Tư', 56, 'worn', -0.87, 4.02, Math.PI, 1055, 1290, 'setup', { next: 'work', stall: 'grill' })
+  if (day % 7 === 3) {
+    stop('Cô Nga', 46, 'lotus', 0.86, -4.28, Math.PI, 1120, 1208, 'chat', { woman: true })
+    stop('Tí', 9, 'sport', 0.81, -7.08, 0, 1122, 1208, 'watch')
+  }
+  if (day >= 5)
+    stop('Cô Hường', 43, 'batik', -0.87, 4.02, Math.PI, 1055, 1290, 'setup', {
+      woman: true,
+      next: 'work',
+      stall: 'grill',
+    })
+  else stop('Chú Tư', 56, 'worn', -0.87, 4.02, Math.PI, 1055, 1290, 'setup', { next: 'work', stall: 'grill' })
   stop('Ngân', 24, 'graphic', -0.91, 4.87, Math.PI, 1165 + jitter(5), 1192, 'buy', {
     woman: true,
     stall: 'grill',
@@ -91,7 +101,13 @@ export function occasion(day, m) {
   return {
     ...stalls(m),
     wedding: day % 3 === 1 && m >= 565 && m < 800,
-    works: day % 3 !== 1 && m >= 477 && m < 690,
+    works: day === 2 || day === 3,
+    plaster: day === 3,
+    vacancy: day >= 4 && day <= 6,
+    taken: day === 7,
+    birthday: day % 7 === 3 && m >= 1120 && m < 1208,
+    closure: day % 7 === 2 && m >= 525 && m < 710,
+    successor: day >= 5,
     fruit: m >= 350 && m < 445,
     supper: m >= 1103 && m < 1265,
     outage: day % 4 === 2 && m >= 1176 && m < 1190,
