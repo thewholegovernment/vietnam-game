@@ -36,14 +36,97 @@ export function diary(day) {
   }
   if (day % 2) stop('Chú Hải', 51, 'mechanic', 0.77, -24, -1.45, 559, 619, 'repair')
   stop('Lực', 42, 'worker', 32.5, -34.5, 1.57, 355, 441, 'crate')
+  stop('Dì Hoa', 52, 'floral', 24.94, -7.58, 0, 340, 605, 'setup', {
+    woman: true,
+    next: 'work',
+    stall: 'market',
+  })
+  stop('Chị Oanh', 37, 'batik', 24.92, -5.53, Math.PI, 390 + jitter(2), 439, 'buy', {
+    woman: true,
+    stall: 'market',
+  })
+  // Customers advance to the noodle counter as each takeaway is filled.
+  for (const [i, name] of ['Tùng', 'Huyền', 'Đạt', 'Trang', 'Hào'].entries()) {
+    const served = noon + 14 + i * 7
+    stop(
+      name,
+      24 + 3 * i,
+      ['courier', 'skirt', 'office', 'lotus', 'polo'][i],
+      -0.87,
+      -12,
+      -1.57,
+      Math.max(noon, served - 21),
+      served,
+      'phone',
+      { woman: i % 2 === 1, queue: served },
+    )
+  }
+  if (schoolDay(day)) {
+    for (const [i, name] of ['An Nhi', 'Hải Đăng', 'Anh Vinh', 'Cô Thuỷ', 'Bảo Ngọc', 'Quốc'].entries()) {
+      const ride = i === 2 || i === 3
+      const speed = ride ? 4.6 : 1.78
+      const start = dismissal + [0.3, 1, 5, 6.3, 10, 11][i]
+      stop(
+        name,
+        ride ? 38 : 10,
+        ride ? (i === 2 ? 'office' : 'floral') : 'school',
+        -10,
+        ride ? -0.39 : 0.39,
+        Math.PI / 2,
+        start,
+        start + 39 / speed,
+        ride ? 'travel' : 'walk',
+        { ride, woman: i === 0 || i === 3 || i === 4, speed },
+      )
+    }
+  }
+  stop('Chú Tư', 56, 'worn', -0.87, 4.02, Math.PI, 1055, 1290, 'setup', { next: 'work', stall: 'grill' })
+  stop('Ngân', 24, 'graphic', -0.91, 4.87, Math.PI, 1165 + jitter(5), 1192, 'buy', {
+    woman: true,
+    stall: 'grill',
+  })
   return visits
 }
 export function occasion(day, m) {
   return {
+    ...stalls(m),
     wedding: day % 3 === 1 && m >= 565 && m < 800,
     works: day % 3 !== 1 && m >= 477 && m < 690,
     fruit: m >= 350 && m < 445,
     supper: m >= 1103 && m < 1265,
     outage: day % 4 === 2 && m >= 1176 && m < 1190,
   }
+}
+
+// Market stock, the charcoal cart and their sound emitters use the same footprints.
+export const curb = {
+  market: { x: 24.98, z: -6.56, w: 0.29, d: 0.65 },
+  grill: { x: -0.87, z: 3.14, w: 0.25, d: 0.53 },
+}
+export const dismissal = 990
+export function schoolDay(day) {
+  return day % 7 !== 0
+}
+export function stalls(m) {
+  return {
+    market: m >= 340 && m < 605,
+    stock: m >= 365 && m < 560,
+    grill: m >= 1055 && m < 1290,
+    hot: m >= 1065 && m < 1275,
+  }
+}
+
+// Reconstruct trips directly from the clock, including a quarter circle into Hẻm 47.
+export function schoolTrip(p, age) {
+  const s = age * p.speed
+  const r = 1.3,
+    bend = 10 - r,
+    arc = (Math.PI * r) / 2
+  if (s < bend) return [-10 + s, p.z, Math.PI / 2]
+  if (s < bend + arc) {
+    const a = (s - bend) / r
+    return [r * (Math.sin(a) - 1), p.z + r * (Math.cos(a) - 1), Math.PI / 2 + a]
+  }
+  const t = s - bend - arc
+  return [p.z * Math.min(1, t / 2), p.z - r - t, Math.PI]
 }

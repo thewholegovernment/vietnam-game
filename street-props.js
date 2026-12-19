@@ -160,3 +160,111 @@ export const occasions = {
       }),
   ],
 }
+
+// Stock and hot coals pack independently so the vendor can set up and pack down.
+export function curbProp(key) {
+  if (key === 'market')
+    return sculpture(({ box }) => {
+      for (const s of [-1, 1]) {
+        const z = s * 0.314,
+          color = s === 1 ? 0x176250 : 0xab3423
+        for (let i = 0; i < 2; i++) {
+          const y = i * 0.246
+          box(color, 0, y + 0.018, z, 0.54, 0.035, 0.58)
+          for (const a of [-1, 1]) {
+            for (let k = 0; k < 4; k++) {
+              box(color, a * 0.26, y + 0.048 + k * 0.06, z, 0.023, 0.033, 0.58)
+              box(color, 0, y + 0.048 + k * 0.06, z + a * 0.28, 0.52, 0.033, 0.022)
+            }
+            for (const b of [-1, 1]) box(color, a * 0.246, y + 0.122, z + b * 0.265, 0.046, 0.244, 0.045)
+          }
+        }
+      }
+    })
+  if (key === 'stock')
+    return sculpture(({ oval }) => {
+      for (const s of [-1, 1])
+        for (let i = 0; i < 29; i++) {
+          const r = i < 20 ? 0.21 : 0.13,
+            a = i * 2.4
+          const x = r * Math.sin(a),
+            z = s * 0.314 + r * Math.cos(a),
+            y = 0.46 + (i >= 20 ? 0.08 : 0) + 0.025 * Math.sin(5 * i)
+          oval(
+            s === 1 ? [0xcc4922, 0xdf7429, 0xb9391c][i % 3] : [0x7a9b3c, 0x98ad50, 0x558036][i % 3],
+            x,
+            y,
+            z,
+            0.063,
+            s === 1 ? 0.061 : 0.091,
+            0.062,
+          )
+          oval(0x50602c, x, y + (s === 1 ? 0.061 : 0.091), z, 0.022, 0.009, 0.016)
+        }
+    })
+  if (key === 'grill')
+    return withSign(
+      sculpture(({ box, oval, cord }) => {
+        const steel = 0x90928a
+        box(0x24776d, 0, 0.49, 0, 0.44, 0.51, 0.96)
+        box(steel, 0, 0.76, 0, 0.49, 0.046, 1.04)
+        box(0x40332a, 0, 0.805, -0.09, 0.374, 0.064, 0.65)
+        for (const s of [-1, 1]) {
+          box(steel, 0.224, 0.49, s * 0.225, 0.013, 0.46, 0.012)
+          box(steel, s * 0.18, 0.19, -0.37, 0.033, 0.38, 0.033)
+          oval(0x282724, s * 0.212, 0.151, 0.29, 0.032, 0.15, 0.15)
+          oval(steel, s * 0.236, 0.151, 0.29, 0.014, 0.1, 0.1)
+          box(steel, -0.197, 1.29, s * 0.45, 0.024, 1.1, 0.024)
+          cord(steel, 0.014, [-0.19, 1.69, s * 0.45], [0.125, 1.84, s * 0.45])
+          box(0xa4291e, 0, 1.82, s * 0.49, 0.54, 0.093, 0.033)
+        }
+        box(0xa4291e, 0, 1.86, 0, 0.57, 0.045, 1.04)
+        for (let i = 0; i < 15; i++) box(steel, 0, 0.858, i * 0.043 - 0.392, 0.394, 0.008, 0.008)
+        for (let i = 0; i < 3; i++) {
+          oval(i === 0 ? 0x912c16 : 0xdebb74, 0.115 * i - 0.12, 0.848, 0.37, 0.047, 0.086, 0.047)
+          oval(white, 0.115 * i - 0.12, 0.95, 0.37, 0.018, 0.035, 0.018)
+        }
+      }),
+    )
+  return sculpture(({ box, oval }) => {
+    for (let i = 0; i < 24; i++)
+      oval(
+        [0xdb4812, 0x4d322a, 0xf08028][i % 3],
+        (i % 4) * 0.085 - 0.13,
+        0.84,
+        Math.floor(i / 4) * 0.1 - 0.34,
+        0.041,
+        0.012,
+        0.042,
+      )
+    for (let i = 0; i < 5; i++) {
+      const z = i * 0.12 - 0.33
+      box(0xd3aa69, 0.13, 0.904, z, 0.23, 0.009, 0.01)
+      for (let j = 0; j < 9; j++)
+        oval((j + i) % 4 ? 0xffc649 : 0xab681c, j * 0.029 - 0.14, 0.907, z, 0.021, 0.044, 0.044)
+    }
+  })
+}
+
+function withSign(cart) {
+  if (typeof document === 'undefined') return cart
+  const c = document.createElement('canvas')
+  c.width = 512
+  c.height = 128
+  const g = c.getContext('2d')
+  g.fillStyle = '#a22013'
+  g.fillRect(0, 0, 512, 128)
+  g.strokeStyle = g.fillStyle = '#ffe59c'
+  g.lineWidth = 4
+  g.strokeRect(6, 6, 500, 116)
+  g.font = 'bold 75px sans-serif'
+  g.textAlign = 'center'
+  g.fillText('BẮP NƯỚNG', 256, 94, 470)
+  const map = new T.CanvasTexture(c)
+  map.colorSpace = T.SRGBColorSpace
+  const board = new T.Mesh(new T.PlaneGeometry(1.04, 0.26), new T.MeshBasicMaterial({ map }))
+  board.rotation.y = Math.PI / 2
+  board.position.set(0.286, 1.75, 0)
+  cart.add(board)
+  return cart
+}
