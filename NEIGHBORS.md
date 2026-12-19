@@ -209,6 +209,16 @@ The delivery window begins at collection. Late deliveries still pay the quoted f
 * On the third evening of each week, look for a birthday cake and balloons at the supper table between 18:40 and 20:08.
 * From day 5, Cô Hường runs the grilled corn cart opposite the café. Look for her name on the canopy.
 
+## Trúc’s sewing window
+
+Look through the grille at 47/37 around 10:00 or 14:00 from day 8 onward. Trúc works at her machine until about 15:50 in the afternoon, then heads down the lane to join Cô Vân. She takes every seventh day off.
+
+On even workdays Bác Sáu or Bác Hai brings a bundle of trousers just before noon. They come back after the rain around 17:45, before their evening chess game. Face either person at the door to talk. The indigo bundle belongs to Bác Sáu and the ochre one belongs to Bác Hai. The same fabric goes under the needle between visits.
+
+Run `node check-alterations.mjs` to follow both visits through saves, rain and a reload. With Vite running, `node check-renovation.mjs --sewing` captures the doorstep exchanges and the window.
+
+![Trúc taking in alterations, working and returning the bundle](review/sewing.jpg)
+
 Run `node check-tenant.mjs` for Trúc’s schedule, visits and dialogue. With Vite running, `node check-renovation.mjs --tenant` exercises the talk action and checks household and conversation state on reload.
 
 Run `node check-masonry.mjs` to probe the door and window openings. With Vite running, `node check-renovation.mjs` captures each stage from the same viewpoint and reloads a day-21 save.

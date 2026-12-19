@@ -14,6 +14,8 @@ export function phase(day, minute) {
 // and upper floors stay in the static batches. Only the changing span lives here.
 export function renovation(scene, frame, width, H, { cube, plaster, metal, glass, enamel }) {
   const cache = new Map()
+  const clearPane = glass.clone()
+  clearPane.opacity = 0.055
   const e = width / 2 - 0.045,
     base = 0.153,
     top = H - 0.49
@@ -138,10 +140,21 @@ export function renovation(scene, frame, width, H, { cube, plaster, metal, glass
           const mid = (l + r) / 2
           for (const x of [l, r]) box(metal, teal, x, (y + head) / 2, 0.055, 0.068, head - y, 0.122)
           for (const h of [y + 0.028, 2.08, head - 0.025]) box(metal, teal, mid, h, 0.055, r - l, 0.058, 0.12)
-          span(glass, 0xa4c2c3, l + 0.035, r - 0.035, y + 0.04, head - 0.04, -0.025, 0.012)
-          for (let i = 1; i <= 9; i++)
-            box(metal, teal, l + (i * (r - l)) / 10, (y + head) / 2, 0.071, 0.019, head - y, 0.024)
-          for (const h of [1.2, 1.79, 2.227]) box(metal, teal, mid, h, 0.089, r - l, 0.025, 0.022)
+          span(
+            l === left ? glass : clearPane,
+            0xa4c2c3,
+            l + 0.035,
+            r - 0.035,
+            y + 0.04,
+            head - 0.04,
+            -0.025,
+            0.012,
+          )
+          const bars = l === left ? 10 : 6
+          for (let i = 1; i < bars; i++)
+            box(metal, teal, l + (i * (r - l)) / bars, (y + head) / 2, 0.071, 0.019, head - y, 0.024)
+          for (const h of [l === left ? 1.2 : 1.085, 1.79, 2.227])
+            box(metal, teal, mid, h, 0.089, r - l, 0.025, 0.022)
           for (let i = 0; i < 5; i++)
             box(metal, teal, l + ((i + 0.5) * (r - l)) / 5, 2.23, 0.078, 0.018, 0.316, 0.021, 0, 0, 0.64)
           if (l === left) {
@@ -151,7 +164,7 @@ export function renovation(scene, frame, width, H, { cube, plaster, metal, glass
             box(metal, 0xd1b87b, r - 0.086, 1.08, 0.138, 0.036, 0.212, 0.065)
           } else {
             // A gathered curtain set behind the glazing.
-            for (let i = 0; i < 12; i++)
+            for (let i = 0; i < 5; i++)
               box(
                 plaster,
                 i % 2 ? 0xd4af87 : 0xffe9be,
@@ -191,7 +204,7 @@ export function renovation(scene, frame, width, H, { cube, plaster, metal, glass
         mesh.setMatrixAt(i, m)
         mesh.setColorAt(i, new T.Color(c))
       })
-      mesh.castShadow = mesh.receiveShadow = mat !== glass
+      mesh.castShadow = mesh.receiveShadow = mat !== glass && mat !== clearPane
       root.add(mesh)
     }
     root.updateMatrixWorld(true)
@@ -199,7 +212,7 @@ export function renovation(scene, frame, width, H, { cube, plaster, metal, glass
     return root
   }
   let active
-  return (state, renderer) => {
+  function update(state, renderer, worker) {
     const key = phase(state.day, state.time % 1440)
     if (!cache.has(key)) cache.set(key, build(key))
     const next = cache.get(key)
@@ -209,10 +222,13 @@ export function renovation(scene, frame, width, H, { cube, plaster, metal, glass
       active.visible = true
       renderer.shadowMap.needsUpdate = true
     }
-    if (key === 'finished') furnish(active, frame, state)
+    if (key === 'finished') furnish(active, frame, state, worker)
     const { vacancy, taken } = active.userData
     if (vacancy) vacancy.visible = state.day < 7
     if (taken) taken.visible = state.day === 7
     return active
   }
+  const seat = new T.Vector3(0.39, 0.327, -0.89).applyMatrix4(frame)
+  update.station = { x: seat.x, y: seat.y, z: seat.z, yaw: Math.atan2(frame.elements[8], frame.elements[10]) }
+  return update
 }

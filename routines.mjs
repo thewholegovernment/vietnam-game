@@ -1,4 +1,14 @@
-import { tailor, newTenant, tenantDay, visit, moveDay } from './tenant.mjs'
+import {
+  outsideFitting,
+  client,
+  fittings,
+  alterations,
+  tailor,
+  newTenant,
+  tenantDay,
+  visit,
+  moveDay,
+} from './tenant.mjs'
 import { meeting, chessFriends } from './ties.mjs'
 import { balance } from './economy.mjs'
 import { pathTo } from './network.mjs'
@@ -242,16 +252,21 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
 function agenda(p, i, day, leased) {
   if (p === newTenant) return [{ minute: 0, place: 'h', action: 'inside' }, ...(leased ? tenantDay(day) : [])]
-  const events =
-    p.name === tailor && leased ? [...p.events, ...visit].sort((a, b) => a.minute - b.minute) : p.events
+  const detour = leased && p.name === client(day)
+  const events = detour
+    ? p.events.filter(outsideFitting)
+    : p.name === tailor && leased
+      ? [...p.events, ...visit]
+      : p.events
   const seed = i === 5 ? 4 : i
   return [
     { minute: 0, place: 'h', action: 'inside' },
+    ...(detour ? fittings : []),
     ...events.map((e) => ({
       ...e,
       minute: e.minute ? e.minute + Math.round(4 * Math.sin(seed * 13 + day * 71 + e.minute)) : 0,
     })),
-  ]
+  ].sort((a, b) => a.minute - b.minute)
 }
 function route(p, from, to) {
   const path = pathTo(from, to)
@@ -302,6 +317,7 @@ export function community(s, diningRoom) {
     agenda: [],
     day: -1,
   }))
+  const worker = roster.find((a) => a.p === newTenant)
   let clock
   function sync(a) {
     const { p, i } = a,
@@ -309,7 +325,12 @@ export function community(s, diningRoom) {
       minute = s.time % 1440
     // Sleep advances the lease, but the regular schedule rolls over at midnight.
     const leased = s.day >= moveDay
-    const shift = leased && (p === newTenant || p.name === tailor) ? 'leased:' + day : day
+    const shift =
+      leased && (p === newTenant || p.name === client(day))
+        ? 'sewing:' + day
+        : leased && p.name === tailor
+          ? 'leased:' + day
+          : day
     if (a.day !== shift) {
       a.agenda = agenda(p, i, day, leased)
       // The two retirees meet earlier for their evening game once familiar.
@@ -322,6 +343,7 @@ export function community(s, diningRoom) {
     const e = a.agenda[n],
       key = shift + ':' + n
     if (a.key === key && !(Math.abs(s.time - clock) > 45)) return
+    if (a.action === 'stitch') Object.assign(a, point(p, 'h'))
     const dest = point(p, e.place)
     if (!a.key || Math.abs(s.time - clock) > 45 || (clock === undefined && a.key !== key)) {
       const start = point(p, a.agenda[Math.max(0, n - 1)].place)
@@ -340,6 +362,8 @@ export function community(s, diningRoom) {
         m -= d
       }
     }
+    a.exchange = 0
+    a.bundle = null
     a.key = key
     a.shelter = null
     a.wet = false
@@ -371,6 +395,14 @@ export function community(s, diningRoom) {
             0.155 *
             (Math.abs(a.z - diningRoom.entry.z) < 2 ? 1 : 0)
           : 0
+      if (a.action === 'stitch') {
+        Object.assign(a, a.station || { x: 2.8, z: -19.72, yaw: -Math.PI / 2 })
+        a.floor = a.station?.y ?? 0.23
+        a.moving = false
+        a.wet = false
+        a.reaction = 0
+        continue
+      }
       if (wet && !a.wet) {
         if (a.action === 'coffee') a.shelter = { x: 0.89, z: 5.69 }
         if (bike && a.action === 'travel') a.stop = 2 + i * 0.08
@@ -515,6 +547,12 @@ export function community(s, diningRoom) {
         a.yaw = Math.atan2(peer.x - a.x, peer.z - a.z)
       }
     }
+    const today = s.day + Math.floor(s.time / 1440)
+    const customer = s.day >= moveDay && client(today)
+    if (customer) {
+      const visitor = roster.find((a) => a.p.name === customer)
+      if (alterations(s, worker, visitor, today, Math.abs(s.time - clock) > 45)) meeting(s, worker, visitor)
+    } else if (worker.bundle) worker.bundle = null
     clock = s.time
   }
   function save() {

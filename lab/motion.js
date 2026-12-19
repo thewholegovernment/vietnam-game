@@ -198,6 +198,7 @@ export function retarget(person, i, live = null) {
       grip.subVectors(goal, start).normalize()
       grip.z += 0.39
       grip.normalize()
+      if (action === 'stitch') grip.set(-side * 0.23, -0.09, 1).normalize()
       if (action === 'ride') grip.set(0, -0.06, 1).normalize()
       goal.addScaledVector(grip, -0.072)
       bend.set(0.46 * side, -1, -0.62)

@@ -132,6 +132,20 @@ function accessory(kind) {
         cord(0xffefcd, 0.002, [-0.107 * r, 0.46 + j * 0.03, 0], [0.107 * r, 0.46 + j * 0.03, 0])
       }
     }
+    if (kind === 'indigo' || kind === 'ochre') {
+      const color = kind === 'indigo' ? 0x385587 : 0xc67939
+      for (const y of [0.0, 0.045]) for (const z of [-0.122, 0.122]) oval(color, 0, y, z, 0.176, 0.028, 0.027)
+      for (const [w, h, d, y, c] of [
+        [0.338, 0.055, 0.26, 0, color],
+        [0.323, 0.048, 0.25, 0.05, color],
+        [0.305, 0.016, 0.25, 0.027, 0xead6af],
+        [0.04, 0.108, 0.265, 0.025, 0xf2e2c6],
+      ]) {
+        const panel = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color: c }))
+        panel.position.set(w < 0.1 ? 0.09 : 0, y, 0)
+        g.add(panel)
+      }
+    }
     if (kind === 'movingBox') {
       for (const [color, w, h, d, y] of [
         [0xb78350, 0.39, 0.29, 0.315, 0],
@@ -402,9 +416,18 @@ export function localModel(a, shade, motionOnly = false) {
     actor.rotation.y = yaw
     const k = a.action,
       t = time * (0.9 + 0.032 * (a.i % 6)) + a.i * 3.3
-    const sitDown = ['coffee', 'eat', 'nap', 'chess', 'greens', 'hammock', 'fan', 'feed', 'repair'].includes(
-      k,
-    )
+    const sitDown = [
+      'stitch',
+      'coffee',
+      'eat',
+      'nap',
+      'chess',
+      'greens',
+      'hammock',
+      'fan',
+      'feed',
+      'repair',
+    ].includes(k)
     const onBike = a.p.bike !== null && k === 'travel'
     sit += blend * (Number(sitDown) - sit)
     ride = a.seat ?? ride + blend * (Number(onBike) - ride)
@@ -430,7 +453,28 @@ export function localModel(a, shade, motionOnly = false) {
     let nod = 0,
       turn = 0.23 * Math.sin(t * 0.67),
       lean = 0.012 * Math.sin(t)
-    if (onBike) {
+    if (k === 'stitch') {
+      // The operator pauses between seams to turn the work.
+      const phase = time % 5.4
+      const feed = Math.min(1, phase / 4)
+      const reset = Math.sin((Math.PI * (phase - 4)) / 1.4)
+      a.feed = phase < 4 ? feed : 1 - (phase - 4) / 1.4
+      a.needle = phase < 4 ? Math.sin(phase * Math.PI * 12) : 0
+      const lift = phase < 4 ? 0 : 0.065 * reset
+      left.set(-0.112, 0.746 + lift, 0.29 + 0.112 * a.feed)
+      right.set(0.125, 0.745 + lift * 0.5, 0.27 + 0.1 * a.feed)
+      nod = 0.36 - lift * 3
+      turn = 0.01 + 0.034 * Math.sin(t * 2)
+      lean = 0.076 + 0.019 * a.feed
+    } else if (a.bundle || ['receive', 'dropoff', 'pickupClothes', 'returnClothes'].includes(k)) {
+      const reach = 0.31 + (a.exchange || 0) * 0.173
+      if (a.bundle || a.exchange) {
+        left.set(-0.161, 1.01 + idle, reach)
+        right.set(0.161, 1.01 + idle, reach)
+        if (a.bundle) put(a.bundle, 0, 0.956 + idle, reach)
+      }
+      nod = 0.14
+    } else if (onBike) {
       left.set(-0.27, 1.035, 0.36)
       right.set(0.27, 1.035, 0.36)
       lean = 0.074
@@ -555,7 +599,7 @@ export function localModel(a, shade, motionOnly = false) {
       lean = 0.18
       nod = 0.38
     }
-    if (viewer && (a.greeting || a.reaction || (dist < 2.8 && Math.sin(t * 0.41) > 0.76))) {
+    if (k !== 'stitch' && viewer && (a.greeting || a.reaction || (dist < 2.8 && Math.sin(t * 0.41) > 0.76))) {
       const delta = Math.atan2(viewer.x - a.x, viewer.z - a.z) - yaw
       turn = Math.max(-0.89, Math.min(0.89, Math.atan2(Math.sin(delta), Math.cos(delta))))
       if (a.greeting && k === 'chat') right.set(0.28 + 0.035 * Math.sin(time * 14), 1.42, 0.24)

@@ -1496,7 +1496,7 @@ export function render() {
     cells.shadows(renderer, camera)
   }
   renderer.info.reset()
-  updateRenovation(game.state, renderer)
+  updateRenovation(game.state, renderer, seamstress)
   if (game?.render()) return
   body(ride, phase, gait, game?.seated)
   ride.display()
@@ -1695,6 +1695,8 @@ export const game = courier({
   },
 })
 export const locals = districtLife({ scene, camera, ride, game, life, shade, restaurants, mobile, ok, lane })
+const seamstress = locals.roster.find((a) => a.p.address === '47/37')
+seamstress.station = updateRenovation.station
 game.persist.before = locals.save
 ride.onChange = () => {
   if (!ride.mounted)

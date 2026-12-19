@@ -86,7 +86,9 @@ export function friend(s, name) {
 }
 export function canChat(a) {
   return (
-    a.visible && !a.moving && !['inside', 'travel', 'nap', 'hammock', 'ride', 'shelter'].includes(a.action)
+    a.visible &&
+    !a.moving &&
+    !['stitch', 'inside', 'travel', 'nap', 'hammock', 'ride', 'shelter'].includes(a.action)
   )
 }
 // Individual callbacks for familiar faces between contextual lines.
@@ -159,6 +161,22 @@ export function conversation(s, a, rain = false, pass = false) {
   const pick = (en, vi, audio) => ({ text: phrase(s, en, vi), audio })
   if (rain || weather(s) === 'downpour')
     return pick('Take shelter here until it lets up.', 'Mưa rồi, vô đây trú đi!', 'Mưa rồi, vô đây trú đi!')
+  if (!pass && a.partner != null) {
+    if (a.action === 'dropoff')
+      return pick('Trúc’s taking up these trousers for me.', 'Nhờ bé Trúc lên lai cái quần này nè.')
+    if (a.action === 'pickupClothes')
+      return pick(
+        'Just right! I won’t tread on the cuffs anymore.',
+        'Vừa y luôn! Hết đạp trúng lai quần rồi.',
+      )
+    if (a.action === 'receive')
+      return pick('Come by around six tonight.', 'Cỡ sáu giờ chiều ghé lấy nghen bác.')
+    if (a.action === 'returnClothes')
+      return pick(
+        'Try them on at home. I left a little extra in the hem.',
+        'Bác về mặc thử nha, con chừa lai chút đỉnh đó.',
+      )
+  }
   const visits = s.friendships?.[pairKey(tenant, tailor)]?.count || 0
   if (name === tenant) {
     if (pass) return pick('Hi Khải! Still on deliveries?', 'Khải ơi! Còn chạy đơn hả?', 'Bữa nay khỏe không?')

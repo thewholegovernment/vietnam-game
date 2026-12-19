@@ -19,25 +19,35 @@ try {
   })
   await page.goto((process.env.BASE_URL || 'http://localhost:5173') + '/?quality=Mobile')
   mkdirSync('captures', { recursive: true })
-  for (const [name, day, hour, expected] of [
-    ['original', 1, 818, 'original'],
-    ['courses', 2, 675, 'courses'],
-    ['jambs', 2, 818, 'jambs'],
-    ['lintel', 3, 675, 'lintel'],
-    ['render', 3, 818, 'render'],
-    ['vacant', 5, 818, 'finished'],
-    ['arrival', 7, 500, 'finished'],
-    ['welcome', 7, 553, 'finished'],
-    ['rented', 7, 818, 'finished'],
-    ['sweep', 8, 378, 'finished'],
-    ['familiar', 8, 553, 'finished'],
-    ['occupied', 21, 818, 'finished'],
-    ['reload', null, null, 'finished'],
-  ]) {
+  let firstPosition
+  const sewing = process.argv.includes('--sewing')
+  for (const [name, day, hour, expected] of sewing
+    ? [
+        ['drop', 8, 716, 'finished'],
+        ['stitch', 8, 835, 'finished'],
+        ['close', 8, 836, 'finished'],
+        ['pickup', 8, 1077, 'finished'],
+        ['collected', 8, 1082, 'finished'],
+      ]
+    : [
+        ['original', 1, 818, 'original'],
+        ['courses', 2, 675, 'courses'],
+        ['jambs', 2, 818, 'jambs'],
+        ['lintel', 3, 675, 'lintel'],
+        ['render', 3, 818, 'render'],
+        ['vacant', 5, 818, 'finished'],
+        ['arrival', 7, 500, 'finished'],
+        ['welcome', 7, 553, 'finished'],
+        ['rented', 7, 818, 'finished'],
+        ['sweep', 8, 378, 'finished'],
+        ['familiar', 8, 553, 'finished'],
+        ['occupied', 21, 818, 'finished'],
+        ['reload', null, null, 'finished'],
+      ]) {
     if (process.argv.includes('--tenant') && expected !== 'finished') continue
     if (!day) await page.reload()
     const result = await page.evaluate(
-      async ([day, hour]) => {
+      async ([day, hour, name]) => {
         const { game, scene, locals, life, renderer, camera, render } = await import(
           document.querySelector('script[src*=main]').src
         )
@@ -52,10 +62,19 @@ try {
         camera.position.set(game.player.x, 1.54, game.player.z)
         camera.lookAt(2.08, 1.55, -19.99)
         camera.fov = 64
+        if (name === 'close') {
+          camera.position.set(0.94, 1.55, -19.62)
+          camera.lookAt(2.68, 1.33, -19.68)
+          camera.fov = 51
+        }
         camera.updateProjectionMatrix()
         for (let i = 0; i < 12; i++) {
           locals.update(0.05, game.player)
           life.update(0.05, null, game.state.time, locals.roster)
+        }
+        if (name === 'drop' || name === 'pickup') {
+          game.state.time += 2.9
+          for (let j = 0; j < 12; j++) locals.update(0.05, game.player)
         }
         renderer.setPixelRatio(1)
         renderer.setSize(960, 700, false)
@@ -71,6 +90,14 @@ try {
         const peer = locals.roster[a.partner]?.p.name
         return {
           day: game.state.day,
+          sewing: [
+            a.bundle,
+            locals.roster.find((o) => o.p.name === 'Bác Sáu').bundle,
+            game.state.alteration?.stage,
+            data.workpiece?.fabric.visible,
+            a.feed,
+            data.workpiece?.fabric.matrixWorld.elements[12],
+          ],
           talks: game.state.contacts?.['local:Trúc']?.talks,
           status: [a.action, peer, data.household, game.state.friendships?.['Cô Vân|Trúc']?.count || 0],
           layers: active[0].children
@@ -81,13 +108,23 @@ try {
           image: renderer.domElement.toDataURL('image/jpeg', 0.96),
         }
       },
-      [day, hour],
+      [day, hour, name],
     )
     assert.deepEqual(result.names, ['47/37 · ' + expected])
     assert.equal(result.day, day || 21)
     assert.equal(result.sign, day === 7 ? 'rented' : name === 'vacant' ? name : 'none')
     writeFileSync('captures/renovation-' + name + '.jpg', Buffer.from(result.image.split(',')[1], 'base64'))
     console.log(name, result.names, result.sign, result.status)
+    if (sewing) {
+      if (name === 'stitch') firstPosition = result.sewing[5]
+      if (name === 'close')
+        assert(Math.abs(firstPosition - result.sewing[5]) > 0.005, 'Fabric must advance in world space')
+      if (name === 'drop') assert.deepEqual(result.sewing.slice(0, 3), [null, 'indigo', 'pending'])
+      if (name === 'pickup') assert.deepEqual(result.sewing.slice(0, 3), ['indigo', null, 'received'])
+      if (name === 'collected') assert.deepEqual(result.sewing.slice(0, 3), [null, 'indigo', 'returned'])
+      if (name === 'close' || name === 'stitch')
+        assert.deepEqual(result.sewing.slice(0, 4), ['indigo', null, 'received', true])
+    }
     const phase = name === 'arrival' || name === 'welcome' ? 'moving' : day && day < 7 ? 'empty' : 'settled'
     assert.deepEqual(result.layers, phase === 'empty' ? [] : ['tenant-' + phase])
     if (name === 'welcome' || name === 'familiar') assert.equal(result.status[1], 'Cô Vân')

@@ -21,12 +21,12 @@ function sewingRoom({ box, oval, cord, rings }) {
   // Treadle table, machine arm, needle, handwheel and thread behind the grille.
   box(wood, 0.51, 0.96, -0.53, 1.12, 0.061, 0.46)
   for (const x of [0.05, 0.96]) for (const z of [-0.35, -0.69]) box(iron, x, 0.54, z, 0.04, 0.8, 0.04)
-  box(iron, 0.413, 1.019, -0.47, 0.49, 0.052, 0.22)
-  box(ivory, 0.574, 1.154, -0.47, 0.113, 0.255, 0.14)
-  box(ivory, 0.397, 1.27, -0.47, 0.451, 0.094, 0.138)
-  box(ivory, 0.214, 1.214, -0.47, 0.094, 0.141, 0.14)
-  box(iron, 0.214, 1.095, -0.47, 0.008, 0.121, 0.009)
-  oval(iron, 0.651, 1.24, -0.47, 0.028, 0.087, 0.087)
+  box(iron, 0.601, 1.019, -0.47, 0.49, 0.052, 0.22)
+  box(ivory, 0.762, 1.154, -0.47, 0.113, 0.255, 0.14)
+  box(ivory, 0.585, 1.27, -0.47, 0.451, 0.094, 0.138)
+  box(ivory, 0.402, 1.214, -0.47, 0.094, 0.141, 0.14)
+
+  oval(iron, 0.839, 1.24, -0.47, 0.028, 0.087, 0.087)
   for (let i = 0; i < 3; i++) {
     const spool = rings(
       [0xce4e33, 0xd7ab42, 0x247b6c][i],
@@ -37,7 +37,7 @@ function sewingRoom({ box, oval, cord, rings }) {
       ],
       10,
     )
-    spool.position.set(0.76 + i * 0.074, 0.99, -0.43)
+    spool.position.set(0.844 + i * 0.074, 0.99, -0.32)
   }
   // Folded fabric on a small slatted rack below the window.
   for (const x of [0.19, 0.86]) for (const z of [0.09, 0.303]) box(wood, x, 0.39, z, 0.032, 0.52, 0.032)
@@ -74,9 +74,35 @@ function sewingRoom({ box, oval, cord, rings }) {
     }
   }
 }
-export function furnish(root, frame, state) {
+function workpiece(layer) {
+  const needle = sculpture(({ box }) => box(0x494343, 0, 0, 0, 0.011, 0.115, 0.011))
+  const fabric = sculpture(({ box }) => {
+    box(0xffffff, 0, 0, 0, 0.385, 0.021, 0.32)
+    box(0x777777, -0.127, 0.011, 0, 0.01, 0.005, 0.29)
+  })
+  fabric.material = fabric.material.clone()
+  layer.add(needle, fabric)
+  return { needle, fabric }
+}
+export function furnish(root, frame, state, worker) {
   const stage = household(state)
-  if (root.userData.household === stage) return
+  if (root.userData.household !== stage) arrange(root, frame, stage)
+  const parts = root.userData.workpiece
+  if (stage !== 'settled' || !parts) return
+  const { needle, fabric } = parts
+  const running = worker?.action === 'stitch'
+  needle.position.set(0.402, 1.109 + (running ? 0.022 * (worker.needle || 0) : 0.02), -0.47)
+  needle.updateMatrixWorld()
+  fabric.visible = running
+  if (running) {
+    fabric.material.color.set(
+      worker.bundle === 'indigo' ? 0x385587 : worker.bundle === 'ochre' ? 0xc67939 : 0xbb5655,
+    )
+    fabric.position.set(0.392, 1.058, -0.55 + 0.109 * (worker.feed || 0))
+    fabric.updateMatrixWorld()
+  }
+}
+function arrange(root, frame, stage) {
   root.userData.household = stage
   for (const key of ['moving', 'settled']) {
     let layer = root.getObjectByName('tenant-' + key)
@@ -85,6 +111,7 @@ export function furnish(root, frame, state) {
       layer.name = 'tenant-' + key
       layer.applyMatrix4(frame)
       layer.add(sculpture(key === 'moving' ? cartons : sewingRoom))
+      if (key === 'settled') root.userData.workpiece = workpiece(layer)
       if (key === 'settled')
         label(layer, ['TRÚC • NHẬN MAY', 'Lên lai • Sửa đồ'], 0.61, 0.245, 0.652, 1.89, 0.126, 0, true)
       root.add(layer)
