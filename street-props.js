@@ -40,18 +40,6 @@ export const occasions = {
       return barrier
     },
   ],
-  plaster: [
-    1.3,
-    -18.5,
-    () =>
-      sculpture(({ box, oval }) => {
-        box(0xb6aea0, 0.19, 1.15, 0, 0.066, 2.3, 1.57)
-        for (let i = 0; i < 4; i++) oval(0xd6c9a3, -0.08, 0.08 + i * 0.145, 0.66, 0.18, 0.092, 0.21)
-        box(0x847766, -0.15, 0.49, 0.66, 0.25, 0.032, 0.2)
-      }),
-  ],
-  vacancy: [0.91, -19.65, () => notice(false)],
-  taken: [0.91, -19.65, () => notice(true)],
   birthday: [
     0.83,
     -5.74,
@@ -117,26 +105,6 @@ export const occasions = {
         }
         for (let j = -5; j <= 5; j++)
           oval(0xffdf85, 0, 2.69 - 0.25 * Math.cos(j * 0.27), j * 0.37, 0.04, 0.067, 0.04)
-      }),
-  ],
-  works: [
-    1.3,
-    -18.5,
-    () =>
-      sculpture(({ box, cord }) => {
-        for (let j = 0; j < 7; j++)
-          for (let k = 0; k < 5; k++)
-            box(
-              j % 2 ? 0xba633d : 0xa25738,
-              0,
-              j * 0.086 + 0.05,
-              k * 0.22 - 0.45 + 0.02 * Math.sin(j),
-              0.46,
-              0.082,
-              0.21,
-            )
-        for (let j = -2; j <= 2; j++) cord(0xb4b0a4, 0.02, [-0.1, 0, j * 0.25], [0.22, 2.35, j * 0.25])
-        for (let j = 1; j < 6; j++) box(0x957451, j * 0.05 - 0.1, j * 0.38, 0, 0.1, 0.05, 1.62)
       }),
   ],
   fruit: [
@@ -308,7 +276,7 @@ export function curbProp(key) {
   })
 }
 
-function label(parent, lines, w, h, x, y, z, yaw, paper = false) {
+export function label(parent, lines, w, h, x, y, z, yaw, paper = false) {
   if (typeof document === 'undefined') return
   const canvas = document.createElement('canvas')
   canvas.width = 512
@@ -340,25 +308,6 @@ function label(parent, lines, w, h, x, y, z, yaw, paper = false) {
   board.position.set(x, y, z)
   parent.add(board)
   return board
-}
-function notice(taken) {
-  const stand = sculpture(({ box }) => {
-    box(0x685444, 0, 0.72, 0, 0.044, 1.44, 0.044)
-    box(0x564536, 0, 0.04, 0, 0.26, 0.08, 0.49)
-    box(0x90765d, -0.02, 1.31, 0, 0.04, 0.52, 0.63)
-  })
-  label(
-    stand,
-    taken ? ['ĐÃ CHO THUÊ', 'Cảm ơn!'] : ['CHO THUÊ PHÒNG', 'Có gác • WC riêng', 'Hỏi cô Nga số 47/24'],
-    0.59,
-    0.47,
-    -0.042,
-    1.31,
-    0,
-    -Math.PI / 2,
-    true,
-  )
-  return stand
 }
 function withSign(cart) {
   if (typeof document === 'undefined') return cart

@@ -8,7 +8,7 @@ These are in-game captures from the Mobile preset. The schedule uses game time. 
 | 06:57 | Produce delivery on the main road, coffee regulars in the alley |
 | Around 08:30 | A lottery seller walking through the lane |
 | 10:00 | A motorbike repair on odd days |
-| 11:20 | Wedding canopy on day one and every third day afterward. On other mornings look for bricks and scaffolding instead. |
+| 11:20 | Wedding canopy on day one and every third day afterward. On days 2 and 3 look for the crew rebuilding the frontage at 47/37. |
 | Around 11:40 | Takeaway customers advance as the noodle counter fills orders. |
 | 13:00 | A hammock break near the badminton court |
 | 16:30 | Listen for the bell on the west lane. Pupils and riders turn into Hẻm 47 on separate paths. No dismissal every seventh day. |
@@ -201,10 +201,13 @@ The delivery window begins at collection. Late deliveries still pay the quoted f
 
 ## Watch the first week
 
-* Days 2 and 3 show building work in Hẻm 47. On day 3 plaster goes up, then a handwritten room notice appears on days 4–6 and changes to rented on day 7.
+* At 47/37, an open ground-floor porch becomes an enclosed rental room. On day 2 the folding leaves come down, the sill and lower brick courses go up, and the jambs reach full height at noon. On day 3 a concrete lintel and masonry fill the span above the openings. Plaster covers the brickwork at noon.
+* From day 4 the finished wall, tiled base, barred glass door and window, and metal hood remain. A notice hangs on the grille on days 4–6, changes to rented on day 7, then comes down. The renovation follows the saved day and time, including older saves. The room remains a private residence.
 * On the second morning of each week from 08:45 until 11:50, a utility crew closes the far end of the short spur at x=84 off Nguyễn Kiệm. The barrier waits until the player and parked bikes have cleared the work site.
 * On the third evening of each week, look for a birthday cake and balloons at the supper table between 18:40 and 20:08.
 * From day 5, Cô Hường runs the grilled corn cart opposite the café. Look for her name on the canopy.
+
+Run `node check-masonry.mjs` to probe the door and window openings. With Vite running, `node check-renovation.mjs` captures each stage from the same viewpoint and reloads a day-21 save.
 
 Run `node check-courier-trust.mjs` for tips and kitchen priority, and `node check-alley-life.mjs` for the two-week schedule and closure checks. With Vite running, `node check-landing.mjs` stages a pickup and checks the stair and landing prompts. `node check-daylife.mjs barrier birthday notice successor` captures the four street scenes.
 
@@ -212,6 +215,6 @@ Run `node check-courier-trust.mjs` for tips and kitchen priority, and `node chec
 
 ![Yến waiting outside room 202](review/landing.jpg)
 ![Birthday supper](review/day-birthday.jpg)
-![Rental notice](review/day-notice.jpg)
+![Courtyard renovation at 47/37](review/renovation.jpg)
 ![Cô Hường at the grill](review/day-successor.jpg)
 ![Temporary closure](review/day-barrier.jpg)

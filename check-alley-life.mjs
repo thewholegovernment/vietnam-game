@@ -127,4 +127,4 @@ state.day = 3
 assert(at(1164, -4).events.birthday && sim.props.birthday.visible)
 state.day = 5
 assert(at(1164, 4).events.successor && sim.visitors.some((a) => a.visible && a.p.name === 'Cô Hường'))
-assert(at(570, -17).events.vacancy && !sim.props.works.visible)
+assert(at(570, -17).events.vacancy)

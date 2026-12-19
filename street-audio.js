@@ -135,7 +135,7 @@ export function soundscape(ctx, output, noise) {
   }
   site(-2.2, 6, 1095, 1285, 'karaoke', 5)
   site(217, -78, 1110, 1300, 'karaoke', 6)
-  site(1.5, -18, 492, 648, 'hammer', 6)
+  site(1.5, -20, 492, 648, 'hammer', 6)
   site(0, 6, 320, 1090, 'sparrow', 12)
   let works = false,
     phrase = 0

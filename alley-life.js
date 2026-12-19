@@ -74,8 +74,6 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
     }
     life.temporary.length = 0
     if (events.closure) life.temporary.push({ x: 84, z: -62.5, w: 1.58, d: 0.22 })
-    if (events.vacancy || events.taken) life.temporary.push({ x: 0.91, z: -19.65, w: 0.14, d: 0.32 })
-    if (events.works) life.temporary.push({ x: 1.32, z: -18.5, w: 0.26, d: 0.81 })
     if (events.fruit) life.temporary.push({ x: 35, z: -34.63, w: 2.07, d: 0.81 })
     if (events.supper) life.temporary.push({ x: 0.83, z: -5.74, w: 0.305, d: 0.36 })
     if (events.wedding)

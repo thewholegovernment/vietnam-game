@@ -31,8 +31,8 @@ export function diary(day) {
     stop('Hạnh', 30, 'polo', 0.96, -17.85, Math.PI, 604, 780, 'chat', { woman: true })
     stop('Nam', 31, 'office', 0.96, -19, 0, 606, 780, 'chat')
   } else if (day <= 3) {
-    stop('Lợi', 39, 'worker', 0.79, -18, 1.57, 490, 672, 'work')
-    stop('Tiến', 24, 'worker', 0.62, -19, 1.47, 516, 654, 'crate')
+    stop('Lợi', 39, 'worker', 1.03, -19.67, 1.57, 490, 672, 'work')
+    stop('Tiến', 24, 'worker', 0.96, -20.58, 1.47, 516, 654, 'crate')
   }
   if (day % 2) stop('Chú Hải', 51, 'mechanic', 0.77, -24, -1.45, 559, 619, 'repair')
   stop('Lực', 42, 'worker', 32.5, -34.5, 1.57, 355, 441, 'crate')
@@ -102,7 +102,7 @@ export function occasion(day, m) {
     ...stalls(m),
     wedding: day % 3 === 1 && m >= 565 && m < 800,
     works: day === 2 || day === 3,
-    plaster: day === 3,
+    plaster: day === 3 && m >= 720,
     vacancy: day >= 4 && day <= 6,
     taken: day === 7,
     birthday: day % 7 === 3 && m >= 1120 && m < 1208,

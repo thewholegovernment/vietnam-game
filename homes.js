@@ -183,6 +183,7 @@ export function homes({
     box(0x746e5f, 0, H - 0.38, -1.229, w, 0.183, 2.37)
     for (let s of [-1, 1]) {
       box(0xa6a386, (s * w) / 2, H / 2, -1.222, 0.088, H, 2.36)
+      if (id === 37) continue // Removable folding leaves belong to the renovation.
       local(s * (w / 2 - 0.28), 0.15, -0.34, s * 0.9, () => {
         bar(0x334946, 0, 1.24, 0, 0.84, 2.48, 0.052)
         for (let j = 0; j < 12; j++) bar(0x596a62, -0.408 + j * 0.073, 1.24, 0.037, 0.032, 2.46, 0.044)
@@ -200,25 +201,28 @@ export function homes({
     stool(-0.53, -1.18, id % 2 ? 0x982e19 : 0x274896)
   }
   function belongings(id, e) {
-    const x = -e + 0.62
+    // Leave the new door swing clear. The hose stays attached to the original pillar.
+    const x = id === 37 ? 0.055 : -e + 0.62
     if ([1, 4, 9, 11, 15, 19, 24, 27, 32, 37].includes(id)) {
       for (let i of [-1, 1]) {
         orb(0x382a23, x + i * 0.091, 0.025, 0.59, 0.071, 0.021, 0.132, 0, 0.203 * i)
         orb(0x725743, x + i * 0.097, 0.052, 0.63, 0.074, 0.029, 0.048)
       }
       if (id % 2) {
-        rod(0xa57741, [x + 0.41, 0.129, 0.57], [x + 0.076, 1.43, 0.178], 0.019)
+        const broom = id === 37 ? -e + 0.39 : x + 0.41
+        const offset = id === 37 ? 0.25 : 0
+        rod(0xa57741, [broom, 0.129, 0.57 + offset], [id === 37 ? -e + 0.16 : x + 0.076, 1.43, 0.178], 0.019)
         for (let j = 0; j < 12; j++)
           rod(
             j % 2 ? 0xc49456 : 0xb08042,
-            [x + 0.377, 0.326, 0.514],
-            [x + 0.33 + j * 0.025, 0.006, 0.59],
+            [broom - 0.033, 0.326, 0.514 + offset * 0.85],
+            [broom - 0.08 + j * 0.025, 0.006, 0.59 + offset],
             0.009,
           )
         rod(0x396983, [x + 0.737, 0.011, 0.526], [x + 0.737, 0.347, 0.526], 0.162)
         rod(0x182e3c, [x + 0.737, 0.346, 0.526], [x + 0.737, 0.352, 0.526], 0.147)
         for (let j = 0; j < 5; j++)
-          put(spool, metal, 0x3c7254, x - 0.36, 0.891, 0.246 + j * 0.026, 0.167, 0.24, 0.221)
+          put(spool, metal, 0x3c7254, -e + 0.26, 0.891, 0.246 + j * 0.026, 0.167, 0.24, 0.221)
       } else {
         box(0xb88b5c, x + 0.54, 0.151, 0.611, 0.431, 0.302, 0.35)
         bar(0xceae76, x + 0.54, 0.155, 0.613, 0.064, 0.305, 0.354)

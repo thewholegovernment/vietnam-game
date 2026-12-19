@@ -1,3 +1,4 @@
+import { renovation } from './renovation.js'
 import { districtLife } from './block-life.js'
 import { pavement as pavementHeight } from './surface.mjs'
 import { tune } from './handling.mjs'
@@ -655,6 +656,7 @@ function frontRoom(id, w) {
   home.tile(0xdad6c3, 0, 0.172, -1.06, w - 0.13, 0.034, 2.13)
 }
 
+let updateRenovation
 let count = 0
 function house(w, low = false) {
   const id = ++count,
@@ -731,6 +733,14 @@ function house(w, low = false) {
       if (shop) local(0, 0, -extra, 0, () => bay(width, H, id))
       else {
         home.residence(id, width, H)
+        if (id === 37)
+          updateRenovation = renovation(scene, frame.clone(), width, H, {
+            cube,
+            plaster,
+            metal,
+            glass,
+            enamel,
+          })
         if (visit) detail(() => frontRoom(id, width))
         lights.house(H)
       }
@@ -885,7 +895,11 @@ function house(w, low = false) {
   const roof = H + floorHeight * N
   box(trim, 0, roof + 0.1, -0.47, w + 0.04, 0.22, 3.55)
   home.rooftop(id, roof, w, N && r() < 0.6)
-  if (r() < 0.84) plant(edge - 0.41, 0, 0.64, r(0.82, 1.72))
+  if (r() < 0.84) {
+    const size = r(0.82, 1.72)
+    if (id === 37) plant(edge - 0.23, 0, 0.55, 0.61)
+    else plant(edge - 0.41, 0, 0.64, size)
+  }
   if (r() < 0.44) plant(-edge + 0.36, 0, 0.6, r(0.53, 1.17))
   if (id % 4 === 2) {
     r()
@@ -1482,6 +1496,7 @@ export function render() {
     cells.shadows(renderer, camera)
   }
   renderer.info.reset()
+  updateRenovation(game.state, renderer)
   if (game?.render()) return
   body(ride, phase, gait, game?.seated)
   ride.display()

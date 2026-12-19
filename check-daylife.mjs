@@ -33,7 +33,7 @@ try {
   for (const args of [
     ['barrier', 84, 1.53, -59, 84, 0.8, -62.5, 600, 2],
     ['birthday', -0.54, 1.37, -3.37, 0.84, 0.94, -5.74, 1164, 3],
-    ['notice', -0.38, 1.45, -19.1, 0.91, 1.2, -19.65, 555, 5],
+    ['notice', -0.54, 1.55, -19.6, 2.08, 1.5, -19.95, 555, 5],
     ['successor', 0.3, 1.36, 5.2, -0.88, 1.04, 3.12, 1150, 5],
     ['produce', 23.5, 1.46, -4.32, 24.91, 0.71, -6.57, 420],
     ['lunch', 0.18, 1.48, -8, -0.55, 1.15, -11.3, 690],
@@ -73,8 +73,11 @@ try {
             .filter((a) => a.visible)
             .slice(0, 4)
             .map((a) => [a.p.name, a.action, a.x, a.z, a.yaw]),
-          Object.entries(locals.extras.props)
-            .filter(([, o]) => o.visible)
+          Object.entries({
+            ...locals.extras.props,
+            vacancy: g.scene.getObjectByName('47/37 · finished')?.userData.vacancy,
+          })
+            .filter(([, o]) => o?.visible)
             .map(([k]) => k),
           life.pool.filter((b) => b.group.visible).length,
         ],
