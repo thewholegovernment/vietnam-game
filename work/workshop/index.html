@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#182c29" />
+    <link rel="icon" href="data:," />
+    <title>Minh · Hẻm 47 motion study</title>
+    <style>*{box-sizing:border-box}body{color:#f2f1df;background:#182c29;flex-direction:column;height:100dvh;min-height:410px;margin:0;font:14px system-ui,sans-serif;display:flex}header,nav,footer,.row{align-items:center;gap:14px;display:flex}header{justify-content:space-between;padding:18px 3vw}strong{letter-spacing:-.5px;font:600 18px system-ui}small,output{letter-spacing:1.1px;color:#dfbc88;font:12px ui-monospace,monospace}main{flex:1;min-height:0;position:relative;overflow:hidden}canvas{touch-action:none;cursor:grab;width:100%;height:100%;display:block}aside{color:#173531;pointer-events:none;text-shadow:0 1px 4px #fffa;position:absolute;top:21px;left:3vw}h1{margin:0;font:italic 37px Georgia}nav{background:#102622df;border-radius:40px;justify-content:center;align-self:center;gap:2px;margin:10px auto 0;padding:5px}button,select{appearance:none;cursor:pointer;font:inherit;color:inherit;background:#ffffff0d;border:0;border-radius:24px;padding:10px 16px}select{background:#335049}nav button{background:0 0;font-size:12px}button:hover{background:#ffffff26}button[aria-pressed=true],#toggle{color:#1c322e;background:#f1cd94;font-weight:600}footer{flex-direction:column;align-items:stretch;padding:19px 3vw}.row button{flex:1}input{accent-color:#f1cd94;flex:1;min-width:60px}#toggle{flex:0 0 84px}#moves{grid-template-columns:repeat(6,1fr);gap:6px;display:grid}#hint{color:#b5c8bb;font-size:12px}@media (width<=680px){#moves{grid-template-columns:repeat(3,1fr)}button,select{padding:9px 8px;font-size:13px}footer,.row{gap:8px}footer,header{padding:12px}#hint,header small{display:none}aside{top:10px}nav{margin-top:6px}nav button{padding:8px}h1{font-size:26px}output{font-size:10px}#toggle{flex-basis:64px}}</style>
+    <script type="module" crossorigin src="./assets/index-CpLFIWhN.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>Hẻm 47　/　Gò Vấp</strong><small>CHARACTER STUDY　01</small
+      ><span id="hint">Drag to orbit　·　Scroll or pinch to zoom</span>
+    </header>
+    <main>
+      <aside>
+        <h1>Minh</h1>
+        28　·　1.72 m
+      </aside>
+    </main>
+    <nav id="angles"></nav>
+    <footer>
+      <div id="moves"></div>
+      <div class="row">
+        <button id="toggle">Pause</button
+        ><input
+          type="range"
+          id="timeline"
+          min="0"
+          max="1000"
+          value="0"
+          aria-label="Cycle position"
+        /><output></output>
+        <select id="speed" aria-label="Playback speed">
+          <option value=".25">¼ speed</option>
+          <option value=".5">½ speed</option>
+          <option selected value="1">1× speed</option>
+        </select>
+      </div>
+    </footer>
+  </body>
+</html>

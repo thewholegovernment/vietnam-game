@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<script type="module" crossorigin src="./assets/crowd-pETxlS5c.js"></script>
+<link rel="modulepreload" crossorigin href="./assets/light-BjgfAtNC.js">
+
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><link
+    rel="icon"
+    href="data:,"
+  /><title>Hẻm 47 · Crowd benchmark</title>
+  <style>*{box-sizing:border-box}body{color:#faf5e7;background:#10201e;max-width:1100px;margin:0 auto;padding:20px;font:15px system-ui}a,small{color:#edca91}h1{margin:14px 0;font:32px Georgia}header,nav{flex-wrap:wrap;align-items:center;gap:10px;display:flex}header{justify-content:space-between}button,select{color:inherit;font:inherit;cursor:pointer;background:#28413d;border:none;border-radius:6px;padding:10px}button{color:#182525;background:#edca91;font-weight:600}canvas{border-radius:8px;width:100%;margin:16px auto;display:block}p{color:#bdcfc9;line-height:1.45}section{overflow:auto}table{white-space:nowrap;text-align:right;border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #39504b;padding:10px}td:first-child,th:first-child{text-align:left}button:disabled{opacity:.55}</style>
+  <header><small>HẺM 47　 /　 GÒ VẤP</small><a href="./lab.html">Character study</a></header>
+  <h1>Crowd benchmark</h1>
+  <nav>
+    <select id="quality" aria-label="Graphics preset">
+      <option>Laptop</option>
+      <option>Mobile</option>
+      <option>Balanced</option>
+      <option>High</option>
+    </select>
+    <select id="count" aria-label="Residents">
+      <option>6</option>
+      <option selected>18</option>
+      <option>36</option>
+    </select>
+    residents
+    <select id="version" aria-label="Model">
+      <option value="adaptive">New · distance LOD</option>
+      <option value="original">Current NPCs</option>
+      <option value="full">New · full detail</option>
+    </select>
+    <button id="run">Compare all three</button>
+  </nav>
+  <div id="stage"></div>
+  <output id="status">Loading residents…</output>
+  <section>
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>FPS</th>
+          <th>Median</th>
+          <th>P95</th>
+          <th>Pose CPU</th>
+          <th>Draws</th>
+          <th>Triangles</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+  <p>
+    Keep this tab visible. Each model gets a warmup and an eight-second sample. The same activities, view and
+    resolution are used throughout. Frame intervals and pose updates are in milliseconds. This scene isolates
+    the crowd from neighborhood traffic and buildings.
+  </p>
+  <input hidden id="hour" /><output hidden id="clock"></output
+  ><input hidden type="checkbox" id="cycle" />
+</html>
