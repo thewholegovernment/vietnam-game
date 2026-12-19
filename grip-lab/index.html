@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<script type="module" crossorigin src="./assets/grips-DX7cEtpM.js"></script>
+
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+    Hẻm 47 · Grip study
+  </title>
+  <style>body{color:#e7efef;background:#152327;flex-direction:column;height:100dvh;margin:0;font:14px system-ui;display:flex}header,footer,label{flex-wrap:wrap;align-items:center;gap:8px;display:flex}header,footer{padding:12px 16px}strong,output{color:#f6cc8d}strong{margin-right:12px}select,button{color:#fff;background:#294044;border:1px solid #526768;border-radius:5px;padding:6px}input{accent-color:#f6cc8d}main{flex:1;min-height:0;position:relative}canvas{position:absolute;inset:0}aside{pointer-events:none;display:flex;position:absolute;inset:0}aside span{text-align:center;color:#fff;text-shadow:0 1px 4px #000;flex:1;padding:10px}aside span+span{border-left:1px solid #ffffff75}</style>
+  <header>
+    <strong>Hẻm 47 / Grip study</strong> <label>Cast<select id="cast"></select></label
+    ><label>Activity<select id="activity"></select></label>
+    <label
+      >Hand<select id="side">
+        <option value="-1">Right</option>
+        <option value="1">Left</option>
+      </select></label
+    >
+    <label>Pose<select id="pose"></select></label><label>Object<select id="item"></select></label>
+    <label
+      >Focus<select id="focus">
+        <option>Hand</option>
+        <option>Face</option>
+        <option>Body</option>
+      </select></label
+    >
+  </header>
+  <main>
+    <aside><span>Original</span><span>Contact rig</span></aside>
+  </main>
+  <footer>
+    <button id="play">Pause</button><button id="blend">Blend from walk</button><button id="step">+1 frame</button
+    ><input aria-label="Timeline" id="time" type="range" value="0" min="0" max="12" step=".001" />
+    <label
+      >Rate<select id="rate">
+        <option>1</option>
+        <option>0.25</option>
+        <option>0.1</option>
+      </select></label
+    >
+    <label><input type="checkbox" id="compare" checked />Compare</label>
+    <label><input type="checkbox" id="rig" />Bones & joints</label>
+    <label><input type="checkbox" id="points" />Contacts · cyan / targets · red</label>
+    <label><input type="checkbox" id="day" />Neighborhood</label>
+    <input type="range" aria-label="Sun" id="hour" min="0" max="1439" /><output id="clock"></output
+    ><input type="checkbox" id="cycle" hidden />
+  </footer>
+</html>
