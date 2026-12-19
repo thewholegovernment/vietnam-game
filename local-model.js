@@ -132,6 +132,17 @@ function accessory(kind) {
         cord(0xffefcd, 0.002, [-0.107 * r, 0.46 + j * 0.03, 0], [0.107 * r, 0.46 + j * 0.03, 0])
       }
     }
+    if (kind === 'movingBox') {
+      for (const [color, w, h, d, y] of [
+        [0xb78350, 0.39, 0.29, 0.315, 0],
+        [0xe0bb7b, 0.052, 0.293, 0.318, 0],
+        [0xf0e4cb, 0.116, 0.066, 0.319, -0.056],
+      ]) {
+        const panel = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color }))
+        panel.position.y = y
+        g.add(panel)
+      }
+    }
     if (kind === 'crate') {
       const m = new T.Mesh(
         new T.BoxGeometry(0.39, 0.22, 0.31),
@@ -442,11 +453,11 @@ export function localModel(a, shade, motionOnly = false) {
       const puff = Math.max(0, Math.sin(t * 0.8))
       right.set(0.19 - 0.15 * puff, 1 + 0.41 * puff, 0.25 - 0.054 * puff)
       put('cigarette', right.x, right.y, right.z)
-    } else if (k === 'crate') {
+    } else if (k === 'crate' || (a.p.address === '47/37' && a.goal === 'crate' && k === 'travel')) {
       const y = 0.94 + 0.09 * Math.sin(t * 2)
       left.set(-0.2, y, 0.33)
       right.set(0.2, y, 0.33)
-      put('crate', 0, y, 0.33)
+      put(a.p.address === '47/37' ? 'movingBox' : 'crate', 0, y, 0.33)
     } else if (k === 'carry') {
       left.set(-0.17, 1, 0.27)
       right.set(0.073, 1.17, 0.232)

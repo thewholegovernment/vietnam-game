@@ -26,10 +26,15 @@ try {
     ['lintel', 3, 675, 'lintel'],
     ['render', 3, 818, 'render'],
     ['vacant', 5, 818, 'finished'],
+    ['arrival', 7, 500, 'finished'],
+    ['welcome', 7, 553, 'finished'],
     ['rented', 7, 818, 'finished'],
+    ['sweep', 8, 378, 'finished'],
+    ['familiar', 8, 553, 'finished'],
     ['occupied', 21, 818, 'finished'],
     ['reload', null, null, 'finished'],
   ]) {
+    if (process.argv.includes('--tenant') && expected !== 'finished') continue
     if (!day) await page.reload()
     const result = await page.evaluate(
       async ([day, hour]) => {
@@ -58,8 +63,19 @@ try {
         const active = scene.children.filter((o) => o.name.startsWith('47/37 · ') && o.visible)
         if (day === 21) game.persist()
         const data = active[0].userData
+        const a = locals.roster.find((r) => r.p.address === '47/37')
+        if (day === 7 && hour === 553) {
+          Object.assign(game.player, { x: a.x - 1.03, z: a.z, yaw: -Math.PI / 2 })
+          game.act('use')
+        }
+        const peer = locals.roster[a.partner]?.p.name
         return {
           day: game.state.day,
+          talks: game.state.contacts?.['local:Trúc']?.talks,
+          status: [a.action, peer, data.household, game.state.friendships?.['Cô Vân|Trúc']?.count || 0],
+          layers: active[0].children
+            .filter((o) => o.name.startsWith('tenant-') && o.visible)
+            .map((o) => o.name),
           names: active.map((a) => a.name),
           sign: data.vacancy?.visible ? 'vacant' : data.taken?.visible ? 'rented' : 'none',
           image: renderer.domElement.toDataURL('image/jpeg', 0.96),
@@ -69,9 +85,14 @@ try {
     )
     assert.deepEqual(result.names, ['47/37 · ' + expected])
     assert.equal(result.day, day || 21)
-    assert.equal(result.sign, ['vacant', 'rented'].includes(name) ? name : 'none')
+    assert.equal(result.sign, day === 7 ? 'rented' : name === 'vacant' ? name : 'none')
     writeFileSync('captures/renovation-' + name + '.jpg', Buffer.from(result.image.split(',')[1], 'base64'))
-    console.log(name, result.names, result.sign)
+    console.log(name, result.names, result.sign, result.status)
+    const phase = name === 'arrival' || name === 'welcome' ? 'moving' : day && day < 7 ? 'empty' : 'settled'
+    assert.deepEqual(result.layers, phase === 'empty' ? [] : ['tenant-' + phase])
+    if (name === 'welcome' || name === 'familiar') assert.equal(result.status[1], 'Cô Vân')
+    if (name === 'welcome' || name === 'reload') assert.equal(result.talks, 1)
+    if (name === 'reload') assert.equal(result.status[3], 2)
   }
   assert.deepEqual(errors, [])
 } finally {

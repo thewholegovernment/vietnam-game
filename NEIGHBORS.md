@@ -203,9 +203,13 @@ The delivery window begins at collection. Late deliveries still pay the quoted f
 
 * At 47/37, an open ground-floor porch becomes an enclosed rental room. On day 2 the folding leaves come down, the sill and lower brick courses go up, and the jambs reach full height at noon. On day 3 a concrete lintel and masonry fill the span above the openings. Plaster covers the brickwork at noon.
 * From day 4 the finished wall, tiled base, barred glass door and window, and metal hood remain. A notice hangs on the grille on days 4–6, changes to rented on day 7, then comes down. The renovation follows the saved day and time, including older saves. The room remains a private residence.
+* On day 7 Trúc moves into 47/37. Watch for the moving box around 08:20 and meet her outside with Cô Vân around 09:15 in dry weather. Face Trúc and use the normal talk action. At noon the boxes give way to folded cloth, two pots of basil and a sewing machine behind the grille.
+* On later mornings she sweeps, walks to the café and hangs out laundry. She works down the lane beside Cô Vân in the afternoon except on her weekly day off. Their morning conversations count once per day when they actually meet. Talk to them again after a second meeting to hear about their shared work.
 * On the second morning of each week from 08:45 until 11:50, a utility crew closes the far end of the short spur at x=84 off Nguyễn Kiệm. The barrier waits until the player and parked bikes have cleared the work site.
 * On the third evening of each week, look for a birthday cake and balloons at the supper table between 18:40 and 20:08.
 * From day 5, Cô Hường runs the grilled corn cart opposite the café. Look for her name on the canopy.
+
+Run `node check-tenant.mjs` for Trúc’s schedule, visits and dialogue. With Vite running, `node check-renovation.mjs --tenant` exercises the talk action and checks household and conversation state on reload.
 
 Run `node check-masonry.mjs` to probe the door and window openings. With Vite running, `node check-renovation.mjs` captures each stage from the same viewpoint and reloads a day-21 save.
 
@@ -216,5 +220,6 @@ Run `node check-courier-trust.mjs` for tips and kitchen priority, and `node chec
 ![Yến waiting outside room 202](review/landing.jpg)
 ![Birthday supper](review/day-birthday.jpg)
 ![Courtyard renovation at 47/37](review/renovation.jpg)
+![Trúc moving into 47/37 and meeting Cô Vân](review/tenant.jpg)
 ![Cô Hường at the grill](review/day-successor.jpg)
 ![Temporary closure](review/day-barrier.jpg)

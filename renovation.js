@@ -1,3 +1,4 @@
+import { furnish } from './tenant-room.js'
 import * as T from 'three'
 import { label } from './street-props.js'
 
@@ -208,6 +209,7 @@ export function renovation(scene, frame, width, H, { cube, plaster, metal, glass
       active.visible = true
       renderer.shadowMap.needsUpdate = true
     }
+    if (key === 'finished') furnish(active, frame, state)
     const { vacancy, taken } = active.userData
     if (vacancy) vacancy.visible = state.day < 7
     if (taken) taken.visible = state.day === 7

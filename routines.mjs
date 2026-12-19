@@ -1,3 +1,4 @@
+import { tailor, newTenant, tenantDay, visit, moveDay } from './tenant.mjs'
 import { meeting, chessFriends } from './ties.mjs'
 import { balance } from './economy.mjs'
 import { pathTo } from './network.mjs'
@@ -6,6 +7,9 @@ import { clearOf } from './garage.mjs'
 // Coordinates are public thresholds and queue positions, in metres. Home is
 // private beyond the threshold. No new streets or walkable areas are implied.
 const stops = {
+  arrival: [0.83, -27.5, 0],
+  trucWindow: [0.81, -19.62, Math.PI],
+  sewing: [0.86, -6.88, 1.57],
   lien: [0.9, 3.96, 1.57],
   queue: [0.94, 5.02, 1.9],
   bread: [-0.9, 12, -1.57],
@@ -231,15 +235,19 @@ export const locals = [
     0x947ca3,
     '394:breakfast:buy 448:grocer:work 583:tea:coffee 655:fruit:work 753:h 986:grocer:work 1098:noodles:eat 1160:h',
   ),
+  newTenant,
 ]
 stops.partner = [-0.89, 8.8, 3.14]
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
-function agenda(p, i, day) {
+function agenda(p, i, day, leased) {
+  if (p === newTenant) return [{ minute: 0, place: 'h', action: 'inside' }, ...(leased ? tenantDay(day) : [])]
+  const events =
+    p.name === tailor && leased ? [...p.events, ...visit].sort((a, b) => a.minute - b.minute) : p.events
   const seed = i === 5 ? 4 : i
   return [
     { minute: 0, place: 'h', action: 'inside' },
-    ...p.events.map((e) => ({
+    ...events.map((e) => ({
       ...e,
       minute: e.minute ? e.minute + Math.round(4 * Math.sin(seed * 13 + day * 71 + e.minute)) : 0,
     })),
@@ -299,17 +307,20 @@ export function community(s, diningRoom) {
     const { p, i } = a,
       day = s.day + Math.floor(s.time / 1440),
       minute = s.time % 1440
-    if (a.day !== day) {
-      a.agenda = agenda(p, i, day)
+    // Sleep advances the lease, but the regular schedule rolls over at midnight.
+    const leased = s.day >= moveDay
+    const shift = leased && (p === newTenant || p.name === tailor) ? 'leased:' + day : day
+    if (a.day !== shift) {
+      a.agenda = agenda(p, i, day, leased)
       // The two retirees meet earlier for their evening game once familiar.
       if (chessFriends(s, p.name)) {
         for (const e of a.agenda) if (e.action === 'chess') e.minute -= 12
       }
-      a.day = day
+      a.day = shift
     }
     const n = a.agenda.findLastIndex((e) => e.minute <= minute)
     const e = a.agenda[n],
-      key = day + ':' + n
+      key = shift + ':' + n
     if (a.key === key && !(Math.abs(s.time - clock) > 45)) return
     const dest = point(p, e.place)
     if (!a.key || Math.abs(s.time - clock) > 45 || (clock === undefined && a.key !== key)) {

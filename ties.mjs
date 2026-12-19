@@ -1,3 +1,4 @@
+import { tenant, tailor, moveDay } from './tenant.mjs'
 import { balance } from './economy.mjs'
 import { weather } from './world-time.mjs'
 
@@ -158,6 +159,42 @@ export function conversation(s, a, rain = false, pass = false) {
   const pick = (en, vi, audio) => ({ text: phrase(s, en, vi), audio })
   if (rain || weather(s) === 'downpour')
     return pick('Take shelter here until it lets up.', 'Mưa rồi, vô đây trú đi!', 'Mưa rồi, vô đây trú đi!')
+  const visits = s.friendships?.[pairKey(tenant, tailor)]?.count || 0
+  if (name === tenant) {
+    if (pass) return pick('Hi Khải! Still on deliveries?', 'Khải ơi! Còn chạy đơn hả?', 'Bữa nay khỏe không?')
+    if (m.talks === 1)
+      return pick(
+        'I’m Trúc, the new seamstress in 47/37. Nice to meet you!',
+        'Em là Trúc, thợ may mới dọn vô 47/37. Chào anh nha!',
+        'Chào anh!',
+      )
+    if (s.day === moveDay)
+      return pick(
+        'The sewing machine was the hardest part to move!',
+        'Khiêng cái máy may vô là cực nhất đó anh!',
+      )
+    if (visits >= 2 && m.talks % 2 === 0)
+      return pick(
+        'Cô Vân sends me hems now. Bring that delivery bag by if the strap tears.',
+        'Cô Vân giao em lên lai quần rồi. Đứt quai túi giao hàng thì đem qua em may cho.',
+      )
+    if (a.place === 'lien')
+      return pick(
+        'One iced coffee before I start on the uniforms.',
+        'Làm ly cà phê sữa đá rồi về may đồng phục.',
+      )
+    return pick(
+      'Khải, the basil’s taking off in that little window!',
+      'Khải ơi, húng quế bên cửa sổ lên tốt ghê!',
+    )
+  }
+  if (name === tailor && visits && !pass && (a.place === 'trucWindow' || m.talks % 2 === 0))
+    return visits > 1
+      ? pick(
+          'Trúc does lovely hems. We’re sharing the school uniform orders.',
+          'Con Trúc lên lai khéo lắm. Cô chia đơn đồng phục cho nó rồi.',
+        )
+      : pick('Just met Trúc in 47/37. She sews too!', 'Cô mới quen bé Trúc ở 47/37. Nó cũng làm nghề may!')
   if (pass && m.visits >= 2 && s.reputation?.prompt >= 3)
     return pick(
       'Khải, I hear you’re the one to call for lunch!',
