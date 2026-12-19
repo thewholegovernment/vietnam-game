@@ -4,12 +4,16 @@ These are in-game captures from the Mobile preset. The schedule uses game time. 
 
 | When to visit | What to look for |
 | --- | --- |
+| 05:40–10:05 | Produce crates at the market. Stock arrives at 06:05 and clears at 09:20. |
 | 06:57 | Produce delivery on the main road, coffee regulars in the alley |
 | Around 08:30 | A lottery seller walking through the lane |
 | 10:00 | A motorbike repair on odd days |
 | 11:20 | Wedding canopy on day one and every third day afterward. On other mornings look for bricks and scaffolding instead. |
+| Around 11:40 | Takeaway customers advance as the noodle counter fills orders. |
 | 13:00 | A hammock break near the badminton court |
+| 16:30 | Listen for the bell on the west lane. Pupils and riders turn into Hẻm 47 on separate paths. No dismissal every seventh day. |
 | 17:05 | Badminton in dry weather. Approach on a bike and the children clear the lane. |
+| 17:35–21:30 | The grilled corn cart sets up across from the café. Listen for the grill from 17:45 to 21:15. |
 | 17:54 | Coffee on low stools across from Cà Phê Hẻm |
 | 19:24 | Supper outside the shop and an onlooker near the chess game |
 | 19:36–19:50 | On day two and every fourth day afterward, local lights and entertainment cut out. Headlights still work. |
@@ -28,7 +32,7 @@ The existing resident and traffic simulations continue to run. The additional vi
 
 ## Checks
 
-Run `node check-alley-life.mjs` for the seven-day simulation. With the Vite server on port 5173, run `node check-daylife.mjs` for the browser captures and `node check-flow.mjs --rain` for street traffic. The capture script sets the clock, weather and viewpoint in an isolated browser. Pass a shot name such as `tea` to render just one view.
+Run `node check-alley-life.mjs` for the seven-day simulation. With the Vite server on port 5173, run `node check-daylife.mjs` for the browser captures and `node check-flow.mjs --rain` for street traffic. The capture script sets the clock, weather and viewpoint in an isolated browser. Pass shot names such as `produce lunch school grill` to select views. Run `node check-street-audio.mjs` to verify the bell changes ears when the listener turns and stays silent after clock jumps and on days off.
 
 # Residents of Hẻm 47
 

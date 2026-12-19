@@ -1,6 +1,7 @@
 import * as T from 'three'
 import assert from 'node:assert/strict'
 import { alleyLife } from './alley-life.js'
+import { diary, dismissal, schoolTrip } from './daily.mjs'
 import { blackout } from './evening.js'
 const scene = new T.Scene(),
   ride = { garage: [], mounted: false },
@@ -96,3 +97,21 @@ at(1290, 4)
 assert(!sim.props.grill.visible && !sim.props.hot.visible)
 assert(!life.temporary.length)
 console.log('Stall turnover, lunch queue, school runs and closing passed')
+
+// Sample routes before reactive avoidance can conceal a crossing or a sideways snap.
+const trips = diary(1).filter((p) => p.speed)
+const end = Math.max(...trips.map((p) => p.end))
+for (let m = dismissal; m < end; m += 0.02) {
+  const positions = []
+  for (const p of trips) {
+    if (m < p.start || m >= p.end) continue
+    const age = m - p.start
+    const [x, z] = schoolTrip(p, age)
+    const [u, v] = schoolTrip(p, age + 0.02)
+    assert(Math.hypot(x - u, z - v) <= p.speed * 0.02001, 'Jump at the school turn')
+    for (const other of positions)
+      assert(Math.hypot(x - other.x, z - other.z) > 0.75, p.name + ' cuts across ' + other.name)
+    positions.push({ x, z, name: p.name })
+  }
+}
+console.log('School routes keep their separation through the corner')

@@ -119,14 +119,16 @@ export function stalls(m) {
 // Reconstruct trips directly from the clock, including a quarter circle into Hẻm 47.
 export function schoolTrip(p, age) {
   const s = age * p.speed
-  const r = 1.3,
-    bend = 10 - r,
+  // Concentric paths keep each lane offset through the bend and onto the straight.
+  const center = 1.5,
+    r = center + p.z,
+    bend = 10 - center,
     arc = (Math.PI * r) / 2
   if (s < bend) return [-10 + s, p.z, Math.PI / 2]
   if (s < bend + arc) {
     const a = (s - bend) / r
-    return [r * (Math.sin(a) - 1), p.z + r * (Math.cos(a) - 1), Math.PI / 2 + a]
+    return [r * Math.sin(a) - center, r * Math.cos(a) - center, Math.PI / 2 + a]
   }
   const t = s - bend - arc
-  return [p.z * Math.min(1, t / 2), p.z - r - t, Math.PI]
+  return [p.z, -center - t, Math.PI]
 }
