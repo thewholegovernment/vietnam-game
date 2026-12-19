@@ -1,3 +1,4 @@
+import { inhabited } from './domestic.mjs'
 import { wind } from './garden.js'
 import * as T from 'three'
 
@@ -177,19 +178,149 @@ export function homes({
       sign(0.44, roof + 1.1, -0.595, 0.65, 0.199, '#1d4b8e', 'white', 'BỒN NƯỚC')
     }
   }
+  function familyRoom(id, w, H) {
+    const wood = id === 25 ? 0x874c30 : id === 6 ? 0x455655 : 0x8e6145
+    const trim = id === 15 ? 0x36625b : id === 17 ? 0x80523b : 0x315057
+    // The two narrower homes have a central open sash between sliding gates.
+    if (id === 15 || id === 17) {
+      tile(id === 15 ? 0x90baab : 0xe4be92, 0, 0.374, -0.02, 0.65, 0.47, 0.148)
+      bar(trim, 0, 0.626, 0, 0.73, 0.053, 0.209)
+      for (const x of [-0.335, 0.335]) bar(trim, x, 1.38, -0.015, 0.042, 2.48, 0.08)
+      bar(trim, 0, 2.22, 0, 0.72, 0.048, 0.085)
+      for (let i = -2; i <= 2; i++) bar(trim, 0.118 * i, 2.42, 0, 0.014, 0.39, 0.022)
+      for (const side of [-1, 1]) {
+        const x = side * (w / 2 - 0.118)
+        for (let j = 0; j < 5; j++) bar(trim, x - side * 0.025 * j, 1.38, 0.02 - 0.079 * j, 0.108, 2.46, 0.03)
+      }
+      bar(trim, 0, 2.637, 0, w, 0.075, 0.13)
+      box(0xe9d7ac, 0, (2.67 + H - 0.42) / 2, -0.025, w, H - 3.09, 0.105)
+    }
+    bar(ivory, 0, H - 0.83, -2.206, 0.914, 0.088, 0.074)
+    // Worn woven mat, hanging wall clock and a shelf of household things.
+    const mat = id === 25 ? 0x497572 : id === 6 ? 0x715945 : 0xaf763d
+    if (id !== 6) {
+      bar(mat, 0, 0.156, -0.94, 1.64, 0.006, 1.27)
+      for (const side of [-1, 1])
+        for (let k = 0; k < 2; k++)
+          bar(0xd6b682, 0, 0.16, -0.94 + side * (0.585 - k * 0.035), 1.588, 0.002, 0.014)
+    }
+    const clockX = id === 25 ? 1.14 : id === 6 ? -1.18 : -0.94
+    orb(trim, clockX, 1.49, -2.214, 0.19, 0.19, 0.032)
+    orb(ivory, clockX, 1.49, -2.184, 0.167, 0.167, 0.014)
+    for (const a of [0, 0.52, 1.05, 1.57, 2.09, 2.62])
+      for (const s of [-1, 1])
+        bar(
+          dark,
+          clockX + s * 0.146 * Math.sin(a),
+          1.49 + s * 0.146 * Math.cos(a),
+          -2.168,
+          0.009,
+          0.018,
+          0.006,
+          0,
+          0,
+          -a,
+        )
+    rod(dark, [clockX, 1.49, -2.159], [clockX + 0.063, 1.548, -2.159], 0.009)
+    rod(dark, [clockX, 1.49, -2.159], [clockX - 0.046, 1.598, -2.159], 0.006)
+    if (id === 25) {
+      // School satchel and pencil tin
+      const blue = 0x245386
+      bar(blue, 1.03, 0.385, -1.37, 0.316, 0.41, 0.165)
+      bar(0x477cac, 1.03, 0.312, -1.268, 0.267, 0.178, 0.076)
+      bar(0xe4d39f, 1.03, 0.376, -1.226, 0.214, 0.018, 0.009)
+      for (const s of [-1, 1])
+        rod(blue, [1.03 + s * 0.077, 0.55, -1.37], [1.03 + s * 0.055, 0.65, -1.37], 0.014)
+      bar(blue, 1.03, 0.65, -1.37, 0.121, 0.021, 0.021)
+      bar(0xae432c, 0.071, 0.757, -1.241, 0.089, 0.112, 0.085)
+      for (let i = 0; i < 4; i++)
+        rod(
+          [ivory, blue, 0x387650, 0xde9232][i],
+          [0.071, 0.782, -1.231],
+          [0.013 + 0.036 * i, 0.893 + 0.023 * Math.sin(i), -1.244],
+          0.007,
+        )
+    } else if (id === 6) {
+      for (let j = 0; j < 2; j++)
+        for (let i = 0; i < 3; i++)
+          put(spool, metal, dark, -0.91 + 0.45 * j, 0.387, -1.98 + i * 0.074, 0.212, 0.212, 0.212)
+      for (const y of [0.255, 0.46, 0.665]) bar(0xadada9, 0.62, y, -1.722, 0.28, 0.029, 0.034)
+    } else {
+      // Insulated flask and glasses
+      rod(id === 17 ? 0x38698d : 0xad432e, [0.69, 0.945, -1.99], [0.69, 1.234, -1.99], 0.069)
+      rod(ivory, [0.69, 1.234, -1.99], [0.69, 1.295, -1.99], 0.062)
+      for (let j = 0; j < 3; j++)
+        rod(ivory, [0.12 + j * 0.096, 0.939, -1.916], [0.12 + j * 0.096, 1.027, -1.916], 0.033)
+    }
+    // Low table, tiled skirting, back wall storage.
+    bar(wood, 0, 0.675, -0.94, 0.63, 0.052, 0.76)
+    for (const s of [-1, 1]) {
+      for (const k of [-1, 1]) bar(wood, s * 0.245, 0.409, -0.94 + k * 0.305, 0.04, 0.5, 0.044)
+      tile(id === 25 ? 0x9bc8bd : 0xb9c8b4, s * (w / 2 - 0.055), 0.38, -1.22, 0.027, 0.46, 2.25)
+    }
+    const shelf = id === 6 ? 1.15 : id === 15 ? -0.55 : 0
+    bar(wood, shelf, 1.83, -2.13, id === 6 ? 0.78 : id === 15 ? 1.13 : w - 0.22, 0.065, 0.26)
+    if (id === 6 || id === 15) {
+      for (let i = 0; i < 4; i++) {
+        const x = shelf - 0.24 + i * 0.16
+        rod(id === 6 ? 0x5e686c : 0xf7e2bc, [x, 1.865, -2.126], [x, 2.055, -2.126], 0.062)
+        rod(i % 2 ? 0x98241f : 0xc3ab57, [x, 2.055, -2.126], [x, 2.094, -2.126], 0.065)
+      }
+    } else
+      for (let i = 0; i < (id === 25 ? 15 : 7); i++) {
+        const h = 0.14 + 0.11 * Math.abs(Math.sin(i + id))
+        const x = (id === 25 ? -0.99 : 0.31) + i * 0.067
+        bar([0x8d4133, 0xf5dfae, 0x497063, 0x314357][(i + id) % 4], x, 1.865 + h / 2, -2.145, 0.061, h, 0.143)
+        bar(ivory, x, 1.922, -2.071, 0.046, 0.018, 0.005)
+      }
+    if (id === 25) {
+      sign(0, 1.34, -2.203, 1.58, 0.648, '#245449', '#f7eed6', 'BẢNG CỬU CHƯƠNG', '6 × 7 = 42     7 × 8 = 56')
+      for (let i = 0; i < 5; i++)
+        bar(i % 2 ? 0xe6c77e : 0x447c83, -0.68, 0.19 + i * 0.056, -1.89, 0.29, 0.05, 0.24)
+      bar(0x965438, 0.72, 0.51, -1.99, 0.59, 0.72, 0.39)
+      for (const s of [-1, 1]) orb(0xd5ac6b, 0.72 + s * 0.07, 0.65, -1.78, 0.026, 0.026, 0.023)
+    } else if (id === 6) {
+      bar(0x805133, 0, 1.21, -2.196, 1.67, 0.94, 0.069)
+      for (let i = 0; i < 8; i++) {
+        const x = -0.68 + i * 0.19
+        bar(0xb5b9b9, x, 1.35, -2.129, 0.023, 0.36, 0.03)
+        bar(i % 2 ? 0xc9532c : 0x343639, x, 1.18, -2.128, 0.054, 0.165, 0.042)
+      }
+      for (let i = 0; i < 3; i++)
+        bar(i % 2 ? 0x434244 : 0xb24127, 0.62, 0.255 + i * 0.205, -1.93, 0.71, 0.197, 0.389)
+    } else {
+      bar(wood, 0, 0.546, -2.02, 1.86, 0.78, 0.44)
+      for (let i = -1; i <= 1; i++) {
+        bar(0x61412d, i * 0.59, 0.54, -1.786, 0.54, 0.69, 0.032)
+        orb(0xd8b074, i * 0.59 + 0.18, 0.68, -1.755, 0.025, 0.025, 0.022)
+      }
+      if (id === 15) {
+        orb(0xebe8da, -0.486, 1.064, -2.002, 0.174, 0.165, 0.182)
+        bar(0x673935, -0.486, 1.208, -2, 0.247, 0.039, 0.21)
+        for (let i = 0; i < 4; i++) orb(0xc1d671, 0.372 + i * 0.08, 0.993, -1.977, 0.06, 0.06, 0.06)
+        sign(0.26, 1.49, -2.21, 0.42, 0.49, '#f8edd6', '#c24634', 'PHÚC', 'BÌNH AN')
+      } else {
+        bar(0x312c28, 0, 1.34, -2.188, 1.113, 0.684, 0.069)
+        bar(0x376071, 0, 1.34, -2.144, 1.06, 0.628, 0.03)
+        for (let i = 0; i < 4; i++)
+          bar(i % 2 ? 0xcf9162 : 0x8da78c, 0.599, 0.973 + i * 0.038, -1.99, 0.279, 0.037, 0.198)
+      }
+    }
+  }
   function residence(id, w, H) {
     box(0x8e8a72, 0, H / 2, -2.36, w, H, 0.16)
     tile(0xbcb59e, 0, 0.082, -1.19, w, 0.14, 2.53)
     box(0x746e5f, 0, H - 0.38, -1.229, w, 0.183, 2.37)
     for (let s of [-1, 1]) {
       box(0xa6a386, (s * w) / 2, H / 2, -1.222, 0.088, H, 2.36)
-      if (id === 37) continue // Removable folding leaves belong to the renovation.
+      if (id === 37 || id === 15 || id === 17) continue // Removable folding leaves belong to the renovation.
       local(s * (w / 2 - 0.28), 0.15, -0.34, s * 0.9, () => {
         bar(0x334946, 0, 1.24, 0, 0.84, 2.48, 0.052)
         for (let j = 0; j < 12; j++) bar(0x596a62, -0.408 + j * 0.073, 1.24, 0.037, 0.032, 2.46, 0.044)
         bar(0x506660, 0, 0.411, 0.061, 0.828, 0.74, 0.053)
       })
     }
+    if (inhabited(id)) return familyRoom(id, w, H)
     bar(0x453731, -0.513, 1.172, -2.21, 0.848, 2.09, 0.076)
     bar(0x47312a, 0.52, 0.524, -1.916, 0.926, 0.716, 0.509)
     bar(0x82251a, 0.52, 1.258, -2.136, 0.797, 0.712, 0.086)

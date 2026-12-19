@@ -1,3 +1,4 @@
+import { inhabited, locateRoom } from './domestic.mjs'
 import { renovation } from './renovation.js'
 import { districtLife } from './block-life.js'
 import { pavement as pavementHeight } from './surface.mjs'
@@ -672,7 +673,7 @@ function house(w, low = false) {
     style = Math.floor(r(0, 4)),
     width = w - r(0.55, 1.1)
   const state = seed
-  const open = shop || [4, 9, 11, 19, 24, 32, 37].includes(id)
+  const open = shop || inhabited(id) || [4, 9, 11, 19, 24, 32, 37].includes(id)
   const visit = [3, 4, 11, 13, 24, 33].includes(id)
   const extra = visit && shop ? 1.34 : 0
   if (id === 24) {
@@ -732,6 +733,7 @@ function house(w, low = false) {
         box(wall, (i * (w + width)) / 4, H / 2, -1.32 - extra / 2, (w - width) / 2, H, 2.29 + extra)
       if (shop) local(0, 0, -extra, 0, () => bay(width, H, id))
       else {
+        if (inhabited(id)) locateRoom(id, frame)
         home.residence(id, width, H)
         if (id === 37)
           updateRenovation = renovation(scene, frame.clone(), width, H, {
@@ -742,7 +744,7 @@ function house(w, low = false) {
             enamel,
           })
         if (visit) detail(() => frontRoom(id, width))
-        lights.house(H)
+        lights.house(H, !inhabited(id))
       }
     } else box(wall, 0, H / 2, -D / 2 - 0.23, w, H, D)
     home.front(id, w, width, H)

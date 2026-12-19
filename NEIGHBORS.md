@@ -233,3 +233,18 @@ Run `node check-courier-trust.mjs` for tips and kitchen priority, and `node chec
 ![Trúc moving into 47/37 and meeting Cô Vân](review/tenant.jpg)
 ![Cô Hường at the grill](review/day-successor.jpg)
 ![Temporary closure](review/day-barrier.jpg)
+
+## Life through the open doors
+
+These are private homes. Stand in the lane and look in. Times are approximate because the residents walk to their seats and can be delayed. Follow them back outside to hear about the people they met.
+
+| Address | Time | What to watch |
+| --- | --- | --- |
+| 47/15 | 11:30 and 12:20 | Cô Vân sorts herbs. Huyền joins her for lunch on odd days. |
+| 47/17 | 18:15 and 20:00 | Huyền works in her notebook and later reads by the window. On even days she eats lunch here. |
+| 47/25 | 12:20, 18:25 and 20:15 | Chị Hà and Bé An eat together, work through a lesson, then sit down again to write and read. |
+| 47/6 | 18:40 | Chú Lâm works on a desk fan. Anh Vũ visits for tea on even days. |
+
+The seats and doorway paths follow each building’s placement. Residents take the usual street routes before entering, and only share a memory if both actually sit down. Run `node check-households.mjs` for continuous schedules, seating, dialogue and save restoration. With Vite running, `node check-homes.mjs` captures all four rooms in Chromium on the Mobile preset.
+
+![Four front rooms in Hẻm 47](review/households.jpg)

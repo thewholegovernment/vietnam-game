@@ -1,3 +1,4 @@
+import { inhabitedResident, rooms, domesticAgenda, roomPath } from './domestic.mjs'
 import {
   outsideFitting,
   client,
@@ -83,19 +84,19 @@ export const locals = [
     49,
     'tailor',
     '47/15',
-    0.93,
-    15,
+    -0.91,
+    -20.36,
     1.12,
     0x964650,
-    '337:h:water 373:fruit:buy 403:h:greens 426:bread:buy 447:corner:chat 487:shop:work 623:veg:buy 665:h:greens 700:h:eat 752:h 784:h:feed 809:h 960:shop:work 1070:bread:buy 1100:h 1156:lien:buy 1198:h',
+    '337:h:water 373:fruit:buy 403:h:greens 426:bread:buy 447:corner:chat 487:shop:work 623:veg:buy 651:h:greens 700:h:eat 752:h 784:h:feed 809:h 960:shop:work 1070:bread:buy 1100:h 1156:lien:buy 1198:h',
   ),
   profile(
     'Huyền',
     29,
     'accountant',
     '47/17',
-    -0.93,
-    17,
+    -0.91,
+    -28,
     1.37,
     0x55769b,
     '385:h:laundry 413:queue:phone 425:lien:buy 432:marketHome:work 677:customer:buy 703:h:eat 755:marketHome:work 840:queue:buy 929:marketHome:work 1024:fruit:buy 1050:h:collect 1111:breakfast:eat 1170:h',
@@ -117,8 +118,8 @@ export const locals = [
     35,
     'teacher',
     '47/25',
-    -0.93,
-    24,
+    0.91,
+    11.04,
     1.15,
     0xc28658,
     '394:h:phone 418:school:chat 470:school:work 672:bread:buy 700:h 772:school:work 999:h:phone 1038:grocer:buy 1072:h 1130:parent:chat 1180:h',
@@ -128,8 +129,8 @@ export const locals = [
     8,
     'pupil',
     '47/25',
-    -0.9,
-    24.6,
+    0.9,
+    12.47,
     1.15,
     0xf1e8d6,
     '418:class:chat 470:class 672:h 772:class 999:h 1130:child:chat 1180:h',
@@ -139,8 +140,8 @@ export const locals = [
     55,
     'mechanic',
     '47/6',
-    0.92,
-    -5,
+    -0.92,
+    25.59,
     1.13,
     0x405775,
     '349:h:sweep 379:breakfast:buy 416:h:repair 536:queue:buy 571:h:work 682:noodles:eat 738:h:nap 940:h:smoke 953:h:wash 1062:h:repair 1140:corner:chat 1210:h',
@@ -253,11 +254,12 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 function agenda(p, i, day, leased) {
   if (p === newTenant) return [{ minute: 0, place: 'h', action: 'inside' }, ...(leased ? tenantDay(day) : [])]
   const detour = leased && p.name === client(day)
+  const homeEvents = domesticAgenda(p, day)
   const events = detour
     ? p.events.filter(outsideFitting)
     : p.name === tailor && leased
-      ? [...p.events, ...visit]
-      : p.events
+      ? [...homeEvents, ...visit]
+      : homeEvents
   const seed = i === 5 ? 4 : i
   return [
     { minute: 0, place: 'h', action: 'inside' },
@@ -290,21 +292,24 @@ function route(p, from, to) {
 }
 export function community(s, diningRoom) {
   function point(p, key) {
+    if (rooms[key]) return rooms[key]
     if (diningRoom && key === 'noodles') return diningRoom
     const [x, z, yaw] = key === 'h' ? p.home : stops[key]
     return { x, z, yaw }
   }
   function journey(p, start, end) {
-    if (!diningRoom) return route(p, start, end)
-    const { entry, aisle } = diningRoom
-    const leaving = dist(start, diningRoom) < 1.5
-    const entering = end === diningRoom
-    if (entering && leaving) return [start, end]
-    return [
-      ...(leaving ? [start, aisle] : []),
-      ...route(p, leaving ? entry : start, entering ? entry : end),
-      ...(entering ? [aisle, end] : []),
-    ]
+    return roomPath(start, end, (start, end) => {
+      if (!diningRoom) return route(p, start, end)
+      const { entry, aisle } = diningRoom
+      const leaving = dist(start, diningRoom) < 1.5
+      const entering = end === diningRoom
+      if (entering && leaving) return [start, end]
+      return [
+        ...(leaving ? [start, aisle] : []),
+        ...route(p, leaving ? entry : start, entering ? entry : end),
+        ...(entering ? [aisle, end] : []),
+      ]
+    })
   }
 
   const roster = locals.map((p, i) => ({
@@ -341,7 +346,7 @@ export function community(s, diningRoom) {
     }
     const n = a.agenda.findLastIndex((e) => e.minute <= minute)
     const e = a.agenda[n],
-      key = shift + ':' + n
+      key = shift + ':' + n + (inhabitedResident(p) ? ':room:' + e.place + ':' + e.action : '')
     if (a.key === key && !(Math.abs(s.time - clock) > 45)) return
     if (a.action === 'stitch') Object.assign(a, point(p, 'h'))
     const dest = point(p, e.place)
@@ -403,7 +408,10 @@ export function community(s, diningRoom) {
         a.reaction = 0
         continue
       }
-      if (wet && !a.wet) {
+      const room = rooms[a.place]
+      const inDoor = room || a.path[0]?.door || a.path[0]?.room
+      if (inDoor) a.floor = 0.153 * Math.min(1, Math.max(0, (Math.abs(a.x) - 1.8) * 2.7))
+      if (wet && !a.wet && !inDoor) {
         if (a.action === 'coffee') a.shelter = { x: 0.89, z: 5.69 }
         if (bike && a.action === 'travel') a.stop = 2 + i * 0.08
         if (!bike && ['travel', 'chat', 'stretch'].includes(a.action)) {
@@ -415,7 +423,7 @@ export function community(s, diningRoom) {
         }
         a.dry = 0
       }
-      a.wet = wet
+      a.wet = wet && !inDoor
       if (!wet && a.shelter && (a.dry += dt) > 1 + i * 0.41) {
         a.shelter = null
         a.path = journey(p, { x: a.x, z: a.z }, a.dest).slice(1)
@@ -455,7 +463,7 @@ export function community(s, diningRoom) {
       while (budget > 0) {
         const q = a.shelter || a.path[0]
         if (!q) {
-          if (a.place === 'tea' || a.place === 'noodles') Object.assign(a, a.dest)
+          if (room || a.place === 'tea' || a.place === 'noodles') Object.assign(a, a.dest)
           a.action = a.goal
           a.carry = false
           break
@@ -465,6 +473,7 @@ export function community(s, diningRoom) {
           length < 0.04 ||
           (a.path.length === 1 &&
             length < 0.34 &&
+            !room &&
             a.place !== 'tea' &&
             a.place !== 'partner' &&
             a.place !== 'noodles' &&
@@ -479,7 +488,14 @@ export function community(s, diningRoom) {
         }
         // Shorten a segment at a busy intermediate junction if the exact
         // centre point is occupied. Never skip a destination or a seat.
-        if (!a.shelter && a.path.length > 1 && length < 0.64 && dist(a, a.path[1]) > 0.5) {
+        if (
+          !a.shelter &&
+          !q.room &&
+          !q.door &&
+          a.path.length > 1 &&
+          length < 0.64 &&
+          dist(a, a.path[1]) > 0.5
+        ) {
           a.path.shift()
           continue
         }
@@ -499,6 +515,8 @@ export function community(s, diningRoom) {
           let cost = Math.abs(angle) * 0.25
           if (close) {
             const seatAccess =
+              q.room ||
+              (q.door && Math.abs(a.x) > 1) ||
               (x > 0.65 && x < 1.65 && Math.abs(z - 4.52) < 0.25) ||
               (diningRoom && dist({ x, z }, diningRoom) < 1.7)
             if (
@@ -539,6 +557,20 @@ export function community(s, diningRoom) {
     // Greet passersby without overriding either person's next appointment.
     for (const a of roster) {
       a.partner = null
+      if (rooms[a.place] && a.action === a.goal) {
+        const peer = roster.find(
+          (b) => b !== a && rooms[b.place]?.room === rooms[a.place].room && b.action === b.goal,
+        )
+        if (peer) {
+          a.partner = peer.i
+          if (a.i < peer.i) {
+            const memory = meeting(s, a, peer)
+            memory.topic = a.action === 'rice' ? 'rice' : a.action === 'mend' ? 'fan' : 'study'
+            memory.topicDay = memory.day
+          }
+        }
+        continue
+      }
       if (a.action !== 'chat' && a.action !== 'chess') continue
       const peer = roster.find((b) => b !== a && b.action === a.action && dist(a, b) < 1.55)
       if (peer) {

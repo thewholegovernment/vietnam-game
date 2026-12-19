@@ -213,6 +213,47 @@ export function conversation(s, a, rain = false, pass = false) {
           'Con Trúc lên lai khéo lắm. Cô chia đơn đồng phục cho nó rồi.',
         )
       : pick('Just met Trúc in 47/37. She sews too!', 'Cô mới quen bé Trúc ở 47/37. Nó cũng làm nghề may!')
+  // A recent visit can come up again when the player meets either person outside.
+  if (!pass) {
+    const shared = (other, topic) => {
+      const f = s.friendships?.[pairKey(name, other)]
+      return f?.topic === topic && f.topicDay >= day(s) - 1
+    }
+    if (name === 'Chị Hà' && shared('Bé An', 'rice'))
+      return pick(
+        'An has afternoon classes. We try to have lunch together.',
+        'Chiều bé An còn đi học, trưa hai mẹ con tranh thủ ăn cơm chung.',
+      )
+    if (name === 'Bé An' && shared('Chị Hà', 'rice'))
+      return pick('Mum kept the crispy rice for me!', 'Mẹ để dành cơm cháy cho em nè!')
+    if (name === 'Chị Hà' && shared('Bé An', 'study'))
+      return pick(
+        'An’s got the six times table down. Sevens tomorrow!',
+        'Bé An thuộc bảng sáu rồi. Mai tới bảng bảy!',
+      )
+    if (name === 'Bé An' && shared('Chị Hà', 'study'))
+      return pick(
+        'Six sevens are forty-two! Mum just tested me.',
+        'Sáu bảy bốn mươi hai! Mẹ mới dò bài cho em đó.',
+      )
+    if (name === 'Huyền' && shared('Cô Vân', 'rice'))
+      return pick(
+        'Cô Vân saved me a bowl of soup. I’ll take the bowl back on my way to work.',
+        'Cô Vân chừa cho em tô canh. Lát đi làm em ghé trả tô.',
+      )
+    if (name === 'Cô Vân' && shared('Huyền', 'rice') && m.talks % 2)
+      return pick(
+        'Huyền came over for lunch. Good thing I cooked extra rice.',
+        'Con Huyền qua ăn cơm. Hên cô nấu dư chút đỉnh.',
+      )
+    if (name === 'Chú Lâm' && shared('Anh Vũ', 'fan'))
+      return pick(
+        'Vũ’s fan just needed a drop of oil. Quiet as anything now.',
+        'Quạt của Vũ tra chút dầu là chạy êm ru à.',
+      )
+    if (name === 'Anh Vũ' && shared('Chú Lâm', 'fan'))
+      return pick('Chú Lâm sorted out the fan for my print shop.', 'Chú Lâm sửa giùm cái quạt ở tiệm in rồi.')
+  }
   if (pass && m.visits >= 2 && s.reputation?.prompt >= 3)
     return pick(
       'Khải, I hear you’re the one to call for lunch!',

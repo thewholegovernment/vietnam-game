@@ -349,7 +349,7 @@ export function boulevard({
       })
     }
   }
-  function building(id, w, far, address) {
+  function building(id, w, far, address, corner = false) {
     const [title, sub, bg, fg, stock] = shops[id % shops.length]
     const H = r(3.85, 4.25),
       n = pick([1, 2, 2, 3, 4]),
@@ -358,8 +358,11 @@ export function boulevard({
     const trim = pick([cream, 0x706962, 0x667b7c, 0xd5d6c8])
     const rail = pick([ink, 0x556362, cream]),
       depth = r(0.56, 1.12)
-    if (stock !== 13 || far) box(wall, 0, H * 0.5, -3.72, w, H, 2.48)
-    box(wall, 0, H + (n * floor) / 2, -2.45, w, n * floor, 4.9)
+    // Stop behind the shop bay where the corner lot backs onto 47/17.
+    const rear = corner ? 2.68 : 4.96
+    if (stock !== 13 || far) box(wall, 0, H * 0.5, -(rear + 2.48) / 2, w, H, rear - 2.48)
+    const upper = corner ? rear : 4.9
+    box(wall, 0, H + (n * floor) / 2, -upper / 2, w, n * floor, upper)
     for (const s of [-1, 1]) box(trim, s * (w / 2 - 0.11), H * 0.5, -1.13, 0.22, H, 2.7)
     box(wall, 0, H - 0.56, -1, w, 1.12, 2.48)
     shadow(0, 0, 1.08, w * 1.3, 3.4)
@@ -479,7 +482,7 @@ export function boulevard({
         let w = r(4.32, 6.13)
         if (s === 1 && edge < 23 && edge + w > 20) w = 23 - edge
         local(dir * (edge + w / 2), 0.122, streetZ + s * r(7.48, 7.76), s === 1 ? pi : 0, () =>
-          building(id++, w, edge > 34),
+          building(id++, w, edge > 34, undefined, s === 1 && dir === -1 && edge === 2.15),
         )
         edge += w
         if (s === 1 && edge === 23) edge = 29

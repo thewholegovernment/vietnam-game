@@ -200,6 +200,71 @@ function accessory(kind) {
       cord(0xe9e5d7, 0.004, [0, 0, 0], [0, 0.003, 0.03], [0, 0.005, 0.062])
       oval(0xc04d29, 0, 0.005, 0.063, 0.004, 0.004, 0.004)
     }
+    if (kind === 'notebook') {
+      for (const side of [-1, 1]) {
+        const page = new T.Mesh(
+          new T.BoxGeometry(0.132, 0.014, 0.19),
+          new T.MeshStandardMaterial({ color: 0xfbf2d7 }),
+        )
+        page.position.set(side * 0.068, 0, 0)
+        g.add(page)
+        for (let j = -4; j < 5; j++)
+          cord(0x93a6bc, 0.0016, [side * 0.016, 0.008, 0.018 * j], [side * 0.119, 0.008, 0.018 * j])
+      }
+    }
+    if (kind === 'pen') {
+      cord(0x245784, 0.005, [0, -0.055, 0.025], [0.019, 0.074, -0.018])
+      cord(0xf8cda6, 0.004, [0, -0.063, 0.026], [0, -0.055, 0.025])
+    }
+    if (kind === 'deskFan') {
+      oval(0x478283, 0, 0.021, 0, 0.124, 0.023, 0.116)
+      cord(0x548688, 0.021, [0, 0, 0], [0, 0.259, 0])
+      oval(0x52888a, 0, 0.262, 0, 0.079, 0.067, 0.089)
+      for (let i = 0; i < 3; i++) {
+        const t = (i * 2 * Math.PI) / 3
+        oval(
+          0x78b7ae,
+          0.084 * Math.sin(t),
+          0.262 + 0.084 * Math.cos(t),
+          0.086,
+          0.054,
+          0.081,
+          0.014,
+        ).rotation.z = -t
+      }
+      for (const radius of [0.08, 0.176]) {
+        cord(
+          0x949c96,
+          0.005,
+          ...Array.from({ length: 23 }, (_, i) => [
+            radius * Math.sin((i * Math.PI) / 11),
+            0.262 + radius * Math.cos((i * Math.PI) / 11),
+            0.112,
+          ]),
+        )
+      }
+      for (let i = 0; i < 12; i++)
+        cord(
+          0xbec8c4,
+          0.003,
+          [0, 0.262, 0.143],
+          [0.176 * Math.sin((i * Math.PI) / 6), 0.262 + 0.176 * Math.cos((i * Math.PI) / 6), 0.112],
+        )
+      oval(0x426665, 0, 0.262, 0.137, 0.039, 0.039, 0.017)
+    }
+    if (kind === 'herbs') {
+      oval(0x9f3626, 0, 0.034, 0, 0.145, 0.045, 0.134)
+      for (let i = 0; i < 13; i++)
+        oval(
+          i % 2 ? 0x467f32 : 0x749e3b,
+          0.08 * Math.cos(i * 2),
+          0.069 + 0.025 * Math.sin(i),
+          0.081 * Math.sin(i * 2),
+          0.042,
+          0.026,
+          0.062,
+        ).rotation.y = i
+    }
     if (kind === 'spanner') {
       cord(0x858983, 0.009, [0, 0, 0], [0, -0.05, 0.06], [0, -0.104, 0.12])
       for (const s of [-1, 1])
@@ -418,6 +483,13 @@ export function localModel(a, shade, motionOnly = false) {
       t = time * (0.9 + 0.032 * (a.i % 6)) + a.i * 3.3
     const sitDown = [
       'stitch',
+      'write',
+      'teach',
+      'read',
+      'rice',
+      'mend',
+      'prep',
+      'teaVisit',
       'coffee',
       'eat',
       'nap',
@@ -453,7 +525,50 @@ export function localModel(a, shade, motionOnly = false) {
     let nod = 0,
       turn = 0.23 * Math.sin(t * 0.67),
       lean = 0.012 * Math.sin(t)
-    if (k === 'stitch') {
+    // Shared timing lets one resident pause and respond to the other.
+    const attention = a.partner == null ? 0 : T.MathUtils.smoothstep(Math.sin(time * 0.91), 0.08, 0.86)
+    if (['write', 'read', 'teach'].includes(k)) {
+      const point = k === 'teach',
+        reading = k === 'read'
+      const stroke = Math.sin(t * 7.3)
+      if (!point) put('notebook', 0, reading ? 0.747 : 0.56, 0.389, reading ? -0.79 : 0)
+      left.set(-0.117, reading ? 0.75 : 0.588, 0.376)
+      if (point) {
+        right.set(0.046, 0.59 + 0.06 * attention, 0.286 + 0.288 * attention)
+        turn = 0.15
+      } else if (reading) right.set(0.12, 0.75, 0.371)
+      else {
+        right.set(
+          0.052 + 0.04 * Math.sin(t * 1.52) * (1 - attention),
+          0.641 + 0.082 * attention,
+          0.35 + 0.013 * stroke * (1 - attention),
+        )
+        put('pen', right.x, right.y, right.z)
+      }
+      nod = reading ? 0.31 : 0.56
+      lean = point ? 0.116 : 0.069
+    } else if (k === 'mend') {
+      put('deskFan', 0.025, 0.549, 0.464, 0, 0).rotation.y = -0.89
+      const twist = Math.sin(t * 5) * (1 - attention)
+      left.set(-0.091, 0.827, 0.437)
+      right.set(0.128, 0.864 + 0.022 * twist, 0.294)
+      put('spanner', right.x, right.y, right.z, 0, 0.31 * twist)
+      nod = 0.365
+      lean = 0.084
+    } else if (k === 'prep') {
+      put('herbs', 0, 0.552, 0.372)
+      left.set(-0.09, 0.665, 0.362)
+      right.set(0.087, 0.681 + 0.069 * Math.sin(t * 3), 0.342 + 0.038 * Math.cos(t * 3))
+      nod = 0.49
+    } else if (k === 'rice') {
+      const bite = Math.pow(Math.max(0, Math.sin(1.78 * t)), 3) * (1 - attention)
+      if (a.place.endsWith('L')) put('herbs', 0.113, 0.552, 0.587).scale.setScalar(0.7)
+      put('bowl', 0, 0.549, 0.36)
+      left.set(-0.102, 0.624, 0.34)
+      right.set(0.069, 0.687 + bite * 0.269, 0.312 - 0.114 * bite)
+      put('sticks', right.x, right.y, right.z, -0.81)
+      nod = 0.362 - 0.148 * bite
+    } else if (k === 'stitch') {
       // The operator pauses between seams to turn the work.
       const phase = time % 5.4
       const feed = Math.min(1, phase / 4)
@@ -555,7 +670,7 @@ export function localModel(a, shade, motionOnly = false) {
       put('phone', -0.061, 1.24, 0.35, 0.36)
       nod = 0.51
       turn = 0
-    } else if (k === 'coffee') {
+    } else if (k === 'coffee' || k === 'teaVisit') {
       const sip = Math.max(0, Math.sin(0.87 * t + 0.68 * Math.sin(0.41 * t))) ** 3
       left.set(-0.13 + 0.09 * sip, 0.594 + 0.28 * sip, 0.336 - 0.127 * sip)
       put('cup', left.x + 0.03, left.y - 0.056, left.z)
@@ -594,6 +709,13 @@ export function localModel(a, shade, motionOnly = false) {
       put('cloth', 0, k === 'collect' ? 1.2 + idle : 1.45, 0.39)
       left.set(-0.2, 1.66 + idle, 0.33)
       right.set(0.21, 1.51 - idle, 0.3)
+    }
+    if (a.partner != null && ['mend', 'rice', 'teaVisit', 'write', 'teach'].includes(k)) {
+      const speaking = Math.sin(time * 1.38) * (a.i < a.partner ? 1 : -1)
+
+      turn += attention * (a.place.endsWith('L') ? 0.24 : -0.24)
+      nod = nod * (1 - attention) + attention * 0.116 * speaking
+      if (k === 'teaVisit') right.set(0.146, 0.59 + 0.241 * attention, 0.264 + 0.17 * attention)
     }
     if (k === 'move' || k === 'setup') {
       lean = 0.18
@@ -635,7 +757,7 @@ export function localModel(a, shade, motionOnly = false) {
       if (item?.visible) item.position.add(L).sub(left)
     }
     if (k === 'fan') parts.sheet.position.add(L).sub(left)
-    for (const name of ['spanner', 'sticks', 'cigarette', 'racket', 'tickets']) {
+    for (const name of ['pen', 'spanner', 'sticks', 'cigarette', 'racket', 'tickets']) {
       const item = parts[name]
       if (item?.visible) item.position.add(R).sub(right)
     }
