@@ -45,6 +45,8 @@ try {
     s.inside = false
     go(shop.x, shop.z)
     game.act('use')
+    const { ticket } = await import('/tickets.mjs')
+    game.act('collect:' + ticket(s.job, game.shops[s.job.p]).number)
     const { customers } = await import('/missions.mjs')
     const dest = customers[s.job.c]
     go(dest.x, dest.z)

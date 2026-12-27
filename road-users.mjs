@@ -1,3 +1,4 @@
+import { phase, junctions } from './signals.mjs'
 import * as T from 'three'
 import { pavement } from './surface.mjs'
 import { streetZ as Z } from './drive.mjs'
@@ -234,6 +235,10 @@ export function cross(a, pool, player, mounted, dt, minute, rain) {
   a.moving = false
   a.request = 0
   a.visible = (minute >= 320 && minute < 1330) || progress > -curb + 0.06 || !!a.committed
+  if (atEdge && junctions.some((x) => Math.abs(a.x - x) <= 10) && phase(true).color !== 'green') {
+    a.action = 'phone'
+    return
+  }
   if (a.pause > 0 || !a.visible) {
     a.pause = Math.max(0, a.pause - dt)
     a.action = 'phone'

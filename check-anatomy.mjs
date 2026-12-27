@@ -2,7 +2,19 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { locals } from './routines.mjs'
 import { localModel } from './local-model.js'
-import { skeleton } from './anatomy.js'
+import { footLift, footTravel, skeleton } from './anatomy.js'
+
+// Each support foot stays down, even across the phase wrap. The
+// swinging ankle must settle without a velocity jump at contact.
+for (let i = 0; i <= 120; i++) {
+  const phase = (i * Math.PI) / 60
+  const step = Math.cos(phase)
+  assert.equal(footLift(step) * footLift(-step), 0)
+  assert(Math.abs(footTravel(Math.sin(phase)) + footTravel(Math.sin(phase + Math.PI))) < 1e-12)
+}
+assert.equal(footLift(1), 1)
+assert.equal(footTravel(1), 1)
+assert(footLift(0.001) < 0.00001)
 
 // Exercise every reachable costume/prop combination, including both LODs.
 // A corrupt accessory can otherwise invalidate the complete actor's bounds.

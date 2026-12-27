@@ -1,6 +1,7 @@
 import { streets, customers, open } from './missions.mjs'
 import { pathTo } from './network.mjs'
-import { home, pump } from './neighborhood.js'
+import { pumps } from './services.mjs'
+import { home } from './neighborhood.js'
 const paths = {
   home: 'M3 11L12 3L21 11V21H15V14H9V21H3Z',
   meal: 'M4 3V9Q7 12 10 9V3M7 3V21M19 21V3Q14 4 15 13H19',
@@ -142,14 +143,14 @@ export function radar(canvas, shops) {
       c.restore()
     }
     glyph(home, 'home', blue)
-    glyph(pump, 'fuel', '#aff1cb')
+    for(const pump of pumps) glyph(pump, 'fuel', '#aff1cb')
     for (const shop of shops) if (shop !== dest && open(shop, s)) glyph(shop, shop.type, 'white')
     if (dest)
       glyph(
         dest,
         dest === home
           ? 'home'
-          : dest === pump
+          : pumps.includes(dest)
             ? 'fuel'
             : customers.includes(dest)
               ? 'user'

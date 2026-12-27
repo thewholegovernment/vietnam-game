@@ -1,3 +1,5 @@
+import { sound } from './feedback.js'
+import { unlocked, tag } from './bike-keys.mjs'
 import { pavement, groundPose } from './surface.mjs'
 import { tune } from './handling.mjs'
 import { fleet } from './fleet.js'
@@ -77,9 +79,11 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
           ? drive.vi
             ? 'Dắt'
             : 'Push'
-          : drive.spec.type === 'auto'
-            ? 'D'
-            : (drive.vi ? 'Số ' : 'Gear ') + gear
+          : drive.neutral
+            ? 'N · +'
+            : drive.spec.type === 'auto'
+              ? 'D'
+              : (drive.vi ? 'Số ' : 'Gear ') + gear
     if (readout.textContent !== number) readout.textContent = number
     if (status.textContent !== info) status.textContent = info
   }
@@ -98,7 +102,13 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   function prompt() {
     const b = mounted ? current : nearby()
     action.hidden = mounted ? Math.abs(drive.speed) >= 0.16 : !b
-    const title = mounted ? (drive.vi ? 'Đỗ xe' : 'Park') : (drive.vi ? 'Lái ' : 'Ride ') + (b?.name || '')
+    const title = mounted
+      ? drive.vi
+        ? 'Đỗ xe'
+        : 'Park'
+      : b && !unlocked(b)
+        ? '🔒 ' + tag(b)
+        : (drive.vi ? 'Lái ' : 'Ride ') + (b?.name || '')
     if (action.textContent !== title) action.textContent = title
   }
   function show() {
@@ -184,7 +194,8 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     const foot = { ...camera.position, pitch: camera.rotation.x, yaw: camera.rotation.y }
     if (!mounted) {
       const b = nearby()
-      if (!b || (!b.loan && b.owner !== 'player')) return
+      if (!b) return
+      if (!unlocked(b)) return api.notify?.(b.fuel ? 'lockedBike' : 'emptyBike')
       const pose = b.fresh ? clearance(lane, b, garage) : b
       if (!pose) return api.notify?.('moveBike')
       current = b
@@ -202,8 +213,10 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
         spec: specs[b.name],
         base: fleet[b.name][0] / 1000,
         mounted: true,
-        key: !drive.real,
-        engine: !drive.real && b.fuel > 0,
+        key: false,
+        engine: false,
+        ignition: 0,
+        neutral: specs[b.name].type !== 'auto',
         lights: true,
         signal: 0,
         clutch: false,
@@ -280,7 +293,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     }
   }
   function turnAround() {
-    if (!mounted || transition) return
+    if (!mounted || transition || !unlocked(current)) return
     if (Math.abs(drive.speed) >= 0.16) return api.notify?.('slow')
     const { x, z, yaw } = drive
     for (let i = 1; i <= 12; i++) {
@@ -344,6 +357,8 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       return true
     }
     if (paused) return false
+    const turningKey = drive.ignition > 0
+    drive.ignition = Math.max(0, drive.ignition - dt)
     let steer = (keys.KeyA || 0) - (keys.KeyD || 0) - mx
     let throttle = Math.max(pad.gas, keys.KeyW || 0, Math.min(1, -mz)),
       brake = keys.Space || Math.max(0, Math.min(1, mz))
@@ -392,6 +407,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     input.brake = brake
     input.back = back
     const active = !!(
+      turningKey ||
       drive.speed ||
       looking ||
       drive.support < 0.995 ||
@@ -408,7 +424,11 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     drive.grip = 1 - 0.29 * rainfall.value
     drive.manual = drive.real && drive.spec.type !== 'auto'
     drive.push = !drive.engine
-    if (drive.engine && drive.clutch) input.gas = 0
+    if (turningKey || drive.neutral || drive.clutch || !drive.engine) input.gas = 0
+    if (!unlocked(current)) input.back = false
+    // Walking a switched-off bike is separate from engaging the gearbox.
+    if (input.slow && !drive.engine && unlocked(current) && !turningKey && !brake && !back)
+      input.gas = throttle
     const old = drive.travel
     drive.horn = !!honk
     drive.braking = !!brake
@@ -417,7 +437,12 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     drive.advance(dt, input)
     if (drive.engine) {
       consume(current, drive.travel - old, dt, input.gas)
-      if (!current.fuel) drive.engine = false
+      if (!current.fuel) {
+        drive.engine = false
+        drive.key = current.hasKey = false
+        api.notify?.('emptyBike')
+        api.onChange?.()
+      }
     }
     audio.update(drive.rpm * (0.88 + drive.spec.power * 0.02), drive.throttle, honk, drive.engine)
     if (active || looking || drive.signal) sync()
@@ -434,19 +459,37 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   function control(cmd) {
     if (transition) return
     if (!mounted) return
+    if (!unlocked(current)) return api.notify?.('emptyBike')
     if (cmd === 'start') {
+      if (!current.fuel) return api.notify?.('emptyBike')
+      if (drive.key && !drive.engine && drive.real && drive.spec.type === 'manual' && !drive.clutch) return
+      sound('click')
+      drive.ignition = 0.48
       if (!drive.key) drive.key = true
-      else if (drive.engine) drive.engine = false
-      else if (current.fuel && (!drive.real || drive.spec.type !== 'manual' || drive.clutch))
-        drive.engine = true
+      else if (drive.engine) {
+        drive.engine = false
+        drive.neutral = drive.spec.type !== 'auto'
+      } else drive.engine = true
       audio.start()
     }
-    if (cmd === 'clutch') drive.clutch = !drive.clutch
-    if ((cmd === 'up' || cmd === 'down') && (drive.spec.type !== 'manual' || drive.clutch))
-      drive.gear = Math.max(
-        1,
-        Math.min(drive.spec.type === 'manual' ? 6 : 4, drive.gear + (cmd === 'up' ? 1 : -1)),
-      )
+    if (cmd === 'clutch' && drive.real && drive.spec.type === 'manual') drive.clutch = !drive.clutch
+    if (
+      (cmd === 'up' || cmd === 'down') &&
+      drive.engine &&
+      drive.spec.type !== 'auto' &&
+      (!drive.real || drive.spec.type !== 'manual' || drive.clutch)
+    ) {
+      if (drive.neutral) {
+        if (cmd === 'up') {
+          sound('click')
+          drive.neutral = false
+          drive.gear = 1
+        }
+      } else if (drive.real) {
+        const limit = drive.spec.type === 'manual' ? 6 : 4
+        drive.gear = Math.max(1, Math.min(limit, drive.gear + (cmd === 'up' ? 1 : -1)))
+      }
+    }
     if (cmd === 'lights') drive.lights = !drive.lights
     if (cmd === 'left' || cmd === 'right') {
       const s = cmd === 'left' ? 1 : -1

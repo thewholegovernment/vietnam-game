@@ -1,4 +1,6 @@
 const words = {
+  lockedBike: 'Xe khóa · Tìm chìa gần quán ăn hoặc cà phê',
+  emptyBike: 'Xe hết xăng',
   orders: 'Đơn hàng',
   left: 'Xi nhan trái',
   right: 'Xi nhan phải',
@@ -38,7 +40,7 @@ const words = {
   neighbor: 'Hôm nay chạy được nhiều đơn không em?',
   keys: 'W ga · A/D lái · Giữ S để phanh rồi lùi · Space phanh · B lùi · H còi',
   guide:
-    'I tra chìa và đề · C côn · Q/X số · Z/V xi nhan · L đèn · T quay xe. Xe tay côn cần bóp côn để đề và sang số. Khi tắt máy, giữ ga để dắt xe.',
+    'I tra chìa và đề · C côn · Q/X số · Z/V xi nhan · L đèn · T quay xe. Xe tay côn cần bóp côn để đề và sang số. Khi tắt máy, giữ Shift + W để dắt xe.',
   phone: 'Điện thoại',
   home: 'Phòng trọ',
   enter: 'Vào nhà',
@@ -100,7 +102,8 @@ const words = {
   saved: 'Đã lưu',
   error: 'Không lưu được',
   name: 'Khách',
-  needs: 'No · Nước · Sức',
+  medkit: 'Túi sơ cứu',
+  needs: 'HP · No · Nước · Sức',
   bike: 'Xe',
   route: 'Đến',
   turn: 'Quay xe',
@@ -113,6 +116,8 @@ const words = {
   back: 'Lùi',
 }
 const en = {
+  lockedBike: 'Locked · Look for keys near diners or cafés',
+  emptyBike: 'Out of fuel',
   orders: 'Orders',
   left: 'Left indicator',
   right: 'Right indicator',
@@ -153,7 +158,7 @@ const en = {
   neighbor: 'Busy day on the bike?',
   keys: 'W gas · A/D steer · Hold S to brake then reverse · Space brake · B reverse · H horn',
   guide:
-    'I key/start · C clutch · Q/X gears · Z/V signals · L lamp · T turn. Hold gas with engine off to push. Engage clutch to start and shift the Exciter, then release.',
+    'I key/start · C clutch · Q/X gears · Z/V signals · L lamp · T turn. Hold Shift + W with engine off to push. Engage clutch to start and shift the Exciter, then release.',
   home: 'Rented room',
   leave: 'Leave room',
   enter: 'Go home',
@@ -183,7 +188,7 @@ const en = {
   warn: 'Sleeping cancels the current order.',
   error: 'Save unavailable',
   name: 'Customer',
-  needs: 'Food · Water · Energy',
+  needs: 'HP · Food · Water · Energy',
   turn: 'Turn around',
   pay: 'Pay rent',
   days: 'days left',

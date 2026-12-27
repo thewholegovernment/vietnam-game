@@ -1,3 +1,4 @@
+import { unlocked } from './bike-keys.mjs'
 import { specs } from './garage.mjs'
 import { fresh, balance } from './day.mjs'
 const key = 'hem47.courier.1'
@@ -7,12 +8,15 @@ export function load(ride) {
     s = JSON.parse(localStorage.getItem(key))
   } catch {}
   for (const b of ride.garage) {
-    const saved = s?.bikes[b.id]
-    if (saved) Object.assign(b, saved)
-    else {
-      b.fuel = balance.fuel * specs[b.name].tank
-      if (b.id === 6) Object.assign(b, { x: 4.08, z: 8.49, yaw: -Math.PI / 2, y: 0, fresh: false })
-    }
+    const saved = s?.bikes?.[b.id]
+    b.fuel = balance.fuel * specs[b.name].tank
+    if (b.id === 6) Object.assign(b, { x: 4.08, z: 8.49, yaw: -Math.PI / 2, y: 0, fresh: false })
+    b.home = { x: b.x, y: b.y, z: b.z, yaw: b.yaw, fresh: b.fresh, fuel: b.fuel }
+    // Legacy loans end on migration. Never import an ownership flag.
+    if (saved && (b.owner === 'player' || saved.hasKey || saved.spent)) {
+      const { x, y, z, yaw, fresh, fuel } = saved
+      Object.assign(b, { x, y, z, yaw, fresh, fuel, hasKey: !!saved.hasKey && fuel > 0 })
+    } else if (s?.mounted === b.id) s.mounted = null
     ride.park(b)
   }
   return s || fresh()
@@ -29,12 +33,14 @@ export function save(s, ride, player) {
       y: moving ? ride.drive.ground : b.y,
       fresh: !moving && b.fresh,
       fuel: b.fuel,
-      owner: b.owner,
-      loan: b.loan,
+      hasKey: !!b.hasKey,
+      spent: b.owner !== 'player' && !b.fuel,
     }
   }
-  s.player = { x: player.x, z: player.z, yaw: player.yaw }
-  s.mounted = ride.mounted ? ride.current.id : null
+  const stranded = ride.mounted && !unlocked(ride.current)
+  const { x, z, yaw } = stranded ? ride.drive : player
+  s.player = { x, z, yaw }
+  s.mounted = ride.mounted && !stranded ? ride.current.id : null
   try {
     localStorage.setItem(key, JSON.stringify(s))
     return true

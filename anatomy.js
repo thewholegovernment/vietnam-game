@@ -272,6 +272,15 @@ export function footwear(tool, skin, s, style, low) {
   }
 }
 
+// The ankle travels forward during positive cosine. Flatten the support
+// stroke toward constant speed and land with zero vertical velocity.
+export function footTravel(sine) {
+  return sine * (0.83 + 0.17 * sine * sine)
+}
+export function footLift(cosine) {
+  return Math.max(0, cosine) ** 2
+}
+
 // Four two-link chains. Bind frames are shared by both mesh resolutions.
 // Include longitudinal stretch only, so an extended reach preserves girth.
 export function skeleton() {
@@ -335,7 +344,7 @@ export function skeleton() {
       const drop = 0.445 * sit + 0.04 * ride
       a.copy(shoulder)
       a.y -= drop
-      a.z += lean * 0.88
+      a.z += lean * 0.88 - side * 0.018 * pace * Math.sin(phase)
       b.set(0.3 * side, -1, -0.45)
       c.copy(j ? R : L)
       c.z -= 0.034
@@ -345,8 +354,8 @@ export function skeleton() {
       b.set(0.16 * side, 0.03, 1)
       c.copy(ankle)
       c.x += side * 0.07 * ride + (j ? swing * 0.34 : 0)
-      c.z += pace * (0.26 * Math.sin(phase) * side - 0.082 * side) + (sit + ride) * (0.35 - 0.082 * side)
-      c.y += pace * 0.095 * Math.max(0, Math.cos(phase) * side) + ride * 0.17 + (j ? swing * 0.76 : 0)
+      c.z += pace * (0.26 * footTravel(Math.sin(phase)) * side - 0.082 * side) + (sit + ride) * (0.35 - 0.082 * side)
+      c.y += pace * 0.095 * footLift(Math.cos(phase) * side) + ride * 0.17 + (j ? swing * 0.76 : 0)
       solve(j * 6 + 3, hip, knee, ankle, 0.402)
     }
   }

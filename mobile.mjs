@@ -20,11 +20,11 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.setDefaultTimeout(120000)
-  await page.goto('http://localhost:5173/')
+  await page.goto('http://localhost:5173/?dev=1')
   await page.waitForSelector('canvas')
   await page.screenshot({ path: 'captures/mobile.jpg' })
   const report = await page.evaluate(async () => {
-    const { camera, renderer } = await import(document.querySelector('script[src*="main.js"]').src)
+    const { game, camera, renderer } = await import(document.querySelector('script[src*="main.js"]').src)
     const frame = () => new Promise(requestAnimationFrame)
     const send = (type, id, x, y) =>
       dispatchEvent(new PointerEvent(type, { pointerType: 'touch', pointerId: id, clientX: x, clientY: y }))
@@ -40,13 +40,17 @@ try {
     const walked = camera.position.distanceTo(start),
       turned = Math.abs(yaw - camera.rotation.y)
     const stats = { ...renderer.info.render }
-    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR' }))
+    // R is the developer's outdoor reset. A fresh game starts inside room 201.
+    Object.assign(game.player, { x: 0, z: 14 })
     await frame()
+    if (game.state.inside) throw Error('Outdoor reset requires the alley')
+    dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyR' }))
+    dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyR' }))
     return {
       walked,
       turned,
       stats,
-      reset: camera.position.equals(start),
+      reset: camera.position.equals(start.clone().set(0.09, 1.5, 11.72)) && game.player.z === 11.72,
       error: renderer.getContext().getError(),
       width: renderer.domElement.width,
       height: renderer.domElement.height,

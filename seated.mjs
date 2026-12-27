@@ -1,3 +1,4 @@
+import { heal } from './health.mjs'
 import { balance, pay } from './economy.mjs'
 import { restore } from './needs.mjs'
 import { advance } from './world-time.mjs'
@@ -18,6 +19,7 @@ export function spendTime(s, seconds, hot) {
   const minutes = Math.min(a.total - a.elapsed, seconds * balance.minutesPerSecond * a.speed)
   advance(s, minutes, false, hot)
   restore(s, ...portions[a.item].map((n) => (n * minutes) / a.total))
+  if (a.item === 'meal' || a.item === 'bread') heal(s, (25 * minutes) / a.total)
   a.elapsed += minutes
   return a.elapsed >= a.total
 }

@@ -11,3 +11,43 @@ Reuse the production driving model for tests and the shared clock for activities
 ## Character pipeline remains open
 
 A shared rig, authored grips and arm IK are candidates. Compare against current behavior and mobile cost before committing to an asset pipeline. Record future choices here with date, linked issue, alternatives, evidence and consequences.
+
+## Share stride timing across character rigs
+
+Use the existing distance phase for ankle travel and lift. Squared positive
+cosine eases both ends of the airborne interval. Keep reach distances and
+joint solvers specific to each rig so first-person limbs, packed characters
+and skinned actors can share timing without sharing proportions.
+
+## Temporary keys and cold starts
+
+Use the parked bike ID as the key identity. A fresh workday rolls once
+for a lost key and assigns available bikes to seated regulars and visitors.
+Store key access and fuel with the physical bike. Ignore obsolete blanket
+loan permissions. Keep the player's Dream and its fuel across sleep.
+Neutral is an engagement flag separate from the positive transmission ratio
+used by Drive. Assisted shifting begins after the rider engages first.
+Run `node check-bike-keys.mjs` with Vite running to exercise access,
+ignition, pump restrictions, fuel exhaustion and sleep.
+
+## Numbered pickup tickets
+
+Use the saved dispatch serial for the ticket number, dish and counter choices.
+This keeps the result stable across language changes, closing a dialog and
+reloading an existing job. The kitchen board and order tickets use the same
+three dishes per restaurant. Wrong choices leave the job and payment intact.
+The delivery window starts only after a successful match. Check menu coverage
+with `node check-tickets.mjs` and run `node check-first-run.mjs --touch --tickets`
+to capture the phone and counter interaction.
+
+## City services and work progression
+
+Measure the 300 m pump interval with the same road graph as phone directions. The two pharmacies reuse the An Khang storefronts. HP and energy use the same 100-point scale. Damage has a three-second cooldown to avoid charging repeatedly for a single impact. Zero HP remains playable so a rider can reach treatment.
+
+The junction clock runs in active real seconds, independent of the accelerated workday. Each approach has a 20-second countdown. The last three seconds of the open phase are yellow. Vehicles already in the intersection clear it. The flyover is grade-separated. Two of three junctions receive officers each workday. Patrol locations survive reloads. A deliberate horn-and-throttle override lets the rider risk a red light.
+
+XP is awarded at settlement. Old saves default to food delivery, zero XP and full HP. A taxi uses the player's current motorbike and street-level destinations. The 10% special parcel roll belongs to each offer. The 20% inspection roll is made once at pickup and uses travel distance, so frame rate and standing still do not change the odds. Enforcement caps the charge at available cash. The special penalty replaces the regular ticket.
+
+Short rests charge once and advance the clock by 30 minutes. Set the final energy from its pre-rest value to avoid subtracting fatigue twice. Sleeping overnight retains the existing day transition. Rest and dining use the same camera input lock. Held food uses the shop menu and persists through the existing seated activity's venue ID.
+
+Use `node check-city.mjs` for routing, traffic, health, jobs and recovery. With Vite on port 5173, run `node check-city-play.mjs` for staged interactions and visual checkpoints, `node check-dining.mjs` for the seated sequence and `node check-first-run.mjs --touch` for the initial delivery.

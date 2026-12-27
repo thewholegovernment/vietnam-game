@@ -71,7 +71,8 @@ try {
   )
   await shot('ride')
   console.log(
-    await p.evaluate((customers) => {
+    await p.evaluate(async (customers) => {
+      const { ticket } = await import('/tickets.mjs')
       const { ride, game, camera, render } = g,
         s = game.state
       const go = (x, z) => {
@@ -82,6 +83,7 @@ try {
       const visit = (x, z, k) => {
         go(x, z)
         click('use')
+        if (k === 'pickup') click('collect:' + ticket(s.job, game.shops[s.job.p]).number)
         if (k === 'pickup' || k === 'handoff') {
           if (k === 'pickup' ? !s.job?.picked : s.job) throw Error('Failed ' + k)
           return
@@ -90,6 +92,11 @@ try {
           throw Error('Missing ' + k + ' ' + document.querySelector('dialog').innerText)
         click(k)
       }
+      const start = () => {
+        for (const cmd of ['start', 'start', 'up']) ride.control(cmd)
+        for (let n = 0; n < 12; n++) ride.tick(0.05, 0, 0)
+      }
+      start()
       ride.tick(0.5, 0, -1)
       if (!ride.drive.travel) throw Error('no travel')
       ride.drive.speed = 0
@@ -97,8 +104,14 @@ try {
       const models = []
       for (const b of ride.garage) {
         go(b.x, b.z)
+        if (b.owner !== 'player') {
+          ride.toggle(true)
+          if (ride.mounted) throw Error('unlocked ' + b.id)
+          b.hasKey = true
+        }
         ride.toggle(true)
         if (!ride.mounted || ride.current.id !== b.id) throw Error('mount ' + b.id)
+        start()
         ride.tick(0.06, 0, -1)
         if (!ride.drive.travel) throw Error('blocked ' + b.id)
         models.push([b.id, b.name, ride.drive.travel])
@@ -124,7 +137,7 @@ try {
         const { x, z } = customers[s.job.c]
         visit(x, z, 'handoff')
       }
-      const b = ride.garage[0]
+      const b = ride.garage.find(b => b.owner === 'player')
       Object.assign(b, { x: 14, z: -45 })
       ride.park(b)
       visit(14, -45, 'fuel')

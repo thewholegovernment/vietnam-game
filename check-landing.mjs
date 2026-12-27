@@ -33,6 +33,8 @@ try {
     s.inside = false
     place(game.shops[o.p].x, game.shops[o.p].z)
     game.act('use')
+    const { ticket } = await import('/tickets.mjs')
+    game.act('collect:' + ticket(s.job, game.shops[s.job.p]).number)
     if (!s.job?.picked) throw Error('Pickup failed')
     s.inside = true
     place(7.8, 7.37)

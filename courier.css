@@ -190,7 +190,8 @@ dialog header {
   flex: 1;
   color: #ffcb81;
 }
-.vital:nth-child(2) {
+.vital:first-child{color:#ff7979}
+.vital:nth-child(3) {
   color: #91d4ff;
 }
 .vital:last-child {
@@ -942,4 +943,61 @@ body:has(dialog[open]) #receipt {
   width: 90%;
   height: 2px;
   background: linear-gradient(to right, #edcd91 var(--progress), #ffffff21 var(--progress));
+}
+
+.ticket strong,
+.counter small,
+.counter strong {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.counter small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.counter h2 {
+  margin: 12px 0 0;
+}
+.counter p {
+  min-height: 2.6em;
+  line-height: 1.3;
+}
+.counter button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  gap: 14px;
+}
+.counter strong {
+  border-right: 1px dashed #ffffff44;
+  padding-right: 14px;
+}
+#shift .trades {display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:.4em 0}
+#shift .trades button {flex:1;padding:6px 3px;font-size:12px;min-height:34px}
+#shift .trades button[aria-pressed=true] {background:#147559;color:white}
+#shift .trades button:disabled {opacity:.67}
+#lightTimer:not([hidden]) {
+  display: flex;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  background: #172023ed;
+  border-radius: 12px;
+  font: bold 20px monospace;
+  pointer-events: none;
+}
+#lightTimer::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: currentColor;
 }

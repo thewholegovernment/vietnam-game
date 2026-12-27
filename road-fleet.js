@@ -1,0 +1,200 @@
+import { clearOf } from './garage.mjs'
+import { approach, speedLimit } from './signals.mjs'
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { crash, complaints } from './health.mjs'
+
+// Local +X faces forward. Bake coloured body panels into one draw per vehicle.
+function model(kind) {
+  const parts = []
+  const bus = kind === 'bus',
+    truck = kind === 'truck',
+    taxi = kind === 'taxi'
+  const length = bus ? 8 : truck ? 6 : 4.25,
+    w = bus ? 2.32 : truck ? 2.18 : 1.76
+  const paint = bus ? 0x289971 : truck ? 0x3876ba : taxi ? 0xffbc22 : 0x923d32
+  const glass = 0x253e4b,
+    white = 0xf3ebdb,
+    black = 0x202025
+  function add(g, c, x, y, z) {
+    const a = g.attributes.position,
+      colors = new Float32Array(a.count * 3),
+      tint = new T.Color(c)
+    for (let i = 0; i < a.count; i++) tint.toArray(colors, i * 3)
+    g.setAttribute('color', new T.BufferAttribute(colors, 3))
+    parts.push(g.translate(x, y, z))
+  }
+  const box = (c, x, y, z, l, h, d) => add(new T.BoxGeometry(l, h, d), c, x, y, z)
+  const nose = length / 2
+  box(black, 0, 0.43, 0, length - 0.2, 0.25, w - 0.12)
+  box(paint, 0, 0.76, 0, length, 0.62, w)
+  if (bus) {
+    box(white, 0, 1.88, 0, length, 1.78, w)
+    box(glass, 0, 1.99, 0, length + 0.02, 1.07, w + 0.012)
+    box(paint, 0, 1.19, 0, length + 0.02, 0.23, w + 0.02)
+    box(white, 0, 2.81, 0, length - 0.14, 0.1, w - 0.08)
+    for (let i = -4; i <= 4; i++) box(black, i * 0.98, 2, 0, 0.067, 1.11, w + 0.025)
+    box(glass, 2.94, 1.44, 1.18, 1, 2.1, 0.04)
+    box(0xffbd30, nose + 0.02, 2.62, 0, 0.04, 0.12, 1.09)
+  } else if (truck) {
+    box(0xbbbdba, -0.94, 1.93, 0, 4.1, 2.24, w)
+    for (let i = 0; i < 10; i++) box(0x939b9c, -2.88 + i * 0.42, 1.95, 0, 0.038, 2.14, w + 0.02)
+    box(paint, 2.15, 1.77, 0, 1.7, 1.46, w - 0.09)
+    box(glass, 2.28, 1.92, 0, 1.48, 0.71, w - 0.08)
+    box(black, nose + 0.01, 1.08, 0, 0.04, 0.36, 1.19)
+  } else {
+    box(glass, -0.18, 1.25, 0, 2.39, 0.53, w - 0.16)
+    box(paint, -0.18, 1.54, 0, 2.2, 0.095, w - 0.18)
+    box(black, -0.18, 1.27, 0, 0.112, 0.55, w - 0.14)
+    if (taxi) {
+      box(white, 0, 1.69, 0, 0.39, 0.22, 0.65)
+      box(0x216752, 0, 0.84, 0, 3.86, 0.15, w + 0.01)
+    }
+  }
+  for (const side of [-1, 1]) {
+    box(white, nose + 0.014, 0.78, side * w * 0.36, 0.04, 0.16, 0.34)
+    box(0xee2016, -nose - 0.014, 0.77, side * w * 0.37, 0.04, 0.19, 0.29)
+    box(
+      black,
+      bus || truck ? nose - 0.24 : 0.94,
+      bus || truck ? 1.77 : 1.18,
+      side * (w * 0.5 + 0.064),
+      0.16,
+      0.14,
+      0.24,
+    )
+    for (const axle of [-1, 1]) {
+      const r = bus || truck ? 0.435 : 0.337
+      for (const [radius, z, c] of [
+        [r, w / 2 - 0.09, black],
+        [r * 0.56, w / 2 + 0.025, 0x969892],
+      ])
+        add(
+          new T.CylinderGeometry(radius, radius, 0.21, 14).rotateX(Math.PI / 2),
+          c,
+          axle * (nose - 0.78),
+          r,
+          z * side,
+        )
+    }
+  }
+  box(white, nose + 0.025, 0.54, 0, 0.04, 0.13, 0.45)
+  if (truck) {
+    for (const side of [-1, 1]) {
+      box(black, -nose - 0.024, 1.7, side * 0.49, 0.03, 1.64, 0.018)
+      box(0x97a4a9, -nose - 0.039, 1.55, side * 0.49, 0.04, 0.063, 0.27)
+    }
+    box(0x83919b, -nose - 0.023, 1.73, 0, 0.035, 1.79, 0.023)
+  }
+  const mesh = new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true }))
+  mesh.castShadow = mesh.receiveShadow = true
+  return { mesh, length, w }
+}
+
+export function roadFleet(scene, ride, game, life) {
+  const kinds = ['car', 'taxi', 'bus', 'truck']
+  const templates = kinds.map(model)
+  const radius = 3.75,
+    straight = 191,
+    half = straight + Math.PI * radius
+  const vehicles = Array.from({ length: 12 }, (_, i) => {
+    const { mesh, length, w } = templates[i % 4],
+      body = mesh.clone()
+    scene.add(body)
+    return { body, length, w, kind: kinds[i % 4], d: ((i + 0.35) * half) / 6, speed: 7, x: 0, z: -41 }
+  })
+  function place(v) {
+    const sign = v.d < half ? 1 : -1,
+      u = v.d % half
+    const angle = Math.max(0, u - straight) / radius
+    v.x = (sign > 0 ? 70 : 261) + sign * (Math.min(u, straight) + radius * Math.sin(angle))
+    v.z = -41 + sign * radius * Math.cos(angle)
+    v.fx = sign * Math.cos(angle)
+    v.fz = -sign * Math.sin(angle)
+    v.body.position.set(v.x, 0, v.z)
+    v.body.rotation.y = Math.atan2(-v.fz, v.fx)
+    v.body.updateMatrixWorld(true)
+  }
+  vehicles.forEach(place)
+  function touches(v, x, z, r) {
+    const dx = x - v.x,
+      dz = z - v.z
+    return Math.abs(dx * v.fx + dz * v.fz) < v.length / 2 + r && Math.abs(dx * v.fz - dz * v.fx) < v.w / 2 + r
+  }
+  let cooldown = 0
+  function impact(heavy) {
+    if (cooldown > 0 || game.state.inside || game.seated) return
+    cooldown = 3
+    const loss = heavy == null ? 0 : crash(game.state, heavy)
+    const line = complaints[Math.floor(Math.random() * complaints.length)]
+    game.street.alert(line + (loss ? '  −' + loss + ' HP' : ''))
+    if (globalThis.speechSynthesis && document.querySelector('#ambient')?.checked) {
+      const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith('vi'))
+      if (voice) {
+        const words = new SpeechSynthesisUtterance(line)
+        words.voice = voice
+        speechSynthesis.speak(words)
+      }
+    }
+    if (ride.mounted) ride.drive.speed = 0
+  }
+  function update(dt) {
+    cooldown = Math.max(0, cooldown - dt)
+    const p = ride.mounted ? ride.drive : game.player
+    for (const [i, v] of vehicles.entries()) {
+      const next = vehicles[(i + 1) % vehicles.length]
+      const gap = ((next.d - v.d + 2 * half) % (2 * half)) - (v.length + next.length) / 2
+      const limit = v.d % half > straight - 5 ? 3 : 8
+      v.speed = Math.min(
+        v.speed + dt * 2,
+        limit,
+        speedLimit(approach(v.x, v.z, v.fx, v.fz, v.length / 2), dt),
+        Math.max(0, (gap - 2) * 1.4),
+      )
+      const old = v.d
+      v.d = (v.d + dt * v.speed) % (2 * half)
+      place(v)
+      if (touches(v, p.x, p.z, ride.mounted ? 0.82 : 0.24)) {
+        if (!v.waiting && (v.speed > 1.1 || (ride.mounted && Math.abs(p.speed) > 1.1))) impact(true)
+        v.waiting = true
+        v.speed = 0
+        v.d = old
+        place(v)
+      } else v.waiting = false
+    }
+  }
+  function collision(x, z, yaw, speed) {
+    for (const end of [0, 0.65, -0.65]) {
+      const X = x + end * Math.sin(yaw),
+        Z = z + end * Math.cos(yaw)
+      if (vehicles.some((v) => touches(v, X, Z, 0.31))) {
+        if (Math.abs(speed) > 1.1) impact(true)
+        return true
+      }
+      if (
+        Math.abs(speed) > 1.1 &&
+        [life.crossing, game.street.roster].some((list) =>
+          list.some((a) => a.visible && Math.hypot(X - a.x, Z - a.z) < 0.59),
+        )
+      ) {
+        impact(null)
+        return true
+      }
+      if (Math.abs(speed) > 1.1 && ride.garage.some((b) => b !== ride.current && !clearOf(b, X, Z, 0.28))) {
+        impact(false)
+        return true
+      }
+      if (!life.clear(X, Z, 0.32) && Math.abs(speed) > 1.1) {
+        const bike = life.pool.find(
+          (b) => !b.offDuty && b.band !== 2 && Math.hypot(X - b.p.x, Z - b.p.z) < 1.36,
+        )
+        if (bike) {
+          impact(false)
+          return true
+        }
+      }
+    }
+    return false
+  }
+  return { vehicles, update, collision, clear: (x, z, r) => !vehicles.some((v) => touches(v, x, z, r)) }
+}

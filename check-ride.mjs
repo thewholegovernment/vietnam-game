@@ -41,6 +41,12 @@ try {
   else await p.keyboard.press('e')
   assert(await p.evaluate(() => sim.ride.mounted))
   await p.screenshot({ path: 'captures/' + (touch ? 'portrait' : 'mounted') + '.jpg' })
+  await p.waitForFunction(() => !sim.ride.transitioning)
+  for (const cmd of ['start', 'start', 'up']) {
+    if (touch) await p.tap('#controls [data-do=' + cmd + ']')
+    else await p.keyboard.press(cmd === 'up' ? 'x' : 'i')
+  }
+  await p.waitForFunction(() => sim.ride.drive.ignition === 0)
   if (touch) {
     const gas = await p.locator('[data-key=gas]').boundingBox()
     const client = await p.context().newCDPSession(p)

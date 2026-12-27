@@ -1,3 +1,5 @@
+import { menus } from './tickets.mjs'
+import { displayCase } from './ingredients.js'
 import * as T from 'three'
 
 // Metres from the tiled threshold. The clear central aisle leads to the service wall.
@@ -92,15 +94,7 @@ export function kitchen({
     const color = rice ? 0xa6391b : hu ? 0x1c6659 : pho ? 0x175189 : grill ? 0x8b2720 : 0x974314
     const paper = rice ? '#ffdc77' : hu ? '#ffefd1' : '#f7f5df'
     const ink = pho ? '#154385' : hu ? '#245b4b' : '#a51b15'
-    const items = rice
-      ? ['Sườn bì chả', 'Sườn trứng', 'Cơm thêm']
-      : hu
-        ? ['Mì xá xíu', 'Hủ tiếu khô', 'Hoành thánh']
-        : pho
-          ? ['Tái nạm', 'Gầu gân', 'Bò viên']
-          : grill
-            ? ['Bún chả giò', 'Thịt nướng', 'Nem nướng']
-            : ['Tô thường', 'Đặc biệt', 'Chả cua']
+    const items = menus[name]
     const z = -depth + 0.04
     tile(index % 2 ? 0xb9b5a4 : 0xb6bcad, 0, -0.015, -depth / 2, w - 0.11, 0.04, depth)
     box(index % 2 ? 0xdec9a4 : 0xd4e0d0, 0, 1.48, z, w - 0.12, 2.96, 0.07)
@@ -125,7 +119,7 @@ export function kitchen({
         0.21,
         k ? paper : ink,
         k ? ink : paper,
-        k ? items[k - 1] + '    ' + (k === 3 && rice ? '5' : k === 2 ? '55' : '40') + '.000' : name,
+        k ? items[k - 1] + '    ' + (k === 2 ? '55' : '40') + '.000' : name,
         '',
         0,
         0,
@@ -238,9 +232,22 @@ export function kitchen({
       rod(inox, [A, 0.81, front], [A, 1.067, front], radius)
       rod(white, [A, 1.067, front], [A, 1.082, front], radius + 0.009)
       rod(0x704122, [A, 1.082, front], [A, 1.086, front], radius - 0.014)
+      // Scallion greens and slices of onion in the stock.
       for (let j = 0; j < 12; j++)
+        bar(
+          j % 3 ? 0x6e932a : white,
+          A + radius * 0.51 * Math.sin(j * 5),
+          1.089,
+          front + radius * 0.57 * Math.cos(j * 3),
+          0.041,
+          0.005,
+          0.009,
+          0,
+          j * 2.2,
+        )
+      for (let j = 0; j < 6; j++)
         orb(
-          hu ? 0xb8976b : 0x895938,
+          hu ? 0xd4af70 : pho ? 0x926754 : 0xbb6834,
           A + 0.132 * Math.sin(j * 4),
           1.088,
           front + 0.13 * Math.cos(j),
@@ -257,23 +264,7 @@ export function kitchen({
     for (const y of [0.837, 1.202, 1.639]) steel(B, y, front, span, 0.025, 0.599)
     put(cube, glass, white, B, 1.23, front + 0.292, span, 0.799, 0.008)
     for (let j = 0; j < 5; j++) dish(B, 1.652 + j * 0.033, front)
-    detail(() => {
-      for (let j = 0; j < 16; j++) {
-        const x = B + ((j % 4) - 1.5) * span * 0.207,
-          d = front + 0.117 + (Math.floor(j / 4) % 2) * 0.111
-        orb(
-          j < 8 ? (rice ? 0xd4a543 : 0xefe2b0) : j % 2 ? 0x4e9032 : 0x85a335,
-          x,
-          j < 8 ? 0.923 : 1.295,
-          d,
-          span * 0.115,
-          0.074,
-          0.109,
-          0.04,
-          j * 0.24,
-        )
-      }
-    })
+    detail(() => displayCase({ put, bar, rod, orb, steel }, name, B, front, span))
     table(cx, z + 0.39, W, 0.54, 0.81)
     // The rinsing station and drying rack share the water line at the rear.
     const sink = cx - side * W * 0.205

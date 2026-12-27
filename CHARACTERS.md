@@ -166,3 +166,12 @@ Switching from explicit texture gradients to automatic mip selection reduced
 the first trial's 98.4 and 100.4 ms medians. Absolute times vary between
 runs. The studio test excludes traffic, rain and the surrounding buildings.
 A physical phone still needs profiling.
+
+## Reviewing a stride
+
+Compare Walk in the lab and character studio with the first-person view
+looking down. The three rigs use the same ankle travel and lift curves in
+`anatomy.js`. At phase zero the right foot passes the supporting left foot.
+At a quarter cycle the right foot touches down. Check the opposite arm
+moves forward, then check the mirrored half of the cycle. Run
+`node check-anatomy.mjs` and `node check-cast.mjs` for both character tiers.

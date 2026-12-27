@@ -1,3 +1,4 @@
+import { assignTrade } from './career.mjs'
 import { quote, settle } from './courier-trust.mjs'
 import { eastStreets, lengthOf, pathTo } from './network.mjs'
 import { carry, unpack } from './inventory.mjs'
@@ -114,7 +115,7 @@ export function offer(s, shops) {
     if (!open(r, s)) continue
     const c = (n * 5 + s.day) % customers.length,
       d = Math.round(lengthOf(pathTo(r, customers[c])))
-    if (d < 5) continue
+    if (d < 5 || (s.work === 'taxi' && customers[c].room)) continue
     return {
       serial: n,
       p,
@@ -137,10 +138,19 @@ export function deliver(s, shops, position) {
   if (!j.picked) {
     j.picked = true
     if (j.window) j.by = s.time + j.window
-    carry(s, shops[j.p].name)
+    carry(
+      s,
+      j.work === 'taxi'
+        ? 'Khách · ' + customers[j.c].person
+        : j.work === 'goods'
+          ? 'Kiện hàng'
+          : shops[j.p].name,
+    )
+    if (j.shady) j.inspectAt = Math.random() < 0.2 ? j.d * (0.25 + 0.45 * Math.random()) : null
     return 'pickup'
   }
   const amount = settle(s, j, shops[j.p], customers[j.c])
+  s.xp = (s.xp || 0) + 25
   s.cash += amount
   s.book.gross += amount
   s.book.done.push(j)
@@ -174,7 +184,7 @@ export function dispatch(s, shops, pos) {
   if (s.time < s.nextDispatch) return false
   const pool = []
   // Scan successive kitchen rotations for both short and cross-district jobs.
-  for (let serial = s.serial; serial < s.serial + shops.length * 4;) {
+  for (let serial = s.serial; serial < s.serial + shops.length * 4; ) {
     const o = offer({ ...s, serial }, shops)
     if (!o) break
     pool.push(o)
@@ -189,7 +199,7 @@ export function dispatch(s, shops, pos) {
     const from = local.length ? local : candidates
     const next = from.find((o) => across === null || (customers[o.c].x > 135 !== east) === across) || from[0]
     if (!next) break
-    s.inbox.push(next)
+    s.inbox.push(assignTrade(s, next))
   }
   if (!s.inbox.length) {
     s.nextDispatch = s.time + 1

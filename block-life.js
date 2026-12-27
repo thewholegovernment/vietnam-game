@@ -1,3 +1,5 @@
+import { assignOwners } from './bike-keys.mjs'
+import { pavement } from './surface.mjs'
 import { alleyLife } from './alley-life.js'
 import { canChat, conversation } from './ties.mjs'
 import { shifts, separate } from './population.mjs'
@@ -38,6 +40,17 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
   const { step, roster, save } = community(s, diningRoom)
   Object.assign(game.street, { roster, audio: life.audio })
   const population = shifts(s, game.shops, life.people, life.pool, life.crossing)
+  game.street.patrons = population.staff.filter((a) => a.seat)
+  const visitorBikes = assignOwners(ride.garage, game.street.patrons, roster)
+  const lost = new T.Group()
+  const brass = new T.MeshStandardMaterial({ color: 0xffcd49, emissive: 0x8a540b })
+  const blade = new T.Mesh(new T.BoxGeometry(0.105, 0.022, 0.014), brass)
+  blade.position.x = 0.076
+  const tooth = new T.Mesh(new T.BoxGeometry(0.022, 0.035, 0.014), brass)
+  tooth.position.set(0.112, -0.016, 0)
+  lost.add(new T.Mesh(new T.TorusGeometry(0.038, 0.011, 6, 16), brass), blade, tooth)
+  lost.visible = false
+  scene.add(lost)
   const doors = restaurants
     .filter((r) => r.reachable)
     .map((r, i) => {
@@ -49,7 +62,8 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
     last = 0,
     previous,
     voiceAt = 0
-  const extras = alleyLife(scene, shade, ride, life, s, camera)
+  const extras = alleyLife(scene, shade, ride, life, s, camera, visitorBikes)
+  game.street.visitors = extras.visitors
   const parked = []
   // Bucket the registered street furniture once. Leave the restaurant
   // doorway and the two designated seat approaches to the room path.
@@ -67,6 +81,12 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
   }
   function update(dt, player) {
     time += dt
+    const drop = s.lostKey
+    lost.visible = !!drop && !s.inside && Math.hypot(drop.x - player.x, drop.z - player.z) < 16
+    if (lost.visible) {
+      lost.position.set(drop.x, pavement(drop.x, drop.z) + 0.11 + 0.018 * Math.sin(time * 3), drop.z)
+      lost.rotation.set(-0.7, time, 0.3)
+    }
     const d = ride.drive
     const watch = ride.mounted
       ? {

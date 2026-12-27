@@ -70,11 +70,62 @@ export function supply({ put, bar, rod, orb, sign, chrome, cube, shadow, detail 
         const X = -w * 0.1 + ((j % 6) - 2.5) * 0.216 + 0.04 * Math.sin(j * 23),
           Y = 0.967 + Math.floor(j / 6) * 0.344
         if (name === 'BÁNH MÌ') {
+          if (j >= 6) {
+            const y = Y + 0.016
+            bar(0xaaa99c, X, Y, -0.52, 0.192, 0.022, 0.38)
+            if (j < 8) {
+              for (let k = 0; k < 6; k++) {
+                orb(
+                  j === 6 ? 0x893e20 : 0xae582b,
+                  X + ((k % 2) - 0.5) * 0.078,
+                  y + 0.034,
+                  -0.64 + Math.floor(k / 2) * 0.116,
+                  0.042,
+                  0.038,
+                  0.051,
+                )
+              }
+            } else if (j === 8) {
+              for (const d of [-0.6, -0.43]) {
+                orb(0xfff5d3, X, y + 0.015, d, 0.08, 0.02, 0.076)
+                orb(0xffa31c, X, y + 0.039, d, 0.032, 0.021, 0.032)
+              }
+            } else {
+              for (let k = 0; k < 10; k++)
+                bar(
+                  j === 9 ? 0x468932 : k % 2 ? 0xff8b2b : 0xfff1cd,
+                  X + 0.056 * Math.sin(k * 4),
+                  y + 0.008 * k,
+                  -0.53,
+                  0.021,
+                  0.018,
+                  0.26,
+                  0,
+                  0.25 * Math.sin(k),
+                )
+            }
+            continue
+          }
           put(bread, plastic, 0xda9847, X, Y + 0.025, -0.53, 0.069, 0.061, 0.189, 0.03, 0.24, 0.051)
           for (let k = -1; k <= 1; k++)
             bar(0xf4cb8a, X + 0.015 * k, Y + 0.082, -0.53 + 0.066 * k, 0.067, 0.006, 0.014, 0.04, 0.56)
         } else if (name === 'CÀ PHÊ') {
-          if (j === 3 || j === 11) continue
+          if (j === 3 || j === 11) {
+            bar(0x563925, X, Y, -0.51, 0.19, 0.035, 0.32)
+            for (let k = 0; k < 24; k++)
+              orb(
+                k % 2 ? 0x472418 : 0x673822,
+                X + ((k % 4) - 1.5) * 0.04,
+                Y + 0.029,
+                -0.636 + Math.floor(k / 4) * 0.05,
+                0.017,
+                0.011,
+                0.023,
+                0,
+                k * 3.7,
+              )
+            continue
+          }
           if (j > 6) {
             const color = j % 2 ? 0x61362a : 0xdfbd8b
             bar(color, X, Y + 0.086, -0.493, 0.158, 0.205, 0.117, 0.07, 0.22 * Math.sin(j))

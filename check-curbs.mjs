@@ -42,6 +42,8 @@ if (process.argv.includes('--street')) {
       camera.position.set(0.1, 1.5, 7.37)
       ride.toggle(true)
       if (!ride.mounted) throw Error('mount')
+      for (const cmd of ['start', 'start', 'up']) ride.control(cmd)
+      for (let n = 0; n < 12; n++) ride.tick(0.05, 0, 0)
       const traces = []
       for (const [start, end, edge] of [
         [4, 22, 5.15],

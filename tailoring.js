@@ -139,7 +139,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     vendor = pose === 'vendor' || pose === 'local',
     market = pose !== 'local' && !bike && id >= 9
   const outfit = root.userData.outfit || staticLook(id, pose)
-  const fit = rig ? { long: true, hood: true, shoe: 3 } : looks[outfit]
+  const fit = rig || root.userData.resting ? { long: true, hood: true, shoe: 3 } : looks[outfit]
   jacket = fit.top ?? jacket
   const long =
     root.userData.feminine ??
@@ -683,6 +683,11 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
       (bike ? (passenger ? 0.343 : 0.246) : 0.077) - origin.y,
       vendor ? 0.082 * s : passenger ? 0.073 : bike ? 0.23 : 0.348 + 0.089 * s,
     )
+    if (root.userData.resting) {
+      knee.z = 0.18 + 0.052 * s
+      ankle.z = 0.07
+      ankle.y += 0.046
+    }
     dressLimb(
       tools(root),
       pants,
@@ -704,7 +709,12 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     const foot = tools(shoe)
     footwear(foot, skin, s, fit.roll && s < 0 ? 0 : fit.shoe, low)
     const armStart = root.children.length
+    if (root.userData.resting) root.userData.resting.push(...root.children.slice(limbStart, armStart))
     const shoulder = p(s * 0.153 * width, h - 0.08 + s * 0.009 * Math.sin(id), lean)
+    if (rig?.both && s === 1) {
+      rig.support = shoulder
+      continue
+    }
     if (rig && s === -1) {
       Object.assign(rig, { shoulder, skin, sleeve: tools })
       continue
@@ -720,6 +730,10 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     if (pose === 'seated') {
       elbow.z += 0.05 + 0.026 * s
       hand.copy(p(s * 0.129, 0.037 + 0.012 * s, 0.329 + 0.026 * s))
+    }
+    if (root.userData.resting) {
+      elbow.z = 0.04
+      hand.set(0.044 * s, 1.06 + 0.05 * s, 0.185)
     }
     if (rig) hand.set(0.148, 0.467, 0.195)
     if (market && vendor) {
@@ -771,6 +785,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     const palm = new T.Group()
     palm.position.copy(hand)
     palm.rotation.set(driver ? 0.31 : 0.16, -s * 0.27, s * 0.23)
+    if (root.userData.resting) palm.rotation.x = -1.18
     if (market && vendor && id >= 17 && s === -1) palm.rotation.x = 1.32
     palm.userData.simple = low
     root.add(palm)
@@ -827,14 +842,16 @@ export function idleMotion(material, clock) {
    transformed.x+=.031*reach*cos(beat*.65);
  }
  float phase=modelMatrix[3].z*3.7+modelMatrix[3].x;
- float breath=sin(localTime*1.69+phase);
+ float breath=sin(localTime*(1.57+.12*cos(phase))+phase);
  float waist=position.y-residentHip;
  float body=smoothstep(.15,.48,waist);
  transformed.y+=body*.004*breath;
  transformed.z+=body*(.004*breath+.009*sin(localTime*.78+phase));
  float shift=sin(localTime*.74+phase)*sin(localTime*.31+phase*1.71);
  transformed.x+=.019*shift*smoothstep(-.34,.32,waist);
- float turn=smoothstep(.48,.56,waist)*(.18*shift+.052*sin(phase+localTime*1.35));
+ float glance=sin(localTime*.74+phase+.16)*sin(localTime*.31+phase*1.71);
+ float turn=smoothstep(.16,.48,waist)*.045*shift
+           +smoothstep(.48,.56,waist)*(.135*glance+.052*sin(phase+localTime*1.35));
  vec2 pivot=vec2(0.,.102);
  transformed.xz=pivot+mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*(transformed.xz-pivot);
  #include <project_vertex>`,

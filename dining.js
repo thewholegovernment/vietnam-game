@@ -51,7 +51,7 @@ export function dining({ scene, camera, s, shops, root, clock, tr, persist }) {
     const blend = Math.min(1, t / 1.18) * (exit === null ? 1 : 1 - ease(t - exit, 0, 0.88))
     const first = shot.frame(t, blend, dt)
     actor.root.visible = blend > 0.39
-    const phase = actor.pose(a.item, seat.height, Math.max(0, t - 1.18), first, blend)
+    const phase = actor.pose(a.item, seat.height, Math.max(0, t - 1.18), first, blend, shops[a.venue].name)
     if (cycle < 3.93 && phase >= 3.93) clink(actor.root.position, camera, a.item === 'meal')
     cycle = phase
     actor.root.updateMatrixWorld(true)
