@@ -6,6 +6,7 @@ export { advance, weather } from './world-time.mjs'
 export { restore } from './needs.mjs'
 export function fresh() {
   return {
+    hp:100,
     day: 1,
     time: balance.start,
     inside: true,

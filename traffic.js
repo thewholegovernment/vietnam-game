@@ -495,6 +495,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   }
   const temporary = []
   function clear(x, z, r) {
+    if(api.heavyClear && x>60 && !api.heavyClear(x,z,r)) return false
     for (const b of temporary) if (Math.abs(x - b.x) < r + b.w && Math.abs(z - b.z) < r + b.d) return false
     if (z > -29) return true
     for (const a of crossing) if (Math.hypot(x - a.x, z - a.z) < r + 0.24 && a.visible) return false
@@ -546,5 +547,6 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     for (let j = 0; j < n; j++) step(dt / n, seatedPlayer)
     audio.update(pool, camera, time, minute)
   }
-  return { temporary, display, update, pool, clear, people, audio, crossing }
+  const api={ temporary, display, update, pool, clear, people, audio, crossing }
+  return api
 }

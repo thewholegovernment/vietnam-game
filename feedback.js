@@ -68,18 +68,19 @@ export function flash(el) {
   )
 }
 const icons = [
+  'M12 21 3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z',
   'M3 11h18c0 5-4 9-9 9s-9-4-9-9ZM6 10a6 6 0 0 1 12 0M8 22h8',
   'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM8 15q0 3 3 3',
   'M14 2 4 14h7l-1 8 10-13h-7Z',
 ]
-export function meters(needs, t) {
-  return needs
+export function meters(needs, t, hp=100) {
+  return [hp,...needs]
     .map(
       (v, i) =>
         '<span class="vital ' +
         (v < 22 ? 'urgent' : '') +
         '" title="' +
-        t(['hunger', 'hydration', 'energy'][i]) +
+        t(['HP','hunger', 'hydration', 'energy'][i]) +
         ' ' +
         Math.ceil(v) +
         '%"><svg viewBox="0 0 24 24"><path d="' +

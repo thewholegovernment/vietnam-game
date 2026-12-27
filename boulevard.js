@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pharmacies} from './services.mjs'
 import { streetZ } from './drive.mjs'
 
 // Shop lettering, awning cloth and recessed ground floors are independent
@@ -481,6 +482,7 @@ export function boulevard({
       while (edge < 53) {
         let w = r(4.32, 6.13)
         if (s === 1 && edge < 23 && edge + w > 20) w = 23 - edge
+        if(id%shops.length===1 && edge<30) pharmacies.push({x:dir*(edge+w/2),z:streetZ+s*5,name:'Nhà thuốc An Khang',person:'Dược sĩ'})
         local(dir * (edge + w / 2), 0.122, streetZ + s * r(7.48, 7.76), s === 1 ? pi : 0, () =>
           building(id++, w, edge > 34, undefined, s === 1 && dir === -1 && edge === 2.15),
         )

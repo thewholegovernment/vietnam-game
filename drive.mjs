@@ -114,6 +114,7 @@ export class Drive {
       side = (this.base * dy) / 2
     const x = this.x + ds * sn + side * cs,
       z = this.z + ds * cs - side * sn
+    if(this.contact?.(x,z,this.yaw+dy,this.speed)){this.speed=0;this.blocked=true;return}
     if (this.fits(x, z, this.yaw + dy)) {
       this.x = x
       this.z = z

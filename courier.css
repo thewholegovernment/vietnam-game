@@ -190,7 +190,8 @@ dialog header {
   flex: 1;
   color: #ffcb81;
 }
-.vital:nth-child(2) {
+.vital:first-child{color:#ff7979}
+.vital:nth-child(3) {
   color: #91d4ff;
 }
 .vital:last-child {

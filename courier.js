@@ -26,7 +26,8 @@ import {
   streets,
   open,
 } from './missions.mjs'
-import { pumps, nearestPump } from './services.mjs'
+import {heal} from './health.mjs'
+import { pharmacies,pumps, nearestPump } from './services.mjs'
 import { home, neighbors } from './neighborhood.js'
 import { translate } from './language.mjs'
 import { keyTarget, returnBikes, scatter, tag } from './bike-keys.mjs'
@@ -38,6 +39,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     people = neighbors(scene),
     shops = locations(restaurants)
   const player = s.player && !(s.inside && !s.building) ? s.player : { ...wake }
+  s.hp ??= 100
   s.building = 1
   s.inside = s.mounted == null && indoors(player)
   let route
@@ -144,6 +146,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     el.textContent = msg
     flash(el)
   }
+  street.alert=notify
   street.greet = (msg) => {
     if (!$('#receipt').getAnimations().length) notify(msg)
   }
@@ -207,6 +210,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
     if (target() && distance(player, target()) < 2.4) return target()
 
+    for (const shop of pharmacies) if(distance(player,shop)<2.5)return shop
     const opportunity = keyTarget(s, ride, street, player)
     if (opportunity) return opportunity
     const local = nearbyLocal()
@@ -218,6 +222,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     )
   }
   function action(c) {
+    if(pharmacies.includes(c))return c.name
     if (c.bike)
       return (
         (c.dropped ? tr('Pick up key', 'Nhặt chìa') : tr('Pickpocket', 'Móc túi') + ' · ' + c.name) +
@@ -286,6 +291,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         .map((c) => pt(c, '#198466', 1.28))
         .join('') +
       pt(home, '#654a30') +
+      pharmacies.map(p=>pt(p,'#e53249',1.65)).join('')+
       pumps.map(p=>pt(p, '#7955ab')).join('') +
       ride.garage
         .filter((b) => b.id === 2 || b.hasKey || !wide)
@@ -309,6 +315,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       btn('east', 'Hẻm 182') +
       btn('toFood', t('meal')) +
       btn('toWater', t('water')) +
+      btn('toPharmacy','✚ '+tr('Pharmacy','Nhà thuốc'))+
       btn('toPump', t('fuelStop')) +
       (route ? btn('end', t('stopRoute')) : '') +
       '</div>'
@@ -609,7 +616,9 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     } else {
       const c = context
       html = '<h2>' + (c.key ? t('room') : c.name) + '</h2>'
-      if (c === bed || c === kitchen) {
+      if(pharmacies.includes(c)){
+        html+='<p>HP · '+Math.ceil(s.hp)+'/100</p>'+btn('medkit',tr('Medkit','Túi sơ cứu')+' · +75 HP · '+money(25000))
+      } else if (c === bed || c === kitchen) {
         html +=
           c === bed
             ? btn('sleep', t('sleep') + ' · ' + t('energy') + ' 100%') +
@@ -760,12 +769,13 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     if (ride.transitioning) return
     const before = s.cash
     let speaker, response
-    if (['east', 'toHome', 'toFood', 'toWater', 'toPump', 'end'].includes(k)) {
+    if (['toPharmacy','east', 'toHome', 'toFood', 'toWater', 'toPump', 'end'].includes(k)) {
       route = {
         east: hem,
         toHome: home,
         toFood: closest(['meal', 'bread']),
         toWater: closest(['coffee', 'bread', 'meal']),
+        toPharmacy:[...pharmacies].sort((a,b)=>distance(pos(),a)-distance(pos(),b))[0],
         toPump: nearestPump(pos()),
       }[k]
       if (!route && k !== 'end') notify(t('closed'))
@@ -879,8 +889,14 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       s.doorOpen = false
       route = null
     }
+    if(k==='medkit'){
+      if(!dialog.open||!pharmacies.includes(context)||find()!==context)return
+      if(s.hp>=100||!pay(s,'other',25000)){notify(s.hp>=100?'HP 100%':t('low'));dialog.close();return}
+      heal(s,75)
+    }
     if (k === 'rice' && s.riceDay !== s.day) {
       s.riceDay = s.day
+      heal(s,25)
       restore(s, 45)
     }
     if (['rice', 'drink', 'rest'].includes(k)) notify(t(k === 'rest' ? 'awake' : k) + ' ✓')
@@ -941,6 +957,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       if (sitting) {
         if (!buyServing(s, k, shops.indexOf(context), amount)) notify(t('low'))
       } else if (pay(s, 'food', amount)) {
+        if(k==='meal'||k==='bread')heal(s,25)
         s.snack = portions[k].map((v, i) => v + (s.snack?.[i] || 0))
         s.snackTime = 1.6
       } else notify(t('low'))
@@ -1103,7 +1120,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         clock() +
         '</small>',
     )
-    html('#needs', meters(s.needs, t))
+    html('#needs', meters(s.needs, t,s.hp))
     drawMap(pos(), ride.mounted ? d.yaw - Math.PI : player.yaw, ride.mounted ? Math.abs(d.speed) : 0, s, j)
     const lowest = s.needs.indexOf(Math.min(...s.needs))
     let advice = s.needs[lowest] < 22 ? t(['hungry', 'thirsty', 'tired'][lowest]) : ''

@@ -1,5 +1,6 @@
 import { inhabited, locateRoom } from './domestic.mjs'
 import { renovation } from './renovation.js'
+import {roadFleet} from './road-fleet.js'
 import { districtLife } from './block-life.js'
 import { pavement as pavementHeight } from './surface.mjs'
 import { tune } from './handling.mjs'
@@ -1697,6 +1698,9 @@ export const game = courier({
   },
 })
 export const locals = districtLife({ scene, camera, ride, game, life, shade, restaurants, mobile, ok, lane })
+export const fleetTraffic=roadFleet(scene,ride,game,life)
+ride.drive.contact=fleetTraffic.collision
+life.heavyClear=fleetTraffic.clear
 const seamstress = locals.roster.find((a) => a.p.address === '47/37')
 seamstress.station = updateRenovation.station
 game.persist.before = locals.save
@@ -1740,6 +1744,7 @@ function frameLoop(now) {
     if (!inside && rainTick(dt) && animate) moving = dirty = true
     tickClock(dt)
     const observer = game.seated ? game.seatPosition : game.player
+    fleetTraffic.update(dt)
     locals.update(dt, observer || game.player)
     if (!inside)
       life.update(dt, game.seated ? game.seatPosition : null, game.state.time % 1440, locals.roster)
