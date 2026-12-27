@@ -81,6 +81,7 @@ export function signals(scene, game, ride) {
     bar(officer, 0, 1.635, 0.145, 0.28, 0.04, 0.19, steel)
     bar(officer, 0.27, 0.89, 0.19, 0.04, 0.48, 0.04, white).rotation.x = -0.62
     root.add(officer)
+    root.updateMatrixWorld(true)
     officers.push(officer)
   }
   const s = game.state

@@ -104,6 +104,7 @@ export function roadFleet(scene, ride, game, life) {
     v.fz = -sign * Math.sin(angle)
     v.body.position.set(v.x, 0, v.z)
     v.body.rotation.y = Math.atan2(-v.fz, v.fx)
+    v.body.updateMatrixWorld(true)
   }
   vehicles.forEach(place)
   function touches(v, x, z, r) {

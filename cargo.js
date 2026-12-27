@@ -9,6 +9,7 @@ export function cargo(scene, ride, s) {
     const active = j?.picked && ride.mounted
     if (active && j.work === 'taxi' && !passenger) {
       const model = new T.Group()
+      model.userData.age=0
       tailor(model, 4, 'passenger', 0.76, 0xba5135)
       const [geometry] = pack(model)
       passenger = new T.Mesh(geometry, new T.MeshStandardMaterial({ vertexColors: true }))
@@ -37,6 +38,7 @@ export function cargo(scene, ride, s) {
       if (mesh.visible) {
         mesh.position.set(drive.x, drive.ground, drive.z)
         mesh.rotation.set(0, drive.yaw, 0)
+        mesh.updateMatrixWorld(true)
       }
     }
   }

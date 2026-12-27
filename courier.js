@@ -1,3 +1,5 @@
+import {rest,sidewalkBike,hammockPrice} from './rest.mjs'
+import {reclining} from './reclining.js'
 import {level,trades,switchWork} from './career.mjs'
 import {cargo} from './cargo.js'
 import { counterTickets, ticket } from './tickets.mjs'
@@ -82,7 +84,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   $('#phone').ariaLabel = 'Phone'
   $('#pause').ariaLabel = 'Pause'
   const drawMap = radar($('#radar canvas'), shops),
-    poll = inputs({ act, ride, dialog, look, keys, seated: () => !!s.activity })
+    poll = inputs({ act, ride, dialog, look, keys, seated: () => !!s.activity||recliningTime.active })
   const settings = $('details'),
     prefs = [...settings.querySelectorAll('label')]
   const tr = (en, vi) => (s.vi ? vi : en)
@@ -137,6 +139,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       ride.toggle(true)
     }
   }
+  const recliningTime=reclining(scene,camera)
   let restoring = false
   function persist() {
     if (restoring) return
@@ -215,6 +218,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     if (target() && distance(player, target()) < 2.4) return target()
 
     for (const shop of pharmacies) if(distance(player,shop)<2.5)return shop
+    const atCounter=shops.find(o=>distance(o,player)<.6)
+    if(atCounter)return atCounter
     const opportunity = keyTarget(s, ride, street, player)
     if (opportunity) return opportunity
     const local = nearbyLocal()
@@ -578,8 +583,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             t('bag') +
             '</p>'
         if (which === 'settings') html += config + controlGuide()
-        if (which === 'phone' && !ride.mounted && !s.inside && ride.nearby())
-          html += btn('rest', t('rest') + ' · +12 ' + iconEnergy)
+        if (which === 'phone' && !ride.mounted && !s.inside && sidewalkBike(ride.nearby()))
+          html += btn('rest', tr('Rest on bike','Nằm nghỉ trên xe') + ' · 30′ · +25 ' + iconEnergy)
         html +=
           '</article><footer>' +
           tabs
@@ -634,7 +639,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         html +=
           c === bed
             ? btn('sleep', t('sleep') + ' · ' + t('energy') + ' 100%') +
-              btn('rest', t('rest') + ' · +40 ' + iconEnergy + '')
+              btn('rest', t('rest') + ' · 30′ · +40 ' + iconEnergy + '')
             : btn('drink', t('drink') + ' · ' + icon('coffee') + ' 100%') +
               (s.riceDay === s.day
                 ? ''
@@ -683,7 +688,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
                     ),
                 )
                 .join('') +
-              (c.type === 'coffee' ? btn('rest', t('rest') + ' · +26 ' + iconEnergy + '') : '')
+              (c.type === 'coffee' ? btn('rest', tr('Hammock','Nghỉ võng')+' · '+money(hammockPrice)+' · 30′ · +50 ' + iconEnergy + '') : '')
             : line('closed', c.open / 60 + '–' + c.close / 60)
         if (pumps.includes(c)) {
           const bike = fuelBike()
@@ -736,6 +741,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
   }
   function act(k) {
+    if(recliningTime.active)return
     if (s.activity) return breakTime.control(k)
     if(k.startsWith('work:')){
       if(dialog.open&&page==='phone'&&switchWork(s,k.slice(5))){
@@ -906,6 +912,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
     if (k === 'next') {
       if (ride.mounted) return
+      recliningTime.begin('bed',null,t('sleep'))
       sleep(s)
       returnBikes(ride)
       scatter(s, ride.garage)
@@ -922,12 +929,20 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       heal(s,25)
       restore(s, 45)
     }
-    if (['rice', 'drink', 'rest'].includes(k)) notify(t(k === 'rest' ? 'awake' : k) + ' ✓')
+    if (['rice', 'drink'].includes(k)) notify(t(k === 'rest' ? 'awake' : k) + ' ✓')
     if (k === 'light') s.light = !s.light
     if (k === 'drink') restore(s, 0, 100)
     if (k === 'rest') {
-      advance(s, 30)
-      restore(s, 0, 0, s.inside ? 40 : page === 'phone' ? 12 : 26)
+      if(!dialog.open||ride.mounted)return
+      const bike=page==='phone'&&!s.inside&&sidewalkBike(ride.nearby())
+      const kind=bike?'bike':page==='use'&&context===bed?'bed':page==='use'&&context===shops[0]&&open(context,s)?'hammock':null
+      if(!kind)return
+      if(!rest(s,kind)){dialog.close();notify(t('low'));return}
+      recliningTime.begin(kind,bike,t('rest')+' · '+clock())
+      dialog.close()
+      time()
+      persist()
+      return
     }
     if (k === 'clue') {
       s.clue = true
@@ -1001,7 +1016,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       if (litres > 0 && pay(s, 'fuel', Math.min(amount, Math.ceil(litres * B.petrol)))) b.fuel += litres
       else notify(t('low'))
     }
-    if (!sitting && (before !== s.cash || !['coffee', 'water', 'meal', 'bread'].includes(k))) interact(k)
+    if (k!=='next' && !sitting && (before !== s.cash || !['coffee', 'water', 'meal', 'bread'].includes(k))) interact(k)
     if (before !== s.cash)
       receipt(
         $('#receipt'),
@@ -1081,6 +1096,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
   }
   function tick(dt, walking) {
+    if(recliningTime.active)return recliningTime.update(dt)
     const hot = sky.value === 'clear' && !s.inside && s.time % 1440 > 600 && s.time % 1440 < 960
     if (s.snackTime > 0) {
       const fraction = Math.min(1, dt / s.snackTime)
@@ -1327,10 +1343,10 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     persist,
     act,
     get seatPosition() {
-      return breakTime.position
+      return recliningTime.active?recliningTime.position:breakTime.position
     },
     get seated() {
-      return !!s.activity
+      return !!s.activity||recliningTime.active
     },
     get paused() {
       return dialog.open

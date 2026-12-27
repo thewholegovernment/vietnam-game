@@ -36,10 +36,65 @@ try {
     }
     framesFor(2)
   })
-  console.log(await page.evaluate(async()=>{
-    const {pharmacies}=g.game.street
-    framesFor(60)
-    return [pharmacies.length,g.game.state.hp,g.fleetTraffic.vehicles.length]
-  }))
-  assert.deepEqual(errors,[])
-}finally{await browser.close()}
+  mkdirSync('captures', { recursive: true })
+  const snap = async (name) => {
+    await page.evaluate(() => g.render())
+    await page.waitForTimeout(220)
+    await page.screenshot({ path: 'captures/city-' + name + '.jpg' })
+  }
+  assert.deepEqual(
+    await page.evaluate(() => {
+      const { game, camera } = g,
+        s = game.state
+      window.go = (x, z, yaw = 0) => {
+        Object.assign(game.player, { x, z, yaw })
+        camera.position.set(x, 1.5, z)
+        camera.rotation.set(-0.14, yaw, 0)
+        framesFor(1)
+      }
+      s.vi = true
+      s.xp = 200
+      s.needs[2] = 5
+      go(11.6, 8, Math.PI)
+      game.act('use')
+      game.act('rest')
+      framesFor(16)
+      return [game.street.pharmacies.length, s.hp, g.fleetTraffic.vehicles.length, game.seated]
+    }),
+    [2, 100, 12, true],
+  )
+  await snap('bed1')
+  await page.evaluate(() => framesFor(21))
+  await snap('bed2')
+  assert.deepEqual(
+    await page.evaluate(() => {
+      framesFor(45)
+      const { game } = g,
+        s = game.state
+      go(0.5, 4)
+      const before = s.cash
+      game.act('use')
+      game.act('rest')
+      framesFor(36)
+      return [game.seated, before - s.cash, Math.round(s.needs[2])]
+    }),
+    [true, 10000, 95],
+  )
+  await snap('hammock')
+  await page.evaluate(() => {
+    framesFor(45)
+    const { game } = g
+    go(68, -36, -Math.PI / 2)
+    for (let i = 0; i < 36; i++) g.stream.update(g.camera.position)
+  })
+  await snap('street')
+  await page.evaluate(() => {
+    g.game.act('phone')
+    g.game.act('work:goods')
+  })
+  await snap('phone')
+  assert.equal(await page.evaluate(() => g.game.state.work), 'goods')
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

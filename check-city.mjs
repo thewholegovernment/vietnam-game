@@ -45,3 +45,13 @@ deliver(driver, shops, shops[0])
 driver.cash = 400000
 assert.equal(fine(driver), 300000)
 assert.equal(driver.job, null)
+import { rest, sidewalkBike } from './rest.mjs'
+driver.needs[2] = 0
+const start = driver.time
+assert(rest(driver, 'hammock'))
+assert.equal(driver.needs[2], 50)
+assert(rest(driver, 'bike'))
+assert.equal(driver.needs[2], 75)
+assert.equal(driver.time, start + 60)
+assert(!sidewalkBike({ owner: 'player', x: 5, z: -41 }))
+assert(sidewalkBike({ owner: 'player', x: 5, z: -47 }))

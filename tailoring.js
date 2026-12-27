@@ -139,7 +139,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     vendor = pose === 'vendor' || pose === 'local',
     market = pose !== 'local' && !bike && id >= 9
   const outfit = root.userData.outfit || staticLook(id, pose)
-  const fit = rig ? { long: true, hood: true, shoe: 3 } : looks[outfit]
+  const fit = rig || root.userData.resting ? { long: true, hood: true, shoe: 3 } : looks[outfit]
   jacket = fit.top ?? jacket
   const long =
     root.userData.feminine ??
@@ -683,6 +683,11 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
       (bike ? (passenger ? 0.343 : 0.246) : 0.077) - origin.y,
       vendor ? 0.082 * s : passenger ? 0.073 : bike ? 0.23 : 0.348 + 0.089 * s,
     )
+    if (root.userData.resting) {
+      knee.z = 0.18 + 0.052 * s
+      ankle.z = 0.07
+      ankle.y += 0.046
+    }
     dressLimb(
       tools(root),
       pants,
@@ -704,6 +709,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     const foot = tools(shoe)
     footwear(foot, skin, s, fit.roll && s < 0 ? 0 : fit.shoe, low)
     const armStart = root.children.length
+    if (root.userData.resting) root.userData.resting.push(...root.children.slice(limbStart, armStart))
     const shoulder = p(s * 0.153 * width, h - 0.08 + s * 0.009 * Math.sin(id), lean)
     if (rig && s === -1) {
       Object.assign(rig, { shoulder, skin, sleeve: tools })
@@ -720,6 +726,10 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     if (pose === 'seated') {
       elbow.z += 0.05 + 0.026 * s
       hand.copy(p(s * 0.129, 0.037 + 0.012 * s, 0.329 + 0.026 * s))
+    }
+    if (root.userData.resting) {
+      elbow.z = 0.04
+      hand.set(0.044 * s, 1.06 + 0.05 * s, 0.185)
     }
     if (rig) hand.set(0.148, 0.467, 0.195)
     if (market && vendor) {
@@ -771,6 +781,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     const palm = new T.Group()
     palm.position.copy(hand)
     palm.rotation.set(driver ? 0.31 : 0.16, -s * 0.27, s * 0.23)
+    if (root.userData.resting) palm.rotation.x = -1.18
     if (market && vendor && id >= 17 && s === -1) palm.rotation.x = 1.32
     palm.userData.simple = low
     root.add(palm)
