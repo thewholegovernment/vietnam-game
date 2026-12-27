@@ -29,3 +29,13 @@ Neutral is an engagement flag separate from the positive transmission ratio
 used by Drive. Assisted shifting begins after the rider engages first.
 Run `node check-bike-keys.mjs` with Vite running to exercise access,
 ignition, pump restrictions, fuel exhaustion and sleep.
+
+## Numbered pickup tickets
+
+Use the saved dispatch serial for the ticket number, dish and counter choices.
+This keeps the result stable across language changes, closing a dialog and
+reloading an existing job. The kitchen board and order tickets use the same
+three dishes per restaurant. Wrong choices leave the job and payment intact.
+The delivery window starts only after a successful match. Check menu coverage
+with `node check-tickets.mjs` and run `node check-first-run.mjs --touch --tickets`
+to capture the phone and counter interaction.

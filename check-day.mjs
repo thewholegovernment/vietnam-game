@@ -71,7 +71,8 @@ try {
   )
   await shot('ride')
   console.log(
-    await p.evaluate((customers) => {
+    await p.evaluate(async (customers) => {
+      const { ticket } = await import('/tickets.mjs')
       const { ride, game, camera, render } = g,
         s = game.state
       const go = (x, z) => {
@@ -82,6 +83,7 @@ try {
       const visit = (x, z, k) => {
         go(x, z)
         click('use')
+        if (k === 'pickup') click('collect:' + ticket(s.job, game.shops[s.job.p]).number)
         if (k === 'pickup' || k === 'handoff') {
           if (k === 'pickup' ? !s.job?.picked : s.job) throw Error('Failed ' + k)
           return

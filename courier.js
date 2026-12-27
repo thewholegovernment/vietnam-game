@@ -1,3 +1,4 @@
+import { counterTickets, ticket } from './tickets.mjs'
 import { instructions, standing } from './courier-trust.mjs'
 import { price, bought, welcome, exchange, canChat, conversation, recall, shopId } from './ties.mjs'
 import { order as buyServing, portions, duration } from './seated.mjs'
@@ -341,6 +342,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             '</b>' +
             icon('bag') +
             shop.name +
+            ticketLabel(o) +
             '<span>' +
             icon('user') +
             customers[o.c].name +
@@ -364,9 +366,14 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       btn('decline')
     )
   }
+  function ticketLabel(o) {
+    const { number, dish } = ticket(o, shops[o.p])
+    return '<span class="ticket"><strong>#' + number + '</strong> · ' + dish + '</span>'
+  }
   function order(o) {
     if (!o) return '<p>' + t('empty') + '</p>'
     return (
+      ticketLabel(o) +
       '<p class="trip"><span>' +
       icon('bag') +
       shops[o.p].name +
@@ -569,6 +576,20 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             .join('') +
           '</footer>'
       }
+    } else if (which === 'counter') {
+      html =
+        '<section class="counter"><small>' +
+        icon('bag') +
+        context.name +
+        '</small><h2>' +
+        context.person +
+        '</h2><p role="status">' +
+        tr('Which order are you here for?', 'Bạn đến lấy đơn số mấy?') +
+        '</p>' +
+        counterTickets(o, context)
+          .map(({ number, dish }) => btn('collect:' + number, '<strong>#' + number + '</strong> ' + dish))
+          .join('') +
+        '</section>'
     } else if (which === 'summary') {
       html =
         '<h2>' +
@@ -686,7 +707,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     dialog.scrollTop = 0
     if (document.body.dataset.input === 'pad') {
       const first = dialog.querySelector(
-        'button[data-do=resume], .offers button[aria-pressed=true], article button, .tuning input, button:not(:first-child)',
+        '.counter button, button[data-do=resume], .offers button[aria-pressed=true], article button, .tuning input, button:not(:first-child)',
       )
       ;(first || dialog.querySelector('button')).focus({ preventScroll: true })
     }
@@ -781,8 +802,9 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       }
       if (context && context === target()) {
         if (s.time < s.job.ready) return
-        // The contextual action already names the exchange. Keep both people in view.
-        return act(s.job.picked ? 'handoff' : 'pickup')
+        if (s.job.picked) return act('handoff')
+        street.audio?.speak(tr('Order number?', 'Đơn số mấy em?'), 1, context.counter, camera)
+        return show('counter')
       }
       if (context?.p) {
         const reply = conversation(s, context, street.wet)
@@ -872,6 +894,28 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       persist()
       return
     }
+    // Only a matching choice from the active vendor can release the bag.
+    if (k === 'pickup') return
+    if (k.startsWith('collect:')) {
+      if (
+        !dialog.open ||
+        page !== 'counter' ||
+        !s.job ||
+        s.job.picked ||
+        context !== target() ||
+        find() !== context ||
+        s.time < s.job.ready
+      )
+        return
+      if (k !== 'collect:' + ticket(s.job, context).number) {
+        dialog.querySelector('[role=status]').textContent = tr(
+          'That’s another order. Check your number and try again.',
+          'Đơn này của khách khác. Bạn kiểm tra lại mã nhé!',
+        )
+        return
+      }
+      k = 'pickup'
+    }
     if (k === 'pickup' || k === 'handoff') {
       const c = target()
       if (!c || (k === 'handoff') !== !!s.job.picked) return
@@ -952,6 +996,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       return
     }
     if (dialog.open) {
+      if (page === 'counter' && e.code === 'KeyP') return show('phone')
       if (e.code === 'Escape') e.preventDefault()
       if (e.code === 'KeyP' || e.code === 'Escape' || (e.code === 'KeyF' && page === 'use')) dialog.close()
       return

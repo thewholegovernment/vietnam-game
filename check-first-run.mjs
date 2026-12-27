@@ -38,6 +38,11 @@ try {
   })
   mkdirSync('captures', { recursive: true })
   const snap = async (name) => {
+    if (process.argv.includes('--tickets') && ['phone', 'counter', 'active'].includes(name)) {
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: 'captures/ticket-' + name + '.jpg' })
+      return
+    }
     if (!process.argv.includes('--shots') && !(process.argv.includes('--ride') && name === 'ride')) return
     await page.evaluate(() => g.render())
     await page.waitForTimeout(340)
@@ -83,6 +88,7 @@ try {
         if (!ok) throw Error(name)
       }
       press(3)
+      const code = document.querySelector('.offers .ticket strong').textContent
       document.querySelector('[data-do=accept]').click()
       press(0)
       pad.axes[1] = -1
@@ -158,6 +164,9 @@ try {
       hold(6, 0, 3)
       check(document.querySelector('#use').innerText.includes('Collect food'), 'pickup prompt')
       press(0)
+      for (let i = 0; i < 4 && !document.activeElement.textContent.includes(code); i++) press(13)
+      check(document.activeElement.textContent.includes(code), 'counter selection')
+      press(0)
       framesFor(15)
       check(ride.mounted && g.game.state.job.picked, 'mounted collection')
       hold(7, 0.42)
@@ -220,6 +229,7 @@ try {
       press(8)
       choose('map')
       choose('phone')
+      const code = document.querySelector('.offers .ticket strong').textContent.slice(1)
       choose('accept')
       press(0)
       const walk = (axis, value, n) => {
@@ -231,6 +241,7 @@ try {
       walk(1, -1, 113)
       walk(0, 1, 34)
       press(0)
+      choose('collect:' + code)
       framesFor(16)
       walk(0, 1, 84)
       press(0)
@@ -270,9 +281,23 @@ try {
     await button('[data-do=decline]')
     assert.equal(await page.locator('.offers button').count(), 2)
     await button('[data-do=choose0]')
+    const number = () => page.innerText('.offers [aria-pressed=true] .ticket strong')
+    const first = await number()
+    const collect = async (code) => {
+      const rows = page.locator('.counter button')
+      assert.equal(await rows.count(), 3)
+      const numbers = await rows.locator('strong').allTextContents()
+      assert.equal(new Set(numbers).size, 3)
+      assert(numbers.includes(code))
+      await button('[data-do="collect:' + code.slice(1) + '"]')
+    }
     await button('[data-do=accept]')
     assert(!(await modal()))
     await step(2)
+    await phone()
+    assert.equal(await page.innerText('article .ticket strong'), first)
+    await snap('active')
+    await button('[data-do=close]')
     await use()
     await walk('w', 113)
     await snap('outside')
@@ -292,6 +317,13 @@ try {
     assert.match(await page.innerText('#use'), /Collect food/)
     await snap('interact')
     await use()
+    await snap('counter')
+    const wrong = page.locator('.counter button').filter({ hasNotText: first }).first()
+    if (mobile) await wrong.tap()
+    else await wrong.click()
+    assert(await modal())
+    assert(await page.evaluate(() => !g.game.state.job.picked))
+    await collect(first)
     await step(17)
     assert(!(await modal()))
     assert(await page.evaluate(() => g.game.state.job.picked))
@@ -310,6 +342,7 @@ try {
     assert.match(await page.textContent('#receipt'), /new orders/)
     await snap('ping')
     await phone()
+    const second = await number()
     await button('[data-do=accept]')
     await walkBack()
     async function walkBack() {
@@ -362,6 +395,7 @@ try {
     await snap('park')
     assert.match(await page.innerText('#use'), /Collect food/)
     await use()
+    await collect(second)
     await step(22)
     assert(await page.evaluate(() => g.ride.mounted && g.game.state.job.picked))
     assert.match(await page.innerText('#target'), /Thư/)
