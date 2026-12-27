@@ -1,3 +1,4 @@
+import { approach, speedLimit } from './signals.mjs'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { crash, complaints } from './health.mjs'
@@ -134,7 +135,12 @@ export function roadFleet(scene, ride, game, life) {
       const next = vehicles[(i + 1) % vehicles.length]
       const gap = ((next.d - v.d + 2 * half) % (2 * half)) - (v.length + next.length) / 2
       const limit = v.d % half > straight - 5 ? 3 : 8
-      v.speed = Math.min(v.speed + dt * 2, limit, Math.max(0, (gap - 2) * 1.4))
+      v.speed = Math.min(
+        v.speed + dt * 2,
+        limit,
+        speedLimit(approach(v.x, v.z, v.fx, v.fz, v.length / 2), dt),
+        Math.max(0, (gap - 2) * 1.4),
+      )
       const old = v.d
       v.d = (v.d + dt * v.speed) % (2 * half)
       place(v)

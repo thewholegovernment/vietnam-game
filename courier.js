@@ -147,6 +147,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     flash(el)
   }
   street.alert=notify
+  street.pharmacies=pharmacies
   street.greet = (msg) => {
     if (!$('#receipt').getAnimations().length) notify(msg)
   }

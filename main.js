@@ -1,3 +1,5 @@
+import {signals} from './road-signals.js'
+import {crossing} from './signals.mjs'
 import { inhabited, locateRoom } from './domestic.mjs'
 import { renovation } from './renovation.js'
 import {roadFleet} from './road-fleet.js'
@@ -1699,7 +1701,8 @@ export const game = courier({
 })
 export const locals = districtLife({ scene, camera, ride, game, life, shade, restaurants, mobile, ok, lane })
 export const fleetTraffic=roadFleet(scene,ride,game,life)
-ride.drive.contact=fleetTraffic.collision
+const lightsSystem=signals(scene,game,ride)
+ride.drive.contact=(x,z,yaw,speed)=>fleetTraffic.collision(x,z,yaw,speed)||lightsSystem.stop(x,z)
 life.heavyClear=fleetTraffic.clear
 const seamstress = locals.roster.find((a) => a.p.address === '47/37')
 seamstress.station = updateRenovation.station
@@ -1744,6 +1747,7 @@ function frameLoop(now) {
     if (!inside && rainTick(dt) && animate) moving = dirty = true
     tickClock(dt)
     const observer = game.seated ? game.seatPosition : game.player
+    lightsSystem.tick(step)
     fleetTraffic.update(dt)
     locals.update(dt, observer || game.player)
     if (!inside)
@@ -1786,7 +1790,7 @@ function frameLoop(now) {
       v.z = T.MathUtils.clamp((centre - p.z) * Math.min(1, dt * 7), -limit, limit)
     }
     const fits = (x, z) =>
-      (passage(x, z, through) || (ok(x, z) && life.clear(x, z, 0.18))) &&
+      !crossing(p,x,z) && (passage(x, z, through) || (ok(x, z) && life.clear(x, z, 0.18))) &&
       garage.every((b) => clearOf(b, x, z, 0.14) || !clearOf(b, p.x, p.z, 0.14))
     if (fits(p.x + v.x, p.z)) p.x += v.x
     if (fits(p.x, p.z + v.z)) p.z += v.z

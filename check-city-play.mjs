@@ -37,7 +37,7 @@ try {
     framesFor(2)
   })
   console.log(await page.evaluate(async()=>{
-    const {pharmacies}=await import('/services.mjs')
+    const {pharmacies}=g.game.street
     framesFor(60)
     return [pharmacies.length,g.game.state.hp,g.fleetTraffic.vehicles.length]
   }))

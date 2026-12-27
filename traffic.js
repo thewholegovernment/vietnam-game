@@ -1,3 +1,4 @@
+import {approach,speedLimit} from './signals.mjs'
 import { distantMesh } from './street-lod.js'
 import { errand, errandSpeed, passLine, walkers, cross, shopper } from './road-users.mjs'
 import { movingPerson, staffedPerson, modern, trafficCrew } from './cast.js'
@@ -342,7 +343,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       if (b.errand) b.signal = b.turn
       else if (b.pass && Math.abs(b.offset - target) > 0.2) b.signal = Math.sign(target - b.offset)
       b.speed += Math.max(-6 * dt, Math.min(1.76 * dt, goal - b.speed))
-      b.speed = Math.min(b.speed, clearAhead / dt)
+      const stop=b.band===2?Infinity:speedLimit(approach(p.x,p.z,dir.x,dir.z,.94),dt)
+      b.speed = Math.min(b.speed, clearAhead / dt,stop)
       // Final clearance check also handles a sudden pedestrian crossing.
       const px = p.x,
         pz = p.z,

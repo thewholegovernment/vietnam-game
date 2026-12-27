@@ -162,26 +162,6 @@ export function avenue({
       orb(pick([0x526b24, 0x77882e, 0x4d7224]), x, 0.32, v, 0.52, r(0.21, 0.43), 0.51)
       if (j % 3 === 1) orb(0xed8278, x, 0.66, v, 0.1, 0.07, 0.095)
     }
-    // Paired lamps and red pedestrian signals on the approach.
-    const x = 135 + s * 19.1,
-      shoulder = -41 - s * 8.16
-    rod(steel, [x, 0, shoulder], [x, 5.95, shoulder], 0.091)
-    rod(steel, [x, 5.61, shoulder], [x, 5.61, shoulder + s * 5.4], 0.068)
-    for (const vertical of [0, 1]) {
-      const Y = vertical ? 3.28 : 5.58,
-        Z = vertical ? shoulder : shoulder + s * 4.87
-      bar(0x212425, x, Y, Z, 0.29, vertical ? 1.04 : 0.42, vertical ? 0.42 : 1.04)
-      for (let i = -1; i <= 1; i++)
-        orb(
-          i === 1 ? (vertical ? 0xea3b25 : 0x44ed91) : 0x353b37,
-          x + s * 0.157,
-          Y + i * 0.302 * vertical,
-          Z + i * 0.302 * (1 - vertical),
-          0.067,
-          0.121,
-          0.121,
-        )
-    }
     for (const side of [-1, 1]) {
       const u = 135 + side * 2.9,
         v = -41 + s * 10.67
