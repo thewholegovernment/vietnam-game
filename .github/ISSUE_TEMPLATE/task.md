@@ -7,7 +7,7 @@ about: Claim a feature, bug or investigation
 Include location, time, device, save state and expected behavior.
 
 ## Coordination
-Owner, reviewer, affected files, shared interfaces, related PRs and merge order.
+Owner, affected files, shared interfaces, related PRs and merge order.
 
 ## Scope and acceptance
 - [ ] Describe an observable pass condition.

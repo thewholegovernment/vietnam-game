@@ -29,7 +29,7 @@ The second pass draws on Hồ Chí Minh City photo essays from Saigoneer. The fo
 - [District 4 wall paintings](https://saigoneer.com/saigon-music-art/9082-photos-saigon-s-oldest-street-artist-jazzes-up-the-hẻms-of-d4)
 - [Shaded Saigon alleys](https://saigoneer.com/saigon-culture/6572-photos-exploring-saigon’s-sun-deprived-hẻms)
 
-GitHub Pages serves the root of the gh-pages branch, which mirrors the built docs directory.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the feature PR workflow. Each main update builds from source and publishes to gh-pages automatically.
 
 ## Rendering and verification
 
