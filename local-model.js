@@ -61,12 +61,16 @@ function clothes(u) {
         '#include <project_vertex>',
         `
  float side=sign(joint), t=gait.x, pace=gait.y, sit=gait.z, ride=gait.w;
- float bend=sin(t)*side;
+ float twist=.095*pace*sin(t);
  float pelvis=-.445*sit-.04*ride;
  float bob=.014*pace*cos(t*2.)+posture.x;
  float scaleBody=smoothstep(.84,1.4,position.y);
  transformed.y+=pelvis+bob*scaleBody;
  transformed.z+=scaleBody*posture.z;
+ // Shoulder counter-rotation fades out at the neck and waist.
+ float chest=scaleBody*(1.-smoothstep(1.37,1.49,position.y));
+ transformed.z-=position.x*twist*chest;
+ transformed.x-=.014*pace*cos(t)*scaleBody;
  if(abs(joint)==1.||abs(joint)==2.){
    int i=(joint<0.?0:6)+(abs(joint)==1.?3:0);
    float distal=smoothstep(.72,1.28,chain);
@@ -519,7 +523,7 @@ export function localModel(a, shade, motionOnly = false) {
 
     if (a.wet && !a.stop && (onBike || a.moving)) put(onBike ? 'poncho' : 'slicker', 0, 0, 0)
     const swing = 0.135 * Math.sin(a.phase) * pace
-    const idle = 0.025 * Math.sin(t * 1.7)
+    const idle = 0.025 * Math.sin(t * 1.7) * (1 - pace)
     const left = handL.set(-0.199, 0.78 + idle - 0.25 * sit, 0.145 + swing + 0.122 * sit),
       right = handR.set(0.199, 0.78 - idle - 0.25 * sit, 0.145 - swing + 0.122 * sit)
     let nod = 0,
@@ -761,10 +765,15 @@ export function localModel(a, shade, motionOnly = false) {
       const item = parts[name]
       if (item?.visible) item.position.add(R).sub(right)
     }
+    const posture = u.posture.value
+    const follow = 1 - Math.exp(-dt * 12)
+    posture.x = idle * 0.23
+    posture.y += (turn - posture.y) * follow
+    posture.z += (lean - posture.z) * blend
+    posture.w += (nod - posture.w) * follow
     if (mesh)
-      rig.pose(mesh.geometry.userData.bind, L, R, a.phase, pace, sit, ride, lean, Math.sin(ride * Math.PI))
+      rig.pose(mesh.geometry.userData.bind, L, R, a.phase, pace, sit, ride, posture.z, Math.sin(ride * Math.PI))
     u.gait.value.set(a.phase, pace, sit, ride)
-    u.posture.value.set(idle * 0.23, turn, lean, nod)
     if (!motionOnly) actor.updateMatrixWorld(true)
   }
   return { actor, display, signals: u, parts }

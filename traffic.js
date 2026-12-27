@@ -118,10 +118,12 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
           '#include <project_vertex>',
           `
       if((finish.z==-.25 || floor(-finish.z)==5.) && finish.y>=0.) vColor.rgb*=dye;
-      float pulse=sin(streetTime*1.25+modelMatrix[3].x*.24+modelMatrix[3].z);
+      // A moving bike must not speed up the rider's breathing.
+      float offset=dot(dye,vec3(3.,7.,11.));
+      float pulse=sin(streetTime*1.25+offset);
       float torso=smoothstep(1.06,1.43,position.y);
       transformed.z+=torso*.015*pulse;
-      transformed.x+=torso*.012*sin(streetTime*.96+modelMatrix[3].z);
+      transformed.x+=torso*.012*sin(streetTime*.96+offset);
       #include <project_vertex>`,
         )
     }

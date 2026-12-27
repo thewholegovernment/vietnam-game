@@ -827,14 +827,16 @@ export function idleMotion(material, clock) {
    transformed.x+=.031*reach*cos(beat*.65);
  }
  float phase=modelMatrix[3].z*3.7+modelMatrix[3].x;
- float breath=sin(localTime*1.69+phase);
+ float breath=sin(localTime*(1.57+.12*cos(phase))+phase);
  float waist=position.y-residentHip;
  float body=smoothstep(.15,.48,waist);
  transformed.y+=body*.004*breath;
  transformed.z+=body*(.004*breath+.009*sin(localTime*.78+phase));
  float shift=sin(localTime*.74+phase)*sin(localTime*.31+phase*1.71);
  transformed.x+=.019*shift*smoothstep(-.34,.32,waist);
- float turn=smoothstep(.48,.56,waist)*(.18*shift+.052*sin(phase+localTime*1.35));
+ float glance=sin(localTime*.74+phase+.16)*sin(localTime*.31+phase*1.71);
+ float turn=smoothstep(.16,.48,waist)*.045*shift
+           +smoothstep(.48,.56,waist)*(.135*glance+.052*sin(phase+localTime*1.35));
  vec2 pivot=vec2(0.,.102);
  transformed.xz=pivot+mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*(transformed.xz-pivot);
  #include <project_vertex>`,

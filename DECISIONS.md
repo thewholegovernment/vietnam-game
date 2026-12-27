@@ -11,3 +11,10 @@ Reuse the production driving model for tests and the shared clock for activities
 ## Character pipeline remains open
 
 A shared rig, authored grips and arm IK are candidates. Compare against current behavior and mobile cost before committing to an asset pipeline. Record future choices here with date, linked issue, alternatives, evidence and consequences.
+
+## Share stride timing across character rigs
+
+Use the existing distance phase for ankle travel and lift. Squared positive
+cosine eases both ends of the airborne interval. Keep reach distances and
+joint solvers specific to each rig so first-person limbs, packed characters
+and skinned actors can share timing without sharing proportions.

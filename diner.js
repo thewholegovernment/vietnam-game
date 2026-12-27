@@ -161,6 +161,10 @@ export function diner() {
       lip.add(new V(-0.036, -0.007, 0.081))
     } else lip.add(new V(0, -0.215, 0.044))
     prop.position.lerpVectors(rest, lip, lift)
+    // Clear the table in a shallow arc while preserving both contacts.
+    const arc = 4 * lift * (1 - lift)
+    prop.position.y += 0.038 * arc
+    prop.position.x -= 0.024 * arc
     prop.rotation.y = food ? 0.43 : 0
     palm.position.copy(prop.position)
     palm.position.y += food ? 0.016 : 0.068

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { footLift, footTravel } from '../anatomy.js'
 import { localModel } from '../local-model.js'
 
 export const actions = {
@@ -168,23 +169,25 @@ export function retarget(person, i, live = null) {
     ].includes(action)
     const bob = pace * (0.012 * Math.cos(phase * 2) - 0.027) + idle
     const drop = (hip - 0.436) * sit + (hip - 0.865) * ride
-    root.position.set(0.018 * pace * Math.sin(phase), base + bob - drop, -0.105 * ride)
-    bones.spine_02.rotation.set(pitch, 0.075 * pace * Math.sin(phase), -0.033 * pace * Math.sin(phase))
+    // Shift over the planted leg, keeping the ankle fixed in world space.
+    const shift = -0.018 * pace * Math.cos(phase)
+    root.position.set(shift, base + bob - drop, -0.105 * ride)
+    bones.spine_02.rotation.set(pitch, 0.075 * pace * Math.sin(phase), shift * 1.2)
     forward.copy(bones.spine_02.quaternion)
     bones.head.rotation.set(nod * 0.67 - pitch * 0.47, turn, 0.012 * Math.sin(t + i))
     const size = meta.height / 1.64
     for (const { side, arm, leg } of limb) {
       start.copy(leg.origin)
-      const step = side * Math.cos(phase)
+      const lift = footLift(side * Math.cos(phase))
       goal.copy(leg.end)
-      goal.x = leg.origin.x * 1.13 + side * (ride * 0.083 + sit * 0.03)
+      goal.x = leg.origin.x * 1.13 - shift * offset + side * (ride * 0.083 + sit * 0.03)
       goal.z +=
-        pace * 0.258 * side * Math.sin(phase) + (sit * 0.35 + ride * (action === 'passenger' ? 0.15 : 0.29))
-      goal.y += (0.088 * pace * Math.max(0, step) + ride * 0.219 - bob + drop) * offset
+        pace * 0.258 * side * footTravel(Math.sin(phase)) + (sit * 0.35 + ride * (action === 'passenger' ? 0.15 : 0.29))
+      goal.y += (0.088 * pace * lift + ride * 0.219 - bob + drop) * offset
       bend.set(0.13 * side, 0.02, 1)
       solve(leg, identity)
       leg.c.rotateY(side * 0.11)
-      leg.c.rotateX(-0.14 * pace * Math.max(0, step))
+      leg.c.rotateX(-0.14 * pace * lift)
       start.copy(arm.origin).sub(origin).applyQuaternion(forward).add(origin)
       const hand = side < 0 ? reachL.value : reachR.value
       goal.copy(hand)
