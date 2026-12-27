@@ -711,6 +711,10 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     const armStart = root.children.length
     if (root.userData.resting) root.userData.resting.push(...root.children.slice(limbStart, armStart))
     const shoulder = p(s * 0.153 * width, h - 0.08 + s * 0.009 * Math.sin(id), lean)
+    if (rig?.both && s === 1) {
+      rig.support = shoulder
+      continue
+    }
     if (rig && s === -1) {
       Object.assign(rig, { shoulder, skin, sleeve: tools })
       continue

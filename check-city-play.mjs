@@ -94,6 +94,46 @@ try {
   })
   await snap('phone')
   assert.equal(await page.evaluate(() => g.game.state.work), 'goods')
+  await page.evaluate(() => {
+    const { game, ride } = g
+    game.act('close')
+    const bike = ride.garage.find((b) => b.owner === 'player')
+    Object.assign(bike, { x: 8, z: -47, y: 0.122, yaw: Math.PI / 2, fresh: false })
+    ride.park(bike)
+    go(8, -46)
+    game.act('phone')
+    game.act('rest')
+    framesFor(36)
+    if (!game.seated) throw Error('Sidewalk rest')
+  })
+  await snap('bike')
+  await page.evaluate(() => framesFor(44))
+  for (const [item, name] of [
+    ['meal', 'PHỞ'],
+    ['meal', 'CƠM TẤM'],
+    ['bread', 'Bánh mì 47/3'],
+    ['water', 'Cà phê • Hẻm 47'],
+  ]) {
+    await page.evaluate(
+      ([item, name]) => {
+        const { game } = g
+        const shop = game.shops.find((b) => b.name === name)
+        if (!shop) throw Error(game.shops.map((o) => o.name).join(','))
+        game.state.time = 660
+        go(shop.x, shop.z)
+        game.act('use')
+        game.act(item)
+        framesFor(17)
+      },
+      [item, name],
+    )
+    await snap(name.split(' ')[0])
+    if (item === 'water') {
+      await page.evaluate(() => framesFor(5))
+      await snap('sip')
+    }
+    await page.evaluate(() => framesFor(24))
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

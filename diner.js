@@ -1,3 +1,4 @@
+import { foodModel, serving } from './held-food.js'
 import { handMesh } from './anatomy.js'
 import * as T from 'three'
 import { tailor } from './tailoring.js'
@@ -12,7 +13,7 @@ const green = 0x176052
 // Bake the portrait, clothing and tableware separately. Only the arm needs IK.
 export function diner() {
   const root = new T.Group(),
-    rig = {},
+    rig = { both: true },
     model = new T.Group()
   const material = litMaterial(characterMaterial())
   function bake(group) {
@@ -64,35 +65,7 @@ export function diner() {
     const g = new T.Group(),
       { rings, oval, cord } = tools(g)
     const white = 0xede7d3
-    if (kind === 'meal') {
-      rings(
-        white,
-        [
-          [0, 0.001],
-          [0.003, 0.061],
-          [0.03, 0.099],
-          [0.084, 0.121],
-          [0.086, 0.115],
-          [0.069, 0.108],
-          [0.068, 0.001],
-        ],
-        32,
-      )
-      oval(0x99491f, 0, 0.072, 0, 0.108, 0.009, 0.108)
-      for (let i = 0; i < 18; i++) {
-        const x = 0.066 * Math.cos(i * 2.4),
-          z = 0.068 * Math.sin(i * 2.4)
-        oval([0xb77549, 0x699139, 0xefe5c3][i % 3], x, 0.084, z, 0.031, 0.008, 0.015).rotation.y = i
-      }
-      for (let i = 0; i < 6; i++)
-        cord(
-          0xf8dfaa,
-          0.004,
-          [-0.07, 0.087, i * 0.009],
-          [0, 0.098, i * 0.008 - 0.05],
-          [0.06, 0.09, i * 0.008],
-        )
-    } else if (kind === 'spoon') {
+    if (kind === 'spoon') {
       oval(0xbbbdb8, 0, 0, -0.092, 0.023, 0.005, 0.035, 0.2)
       cord(0xbdbebb, 0.005, [0, 0, -0.083], [0, 0.01, -0.036], [0, 0.028, 0.083])
       oval(0xe3bf84, 0, 0.007, -0.09, 0.018, 0.007, 0.022)
@@ -130,7 +103,16 @@ export function diner() {
     root.add(obj)
     return obj
   }
-  const items = Object.fromEntries(['coffee', 'water', 'meal', 'spoon'].map((k) => [k, prop(k)]))
+  const items = { coffee: prop('coffee'), spoon: prop('spoon') }
+  for (const k of ['rice', 'noodles', 'water']) {
+    items[k] = foodModel(k)
+    root.add(items[k])
+  }
+  const support = palm.clone(),
+    arm = upper.clone(),
+    forearm = lower.clone()
+  support.scale.x = -1
+  root.add(support, arm, forearm)
   const wrist = new V(),
     elbow = new V(),
     dir = new V(),
@@ -142,10 +124,10 @@ export function diner() {
     m.position.copy(a)
     m.quaternion.setFromUnitVectors(up, dir.normalize())
   }
-  function pose(item, height, t, first, settled) {
+  function pose(item, height, t, first, settled, shop) {
     const food = item === 'meal',
       prop = items[food ? 'spoon' : item]
-    for (const k in items) items[k].visible = k === item || items[k] === prop
+    for (const k in items) items[k].visible = k === serving(item, shop) || items[k] === prop
     const cycle = (t + 0.21 * Math.sin(t * 0.58)) % (food ? 4.3 : 6.8)
     const lift = ease(cycle, 0.46, 1.69) * (1 - ease(cycle, 2.65, 3.97)) * settled
     const nod = 0.09 + 0.16 * lift + 0.048 * Math.cos(t * 1.5)
@@ -154,22 +136,42 @@ export function diner() {
     face.position.z = head.position.z + body.rotation.x
     face.visible = !first
     lip.set(0, -0.056, 0.106).applyQuaternion(face.quaternion).add(face.position)
-    items.meal.position.set(-0.006, height, 0.421)
+    const water = item === 'water'
+    support.position.set(0.15, 0.475, 0.195)
+    if (food) {
+      const dish = items[serving(item, shop)]
+      dish.position.set(0.012, height + 0.092 * lift, 0.421 - 0.096 * lift)
+      support.position.copy(dish.position)
+      support.position.x += 0.11
+      support.position.y += 0.018
+      support.position.z -= 0.039
+    }
+    wrist.copy(support.position).add(new V(0.061, 0, -0.03))
+    dir.subVectors(wrist, rig.support)
+    const reach = dir.length()
+    dir.normalize()
+    elbow.set(0.52, -1, -0.22)
+    elbow.addScaledVector(dir, -dir.dot(elbow)).setLength(Math.sqrt(Math.max(0, 0.09 - reach * reach * 0.25)))
+    elbow.add(rig.support).addScaledVector(dir, reach * 0.5)
+    bone(arm, rig.support, elbow)
+    bone(forearm, elbow, wrist)
     rest.set(-0.066, height, 0.385)
     if (food) {
       rest.set(-0.049, height + 0.105, 0.455)
       lip.add(new V(-0.036, -0.007, 0.081))
-    } else lip.add(new V(0, -0.215, 0.044))
+    } else if (water) lip.add(new V(0, -0.11, 0.171))
+    else lip.add(new V(0, -0.215, 0.044))
     prop.position.lerpVectors(rest, lip, lift)
     // Clear the table in a shallow arc while preserving both contacts.
     const arc = 4 * lift * (1 - lift)
     prop.position.y += 0.038 * arc
     prop.position.x -= 0.024 * arc
+    prop.rotation.x = water ? -lift : 0
     prop.rotation.y = food ? 0.43 : 0
     palm.position.copy(prop.position)
-    palm.position.y += food ? 0.016 : 0.068
+    palm.position.add(new V(0, food ? 0.016 : water ? 0.095 : 0.068, 0).applyQuaternion(prop.quaternion))
     palm.rotation.y = food ? 0.43 : 0
-    palm.rotation.x = food ? -0.52 : 0
+    palm.rotation.x = food ? -0.52 : prop.rotation.x
     wrist.set(-0.065, 0, -0.026).applyQuaternion(palm.quaternion).add(palm.position)
     // Pole vector points outward and down, with both segments close to 30 cm.
     dir.subVectors(wrist, shoulder)

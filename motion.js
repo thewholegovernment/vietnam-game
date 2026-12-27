@@ -1,3 +1,4 @@
+import { foodModel, serving } from './held-food.js'
 import { pack } from './fleet.js'
 import { handMesh, footwear, footLift, footTravel } from './anatomy.js'
 import { tools } from './tailoring.js'
@@ -19,7 +20,7 @@ export function clip(duration, sample, cues = []) {
 }
 export const gesture = { kind: '', amount: 0, phase: 0 }
 let current
-export function interact(kind) {
+export function interact(kind, shop) {
   if (
     ![
       'door',
@@ -38,10 +39,17 @@ export function interact(kind) {
     return
   document.querySelector('#eyes').style.opacity = 0
   const sleep = kind === 'next'
+  gesture.serving = serving(kind, shop)
   gesture.kind = kind
   gesture.phase = gesture.amount = 0
   current = clip(
-    sleep ? 1.18 : kind === 'door' ? 0.52 : 0.81,
+    sleep
+      ? 1.18
+      : kind === 'door'
+        ? 0.52
+        : ['water', 'drink', 'meal', 'rice', 'bread', 'coffee'].includes(kind)
+          ? 1.8
+          : 0.81,
     (t) => {
       gesture.phase = t
       gesture.amount = ease(t, 0, 0.43) * (1 - ease(t, 0.61, 1))
@@ -156,7 +164,20 @@ export function embodiment(scene, camera) {
     mesh.setMatrixAt(count, obj.matrix)
     mesh.setColorAt(count++, color.setHex(c))
   }
+  const props = new Map()
+  function held(key, x, y, z, tilt = 0) {
+    if (!props.has(key)) {
+      const model = foodModel(key)
+      mesh.add(model)
+      props.set(key, model)
+    }
+    const model = props.get(key)
+    model.visible = true
+    model.position.set(x, y, z)
+    model.rotation.set(tilt, 0, key === 'bread' ? -0.31 : 0)
+  }
   return (ride, phase, gait, hidden) => {
+    for (const m of props.values()) m.visible = false
     if (hidden) {
       mesh.visible = false
       return
@@ -181,7 +202,8 @@ export function embodiment(scene, camera) {
       const paddle = down * Math.min(1, Math.max(0, -d.speed * 1.6))
       const step = d.steps + (side === 1 ? Math.PI : 0)
       const knee = side * (0.118 + p * 0.078 + 0.06 * down + swing * 0.18)
-      const ky = -1.04 + 0.21 * p - 0.12 * down + 0.31 * swing + 0.051 * lift + 0.028 * stride ** 2 + 0.07 * sit
+      const ky =
+        -1.04 + 0.21 * p - 0.12 * down + 0.31 * swing + 0.051 * lift + 0.028 * stride ** 2 + 0.07 * sit
       const kz = -0.104 - 0.39 * p - 0.14 * stride - 0.078 * lift - 0.31 * sit + 0.25 * swing
       const fx = knee + (0.012 + 0.06 * down) * side,
         fy =
@@ -209,7 +231,9 @@ export function embodiment(scene, camera) {
       if (seated && ride.wrists[side === 1 ? 0 : 1].parent.visible) {
         sleeve(side, ride.wrists[side === 1 ? 0 : 1])
       } else {
-        const reach = side === 1 && !sit ? a : 0
+        const bowl = kind === 'meal' || kind === 'rice'
+        const support = side === -1 && bowl
+        const reach = (side === 1 || support) && !sit ? a : 0
         const sip = ['drink', 'coffee', 'water', 'rice', 'meal', 'bread'].includes(kind)
         const arm = side * gait * (1 - reach) * (1 - sit)
         const elbowSwing = arm * Math.sin(phase + 0.12)
@@ -217,30 +241,36 @@ export function embodiment(scene, camera) {
         const ez = -0.08 + 0.068 * elbowSwing
         const ey = -0.5 + 0.16 * reach + 0.009 * elbowSwing ** 2
         const wx = side * (0.249 - reach * (sip ? 0.18 : 0.11)),
-          wy = -0.78 + 0.025 * wristSwing ** 2 + reach * (sip ? 0.72 : 0.56),
-          wz = -0.12 + 0.125 * wristSwing - reach * (sip ? 0.19 : 0.47)
+          wy = -0.78 + 0.025 * wristSwing ** 2 + reach * (support ? 0.54 : sip ? 0.675 : 0.56),
+          wz = -0.12 + 0.125 * wristSwing - reach * (support ? 0.3 : sip ? 0.19 : 0.47)
         limb(jacket, side * 0.19, -0.22, 0.05, side * 0.262, ey, ez, 0.077)
         limb(jacket, side * 0.262, ey, ez, wx, wy, wz, 0.058)
         hand.visible = true
         hand.position.set(wx, wy - 0.04 + 0.04 * reach, wz - 0.042)
         hand.rotation.set(-0.99 * (1 - reach), Math.PI, side * 0.35)
         if (reach && sip) {
-          if (kind === 'bread')
-            limb(0xce8c41, wx - 0.13, wy - 0.05, wz - 0.06, wx + 0.036, wy + 0.042, wz - 0.12, 0.05)
-          else if (kind === 'meal' || kind === 'rice') {
+          if (support) held(gesture.serving, wx + 0.026, wy + 0.026, wz - 0.04, 0.11)
+          else if (kind === 'bread') held('bread', wx - 0.046, wy - 0.01, wz - 0.082, 0.13)
+          else if (bowl) {
             limb(0xb4b8b3, wx, wy - 0.02, wz - 0.07, wx - 0.075, wy + 0.052, wz + 0.04, 0.008)
-            limb(0xede3b1, wx - 0.075, wy + 0.052, wz + 0.04, wx - 0.076, wy + 0.052, wz + 0.076, 0.019)
-          } else
             limb(
-              kind === 'coffee' ? 0x925832 : 0x73b2ba,
-              wx - 0.045,
-              wy - 0.12,
-              wz - 0.04,
-              wx - 0.045,
-              wy + 0.02,
-              wz - 0.14,
-              0.044,
+              0xede3b1,
+              wx - 0.075,
+              wy + 0.055,
+              wz + 0.035,
+              wx - 0.076,
+              wy + 0.055,
+              wz + 0.056,
+              0.011,
+              0.017,
             )
+          } else if (kind === 'coffee')
+            limb(0x925832, wx - 0.045, wy - 0.12, wz - 0.04, wx - 0.045, wy + 0.02, wz - 0.14, 0.044)
+          else {
+            const tilt = 0.88 * ease(gesture.phase, 0.42, 0.59) * (1 - ease(gesture.phase, 0.62, 0.74))
+            // Pivot at the grip so the neck swings towards the mouth.
+            held('water', wx - 0.066, wy - 0.092 * Math.cos(tilt), wz - 0.048 - 0.092 * Math.sin(tilt), tilt)
+          }
         }
         if (reach && (kind === 'pickup' || kind === 'handoff'))
           limb(0xded5b9, wx, wy - 0.13, wz - 0.12, wx, wy - 0.29, wz - 0.12, 0.116)

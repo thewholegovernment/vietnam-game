@@ -1016,7 +1016,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       if (litres > 0 && pay(s, 'fuel', Math.min(amount, Math.ceil(litres * B.petrol)))) b.fuel += litres
       else notify(t('low'))
     }
-    if (k!=='next' && !sitting && (before !== s.cash || !['coffee', 'water', 'meal', 'bread'].includes(k))) interact(k)
+    if (k!=='next' && !sitting && (before !== s.cash || !['coffee', 'water', 'meal', 'bread'].includes(k))) interact(k,context?.name)
     if (before !== s.cash)
       receipt(
         $('#receipt'),
