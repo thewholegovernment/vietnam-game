@@ -981,3 +981,23 @@ body:has(dialog[open]) #receipt {
 #shift .trades button {flex:1;padding:6px 3px;font-size:12px;min-height:34px}
 #shift .trades button[aria-pressed=true] {background:#147559;color:white}
 #shift .trades button:disabled {opacity:.67}
+#lightTimer:not([hidden]) {
+  display: flex;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  background: #172023ed;
+  border-radius: 12px;
+  font: bold 20px monospace;
+  pointer-events: none;
+}
+#lightTimer::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: currentColor;
+}

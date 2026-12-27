@@ -1,4 +1,4 @@
-import {approach,speedLimit} from './signals.mjs'
+import { approach, speedLimit } from './signals.mjs'
 import { distantMesh } from './street-lod.js'
 import { errand, errandSpeed, passLine, walkers, cross, shopper } from './road-users.mjs'
 import { movingPerson, staffedPerson, modern, trafficCrew } from './cast.js'
@@ -343,8 +343,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       if (b.errand) b.signal = b.turn
       else if (b.pass && Math.abs(b.offset - target) > 0.2) b.signal = Math.sign(target - b.offset)
       b.speed += Math.max(-6 * dt, Math.min(1.76 * dt, goal - b.speed))
-      const stop=b.band===2?Infinity:speedLimit(approach(p.x,p.z,dir.x,dir.z,.94),dt)
-      b.speed = Math.min(b.speed, clearAhead / dt,stop)
+      const stop = b.band === 2 ? Infinity : speedLimit(approach(p.x, p.z, dir.x, dir.z, 0.94), dt)
+      b.speed = Math.min(b.speed, clearAhead / dt, stop)
       // Final clearance check also handles a sudden pedestrian crossing.
       const px = p.x,
         pz = p.z,
@@ -497,7 +497,7 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   }
   const temporary = []
   function clear(x, z, r) {
-    if(api.heavyClear && x>60 && !api.heavyClear(x,z,r)) return false
+    if (api.heavyClear && x > 60 && !api.heavyClear(x, z, r)) return false
     for (const b of temporary) if (Math.abs(x - b.x) < r + b.w && Math.abs(z - b.z) < r + b.d) return false
     if (z > -29) return true
     for (const a of crossing) if (Math.hypot(x - a.x, z - a.z) < r + 0.24 && a.visible) return false
@@ -549,6 +549,6 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     for (let j = 0; j < n; j++) step(dt / n, seatedPlayer)
     audio.update(pool, camera, time, minute)
   }
-  const api={ temporary, display, update, pool, clear, people, audio, crossing }
+  const api = { temporary, display, update, pool, clear, people, audio, crossing }
   return api
 }

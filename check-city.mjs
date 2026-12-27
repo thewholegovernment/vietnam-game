@@ -55,3 +55,56 @@ assert.equal(driver.needs[2], 75)
 assert.equal(driver.time, start + 60)
 assert(!sidewalkBike({ owner: 'player', x: 5, z: -41 }))
 assert(sidewalkBike({ owner: 'player', x: 5, z: -47 }))
+import { Scene } from 'three'
+import { roadFleet } from './road-fleet.js'
+const rider = { mounted: true, drive: { x: 0, z: 0, speed: 0 }, garage: [{ x: 5, z: 0, yaw: 0 }] }
+const testLife = { clear: () => true, crossing: [], pool: [] }
+const trafficGame = { state: { ...fresh(), inside: false }, street: { roster: [], alert: () => {} } }
+const fleet = roadFleet(new Scene(), rider, trafficGame, testLife)
+assert.equal(new Set(fleet.vehicles.map((v) => v.kind)).size, 4)
+assert(fleet.collision(5, 0, 0, 5))
+assert.equal(trafficGame.state.hp, 50)
+advanceLights(20)
+for (let i = 0; i < 500; i++) fleet.update(0.04)
+const stopped = fleet.vehicles.filter((v) => v.speed === 0)
+assert(stopped.length > 0)
+advanceLights(20)
+fleet.update(0.04)
+assert(stopped.some((v) => v.speed > 0))
+const car = fleet.vehicles[0]
+fleet.collision(car.x, car.z, 0, 4)
+assert.equal(trafficGame.state.hp, 0)
+
+// Exercise the real stop and ticket handlers with a headless canvas.
+import { signals } from './road-signals.js'
+const noop = () => {}
+globalThis.document = {
+  querySelector: () => ({ append: noop }),
+  createElement: () => ({
+    style: {},
+    getContext: () => ({ fillRect: noop, beginPath: noop, arc: noop, fill: noop, fillText: noop }),
+  }),
+}
+const patrolState = { ...fresh(), unwatched: 216, patrolDay: 1, cash: 400000 }
+const patrol = signals(new Scene(), { state: patrolState, street: { alert: noop }, persist: noop }, rider)
+Object.assign(rider.drive, { x: 78.05, z: -38, yaw: Math.PI / 2, horn: false })
+patrol.tick(17)
+assert(patrol.stop(78.09, -38))
+patrol.tick(3)
+assert(patrol.stop(78.09, -38))
+assert.equal(patrolState.cash, 400000)
+rider.drive.horn = true
+assert(patrol.stop(78.09, -38))
+assert(patrol.stop(78.09, -38))
+assert.equal(patrolState.cash, 350000)
+rider.drive.x = 210.05
+assert.equal(patrol.stop(210.09, -38), false)
+rider.drive.x = 78.05
+patrol.tick(20)
+assert.equal(patrol.stop(78.09, -38), false)
+patrolState.job = { shady: true, picked: true }
+patrol.tick(20)
+assert(patrol.stop(78.09, -38))
+assert.equal(patrolState.cash, 50000)
+assert.equal(patrolState.job, null)
+delete globalThis.document

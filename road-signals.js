@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { junctions, advanceLights, phase, crossing, fine } from './signals.mjs'
+import { approach, junctions, advanceLights, phase, crossing, fine } from './signals.mjs'
 import { resident } from './people.js'
 export function signals(scene, game, ride) {
   const root = new T.Group()
@@ -81,13 +81,19 @@ export function signals(scene, game, ride) {
     bar(officer, 0, 1.635, 0.145, 0.28, 0.04, 0.19, steel)
     bar(officer, 0.27, 0.89, 0.19, 0.04, 0.48, 0.04, white).rotation.x = -0.62
     root.add(officer)
-    root.updateMatrixWorld(true)
     officers.push(officer)
   }
+  root.updateMatrixWorld(true)
   const s = game.state
-  let reminder = 0
+  const timer = document.createElement('output')
+  timer.id = 'lightTimer'
+  timer.hidden = true
+  document.querySelector('#shift').append(timer)
+  let ticketed
+
   function catchPlayer(reason) {
     const busted = s.job?.picked && s.job.shady
+    if (ride.mounted) ride.drive.speed = 0
     const amount = fine(s)
     game.street.alert(
       'CSGT · ' + reason + (busted ? ' · Tịch thu hàng' : '') + ' −' + amount.toLocaleString('vi-VN') + 'đ',
@@ -103,7 +109,15 @@ export function signals(scene, game, ride) {
       job.lastPos = { x: p.x, z: p.z }
       if (job.inspectAt <= 0) catchPlayer('Kiểm tra đột xuất')
     }
-    reminder = Math.max(0, reminder - dt)
+    const d = ride.drive
+    const light = ride.mounted && approach(d.x, d.z, Math.sin(d.yaw), Math.cos(d.yaw), 0.94)
+    timer.hidden = !light
+    if (light) {
+      const label = String(light.seconds).padStart(2, '0')
+      if (timer.textContent !== label) timer.textContent = label
+      timer.style.color = { yellow: '#ffd045', green: '#57ee90', red: '#ff6656' }[light.color]
+    }
+    if (!light || light.color !== 'red' || light.j !== ticketed) ticketed = null
     displays.forEach((d) => d.update())
     if (s.patrolDay !== s.day) {
       s.patrolDay = s.day
@@ -116,12 +130,11 @@ export function signals(scene, game, ride) {
     const light = crossing(ride.drive, x, z, 0.94)
     if (!light) return false
     if (light.color === 'red' && ride.drive.horn) {
-      if (light.j !== s.unwatched) catchPlayer('Vượt đèn đỏ')
-      return false
-    }
-    if (!reminder) {
-      game.street.alert('Dừng đèn ' + (light.color === 'red' ? 'đỏ' : 'vàng') + ' · ' + light.seconds + 's')
-      reminder = 1
+      if (light.j === s.unwatched) return false
+      if (ticketed !== light.j) {
+        ticketed = light.j
+        catchPlayer('Vượt đèn đỏ')
+      }
     }
     return true
   }

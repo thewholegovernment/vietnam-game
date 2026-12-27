@@ -73,14 +73,14 @@ const icons = [
   'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM8 15q0 3 3 3',
   'M14 2 4 14h7l-1 8 10-13h-7Z',
 ]
-export function meters(needs, t, hp=100) {
-  return [hp,...needs]
+export function meters(needs, t, hp = 100) {
+  return [hp, ...needs]
     .map(
       (v, i) =>
         '<span class="vital ' +
         (v < 22 ? 'urgent' : '') +
         '" title="' +
-        t(['HP','hunger', 'hydration', 'energy'][i]) +
+        t(['HP', 'hunger', 'hydration', 'energy'][i]) +
         ' ' +
         Math.ceil(v) +
         '%"><svg viewBox="0 0 24 24"><path d="' +

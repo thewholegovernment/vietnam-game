@@ -1,3 +1,4 @@
+import { clearOf } from './garage.mjs'
 import { approach, speedLimit } from './signals.mjs'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -78,7 +79,15 @@ function model(kind) {
     }
   }
   box(white, nose + 0.025, 0.54, 0, 0.04, 0.13, 0.45)
+  if (truck) {
+    for (const side of [-1, 1]) {
+      box(black, -nose - 0.024, 1.7, side * 0.49, 0.03, 1.64, 0.018)
+      box(0x97a4a9, -nose - 0.039, 1.55, side * 0.49, 0.04, 0.063, 0.27)
+    }
+    box(0x83919b, -nose - 0.023, 1.73, 0, 0.035, 1.79, 0.023)
+  }
   const mesh = new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true }))
+  mesh.castShadow = mesh.receiveShadow = true
   return { mesh, length, w }
 }
 
@@ -171,11 +180,18 @@ export function roadFleet(scene, ride, game, life) {
         impact(null)
         return true
       }
+      if (Math.abs(speed) > 1.1 && ride.garage.some((b) => b !== ride.current && !clearOf(b, X, Z, 0.28))) {
+        impact(false)
+        return true
+      }
       if (!life.clear(X, Z, 0.32) && Math.abs(speed) > 1.1) {
         const bike = life.pool.find(
           (b) => !b.offDuty && b.band !== 2 && Math.hypot(X - b.p.x, Z - b.p.z) < 1.36,
         )
-        if (bike) impact(false)
+        if (bike) {
+          impact(false)
+          return true
+        }
       }
     }
     return false

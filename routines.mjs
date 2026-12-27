@@ -1,4 +1,4 @@
-import {crossing} from './signals.mjs'
+import { crossing } from './signals.mjs'
 import { inhabitedResident, rooms, domesticAgenda, roomPath } from './domestic.mjs'
 import {
   outsideFitting,
@@ -513,7 +513,7 @@ export function community(s, diningRoom) {
         for (const angle of [0, 0.54, -0.54, 1.05, -1.05, 1.55, -1.55]) {
           const x = a.x + delta * Math.sin(theta + angle),
             z = a.z + delta * Math.cos(theta + angle)
-          if(crossing(a,x,z))continue
+          if (crossing(a, x, z)) continue
           let cost = Math.abs(angle) * 0.25
           if (close) {
             const seatAccess =

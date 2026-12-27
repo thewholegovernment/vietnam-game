@@ -23,16 +23,18 @@ export class Lane {
     }
   }
   clear(x, z, r) {
-    if (!(
-      (x > 0 &&
-        x + r < 5.65 &&
-        Math.abs(z - 7.37) + r < 1.57 &&
-        (x + r < 3.53 || Math.abs(z - 7.37) - r > 0.62)) ||
-      (Math.abs(x) + r < 1.68 && z + r < 29.64 && z - r > streetZ) ||
-      onStreet(x, z, r) ||
-      district(x, z, r) ||
-      (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
-    ))
+    if (
+      !(
+        (x > 0 &&
+          x + r < 5.65 &&
+          Math.abs(z - 7.37) + r < 1.57 &&
+          (x + r < 3.53 || Math.abs(z - 7.37) - r > 0.62)) ||
+        (Math.abs(x) + r < 1.68 && z + r < 29.64 && z - r > streetZ) ||
+        onStreet(x, z, r) ||
+        district(x, z, r) ||
+        (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
+      )
+    )
       return false
     if (Math.abs(z - streetZ) + r > 5.3 && Math.abs(z - streetZ) < 10) {
       const near = this.sidewalk.get(Math.floor(x / 5))
@@ -114,7 +116,11 @@ export class Drive {
       side = (this.base * dy) / 2
     const x = this.x + ds * sn + side * cs,
       z = this.z + ds * cs - side * sn
-    if(this.contact?.(x,z,this.yaw+dy,this.speed)){this.speed=0;this.blocked=true;return}
+    if (this.contact?.(x, z, this.yaw + dy, this.speed)) {
+      this.speed = 0
+      this.blocked = true
+      return
+    }
     if (this.fits(x, z, this.yaw + dy)) {
       this.x = x
       this.z = z

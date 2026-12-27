@@ -8,6 +8,17 @@ Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on
 
 [First delivery review and regression checks](qa/first-run.md)
 
+## Jobs, health and traffic
+
+Each completed trip earns 25 XP. Open Giao Hẻm with **P** between jobs to choose a service. Level 2 (100 XP) unlocks motorcycle taxi rides. Stop on your bike to collect and drop off a passenger. Level 3 (200 XP) unlocks parcels. Food pickups still use numbered tickets. Parcel and passenger pickups use the highlighted action at the marked business.
+
+A tenth of parcel offers on average are marked as gang jobs. These pay ten times the normal fare and tip. A surprise inspection or a witnessed red-light violation while carrying the parcel costs up to 300,000 ₫ and forfeits the job.
+
+- Two fuel stops are 300 m apart along the road network. Select **Fuel** or **Pharmacy** on the map for directions. Only your own bike can refuel.
+- A collision with a car, taxi, bus or truck costs 75 HP and 75 energy. Hitting another motorbike costs 50 of each. A pharmacy medkit costs 25,000 ₫ and restores 75 HP immediately. Finish a meal or eat bánh mì for 25 HP.
+- Junction signals give each direction 17 seconds of green, 3 of yellow and 20 of red. Vehicles stop on yellow and red. Holding the horn while accelerating attempts to run a red. A patrol stops you and charges up to 50,000 ₫ for an ordinary violation.
+- Visit Cà phê Hẻm 47 for a hammock (10,000 ₫, +50 energy). Park an unlocked bike on the raised pavement, dismount and open the phone beside it to rest for free (+25). A short bed rest gives +40. All three take 30 game minutes. Sleeping overnight ends your workday.
+
 ## Nguyễn Kiệm and Hẻm 182
 
 Open the phone (P on desktop) and select **Hẻm 182**. From room 201, go downstairs and follow Hẻm 47 to Đường số 8. Turn right and continue east. Pass Hẻm 86, go underneath the flyover and turn left at the blue Hẻm 182 sign, 216 metres east of the original junction. Follow the cross lanes to return via Hẻm 196. Select **⌂ 201** for directions home.
@@ -77,7 +88,7 @@ A new save opens at 07:00 in room **201** at **47/24**. Use **E** for the highli
 - Hold Shift + W for walking pace and R for a rear view. On touch, slide down on Gas or Brake to ease pressure. The left side of the view also supports fine analog steering and throttle by dragging from a neutral point.
 - W accelerates, S brakes then backs up if held through a stop. From rest, S or B backs up immediately. Space only brakes, A/D steer, H honks, T turns around at a stop, L switches lights, Z/V toggle signals. E parks at a stop unless an order interaction is available, in which case F parks. If the lane is blocked, reverse and park toward the edge. Walk near a parked bike to rest from the phone. Your red Dream comes with a key. Other parked bikes are locked. Approach a seated café or restaurant patron and use the Pickpocket prompt if they have a key. A workday also has a 10% chance of one dropped gold key on the street. Pick it up with the action button. The route points to the matching plate and the phone map marks keyed bikes in gold. Parking keeps the key. Sleeping returns the bikes and clears the keys. An empty tank ends access immediately. Only your own bike can be refuelled.
 - In both modes press I to insert the key, then I to start or stop. Press X (+ on touch, D-pad Up on controller) to leave neutral on Dream, Wave and Exciter. Assisted then shifts automatically. In Realistic use Q/X to shift down/up. Toggle C to disengage the Exciter clutch before starting or shifting, then toggle again to drive. Automatic scooters handle shifting. Hold Shift + W with the engine off to push. Park by the purple map dot east of the alley entrance on the north side of the main road. Pay the attendant in đồng or fill the tank. Fuel uses actual distance, throttle and engine time.
-- The three bars show fullness, hydration and energy. Buy food at restaurants, coffee by the café table, and bread or water near 47/3. Rest at the café or at home. Use the buttons below the map to find home, open shops or fuel. End the route to resume the current delivery. Approach the fridge for water and a daily portion of rice. Approach the bed to rest or sleep to settle the day. Confirming cancels unfinished deliveries. Rent is payable from the phone every fourteen days. There is no quota. Try talking to Minh on day one.
+- The four bars show HP, fullness, hydration and energy. Buy food at restaurants, coffee by the café table, and bread or water near 47/3. Rest at the café or at home. Use the buttons below the map to find home, open shops or fuel. End the route to resume the current delivery. Approach the fridge for water and a daily portion of rice. Approach the bed to rest or sleep to settle the day. Confirming cancels unfinished deliveries. Rent is payable from the phone every fourteen days. There is no quota. Try talking to Minh on day one.
 - A 24-hour cycle takes 40 minutes of active play. The clock continues after midnight. Sleeping advances the workday. Use `?dev=1` for manual clock and weather controls. The pause menu includes graphics, audio, controls and gameplay settings. Manual Save and Load use a separate local snapshot (`hem47.courier.1.manual`) alongside the autosave. Clear the key `hem47.courier.1` to start over.
 
 ### Handling calibration
