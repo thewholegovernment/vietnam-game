@@ -26,7 +26,8 @@ import {
   streets,
   open,
 } from './missions.mjs'
-import { pump, home, neighbors } from './neighborhood.js'
+import { pumps, nearestPump } from './services.mjs'
+import { home, neighbors } from './neighborhood.js'
 import { translate } from './language.mjs'
 import { keyTarget, returnBikes, scatter, tag } from './bike-keys.mjs'
 import { specs } from './garage.mjs'
@@ -210,7 +211,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     if (opportunity) return opportunity
     const local = nearbyLocal()
     if (local && distance(player, local) < 1.25) return local
-    if (distance(player, pump) < 2.7) return pump
+    for (const pump of pumps) if (distance(player, pump) < 2.7) return pump
     return (
       shops.find((o) => distance(o, player) < 2.3) ||
       (distance(customers[0], player) < 1.55 ? customers[0] : local)
@@ -226,7 +227,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     if (c.p) return t('talk') + ' · ' + c.p.name
     if (c === leaf) return t(s.doorOpen ? 'shut' : 'door') + ' · 201'
     if (c.key) return t(c.key)
-    if (c === pump) return t(fuelBike() ? 'refuel' : 'parkNear')
+    if (pumps.includes(c)) return t(fuelBike(c) ? 'refuel' : 'parkNear')
     if (c === target()) return s.job.picked ? t('delivery') + ' ' + c.person : t('pickup') + ' · ' + c.person
     if (!c.type) return t('talk') + ' · ' + c.name
     return open(c, s) ? t(c.type) + ' / ' + t('water') : t('closed') + ' · ' + c.name
@@ -285,7 +286,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         .map((c) => pt(c, '#198466', 1.28))
         .join('') +
       pt(home, '#654a30') +
-      pt(pump, '#7955ab') +
+      pumps.map(p=>pt(p, '#7955ab')).join('') +
       ride.garage
         .filter((b) => b.id === 2 || b.hasKey || !wide)
         .map((b) =>
@@ -398,7 +399,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       btn('cancel')
     )
   }
-  function fuelBike() {
+  function fuelBike(pump = context) {
+    if (!pumps.includes(pump) || distance(player,pump)>=2.7 || ride.mounted) return
     return ride.garage
       .filter((b) => b.owner === 'player' && distance(b, pump) < 3.6)
       .sort((a, b) => distance(player, a) - distance(player, b))[0]
@@ -620,7 +622,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       } else {
         html += line(
           c.person,
-          c === pump
+          pumps.includes(c)
             ? t('repair')
             : (c.type && open(c, s) && welcome(s, c, t)) ||
                 t(c.type === 'coffee' ? 'ice' : c.type === 'bread' ? 'fresh' : c.type ? 'hello' : 'neighbor'),
@@ -662,7 +664,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
                 .join('') +
               (c.type === 'coffee' ? btn('rest', t('rest') + ' · +26 ' + iconEnergy + '') : '')
             : line('closed', c.open / 60 + '–' + c.close / 60)
-        if (c === pump) {
+        if (pumps.includes(c)) {
           const bike = fuelBike()
           html += line('fuel', money(B.petrol) + '/L')
           if (bike)
@@ -764,7 +766,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         toHome: home,
         toFood: closest(['meal', 'bread']),
         toWater: closest(['coffee', 'bread', 'meal']),
-        toPump: pump,
+        toPump: nearestPump(pos()),
       }[k]
       if (!route && k !== 'end') notify(t('closed'))
       dialog.close()
@@ -1140,7 +1142,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       const label = route
         ? route === home
           ? t('room')
-          : route === pump
+          : pumps.includes(route)
             ? t('fuelStop')
             : route.name
         : t(s.job.picked ? 'handoff' : 'pickup') + ' · ' + j.name
