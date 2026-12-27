@@ -1,0 +1,41 @@
+name: Collaboration
+on:
+  pull_request:
+    branches: [work, main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: H47 verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check branch and generated files
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          SOURCE: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$GITHUB_BASE_REF" = main ]; then
+            test "$GITHUB_HEAD_REF" = work && test "$SOURCE" = "$GITHUB_REPOSITORY" || exit 1
+          else
+            git diff --exit-code --stat "$BASE...$HEAD" -- docs/
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: node check-network.mjs
+      - run: node check-speed.mjs
+      - run: node check-break.mjs
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-preview
+          path: docs/
+          retention-days: 7

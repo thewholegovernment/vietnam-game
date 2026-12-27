@@ -1,0 +1,68 @@
+name: Publish game
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Choose work for the preview or main for production
+        type: choice
+        options: [work, main]
+        required: true
+permissions:
+  contents: read
+concurrency: h47-pages
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git rev-parse HEAD
+          npm ci
+          node check-network.mjs
+          node check-speed.mjs
+          node check-break.mjs
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: docs/
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: output
+      - name: Preserve other previews
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          test -s output/index.html
+          case "$SOURCE" in
+            work) dest=site/work ;;
+            main) dest=site ;;
+            *) exit 1 ;;
+          esac
+          mkdir -p "$dest"
+          rsync -r --exclude='/.git/' --exclude='/work/' --exclude='/grip-lab/' output/ "$dest/"
+          cd site
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish reviewed $SOURCE build"
+          git push origin HEAD:gh-pages
