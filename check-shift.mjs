@@ -41,6 +41,7 @@ try {
   await p.waitForFunction(() => !g.ride.transitioning)
   await key('i')
   await key('i')
+  await key('x')
   assert.equal(await p.evaluate(() => g.ride.drive.engine), true)
   await p.keyboard.down('w')
   await p.waitForFunction(() => g.ride.drive.z < 5.7)

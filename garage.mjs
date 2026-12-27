@@ -13,7 +13,7 @@ export const specs = Object.fromEntries(
   ]),
 )
 export function permission(id) {
-  return { owner: id === 2 ? 'player' : 'neighbor', loan: true }
+  return { owner: id === 2 ? 'player' : 'neighbor' }
 }
 export function consume(b, distance, dt, gas) {
   b.fuel = Math.max(

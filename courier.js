@@ -27,6 +27,7 @@ import {
 } from './missions.mjs'
 import { pump, home, neighbors } from './neighborhood.js'
 import { translate } from './language.mjs'
+import { keyTarget, returnBikes, scatter, tag } from './bike-keys.mjs'
 import { specs } from './garage.mjs'
 import { rental } from './rental.js'
 export function courier({ look, ride, camera, renderer, scene, mode, restaurants, keys, dev, refresh }) {
@@ -38,6 +39,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   s.building = 1
   s.inside = s.mounted == null && indoors(player)
   let route
+  scatter(s, ride.garage)
   const street = { roster: [] }
   function nearbyLocal() {
     let best,
@@ -203,6 +205,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
     if (target() && distance(player, target()) < 2.4) return target()
 
+    const opportunity = keyTarget(s, ride, street, player)
+    if (opportunity) return opportunity
     const local = nearbyLocal()
     if (local && distance(player, local) < 1.25) return local
     if (distance(player, pump) < 2.7) return pump
@@ -212,6 +216,12 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     )
   }
   function action(c) {
+    if (c.bike)
+      return (
+        (c.dropped ? tr('Pick up key', 'Nhặt chìa') : tr('Pickpocket', 'Móc túi') + ' · ' + c.name) +
+        ' · ' +
+        c.bike.name
+      )
     if (c.p) return t('talk') + ' · ' + c.p.name
     if (c === leaf) return t(s.doorOpen ? 'shut' : 'door') + ' · 201'
     if (c.key) return t(c.key)
@@ -276,11 +286,15 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       pt(home, '#654a30') +
       pt(pump, '#7955ab') +
       ride.garage
-        .filter((b) => b.id === 2 || !wide)
+        .filter((b) => b.id === 2 || b.hasKey || !wide)
         .map((b) =>
           b === ride.current && ride.mounted
             ? ''
-            : pt(b, b.id === 2 ? '#121912' : '#77857c', b.id === 2 ? 1.35 : 0.75),
+            : pt(
+                b,
+                b.hasKey ? '#e29815' : b.id === 2 ? '#121912' : '#77857c',
+                b.id === 2 || b.hasKey ? 1.35 : 0.75,
+              ),
         )
         .join('') +
       (o ? (o.picked ? '' : pt(shops[o.p], '#d47112', 2)) + pt(customers[o.c], '#c63038', 2) : '') +
@@ -379,7 +393,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   }
   function fuelBike() {
     return ride.garage
-      .filter((b) => distance(b, pump) < 3.6)
+      .filter((b) => b.owner === 'player' && distance(b, pump) < 3.6)
       .sort((a, b) => distance(player, a) - distance(player, b))[0]
   }
   function rent() {
@@ -755,6 +769,16 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       return show(k)
     if (k === 'use') {
       context = find()
+      if (context?.bike) {
+        const b = context.bike
+        b.hasKey = true
+        if (context.dropped) s.lostKey = null
+        route = b
+        interact('pickup')
+        notify('🔑 ' + tag(b) + tr(' · Until sleep or empty', ' · Đến khi ngủ hoặc hết xăng'))
+        persist()
+        return
+      }
       if (context && context === target()) {
         if (s.time < s.job.ready) return
         // The contextual action already names the exchange. Keep both people in view.
@@ -824,7 +848,10 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       unpack(s)
     }
     if (k === 'next') {
+      if (ride.mounted) return
       sleep(s)
+      returnBikes(ride)
+      scatter(s, ride.garage)
       s.doorOpen = false
       route = null
     }
@@ -876,8 +903,9 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     if (k === 'pay' && !pay(s, 'other', B.rent)) notify(t('low'))
     else if (k === 'pay') s.paid++
     if (k === 'fill' || k === 'fuel') {
-      const b = fuelBike(),
-        amount = k === 'fill' ? Infinity : Math.floor(+$('#amount').value)
+      const b = fuelBike()
+      if (!b) return notify(t('parkNear'))
+      const amount = k === 'fill' ? Infinity : Math.floor(+$('#amount').value)
       const litres = Math.min(specs[b.name].tank - b.fuel, amount / B.petrol)
       if (litres > 0 && pay(s, 'fuel', Math.min(amount, Math.ceil(litres * B.petrol)))) b.fuel += litres
       else notify(t('low'))
@@ -998,6 +1026,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     const bike = !$('#mount').hidden && !ride.transitioning
     const preferBike =
       bike &&
+      !c?.bike &&
       input !== 'pad' &&
       (!available || (!route && c !== target() && distance(ride.nearby() || d, player) < distance(c, player)))
     $('#use').hidden = !!preferBike || !available
@@ -1030,7 +1059,18 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     html('#needs', meters(s.needs, t))
     drawMap(pos(), ride.mounted ? d.yaw - Math.PI : player.yaw, ride.mounted ? Math.abs(d.speed) : 0, s, j)
     const lowest = s.needs.indexOf(Math.min(...s.needs))
-    html('#advice', s.needs[lowest] < 22 ? t(['hungry', 'thirsty', 'tired'][lowest]) : '')
+    let advice = s.needs[lowest] < 22 ? t(['hungry', 'thirsty', 'tired'][lowest]) : ''
+    if (ride.mounted && !ride.transitioning) {
+      const manual = d.real && d.spec.type === 'manual'
+      if (!ride.current.fuel) advice = t('emptyBike')
+      else if (!d.key) advice = key('I', 'L3') + t('key')
+      else if (manual && !d.clutch && (!d.engine || d.neutral)) advice = key('C', 'L1') + t('clutchFirst')
+      else if (!d.engine) advice = key('I', 'L3') + t('start')
+      else if (d.neutral) advice = key('X', '↑') + t('up') + ' · N → 1'
+      else if (d.clutch) advice = key('C', 'L1') + tr('Release clutch', 'Nhả côn')
+    }
+    html('#advice', advice)
+    let arrived = false
     let msg = ''
     if (s.inside) {
       if (route === home && player.x > door) route = null
@@ -1078,7 +1118,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           (preparing
             ? ' · ' + t('wait') + ' ' + Math.ceil((s.job.ready - s.time) / B.minutesPerSecond) + ' s'
             : '')
-      else if (route && route !== home && dist < 2 && !ride.mounted) route = null
+      else if (route && route !== home && dist < 2 && !ride.mounted) arrived = true
     }
 
     const title = j
@@ -1103,6 +1143,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     $('#target').hidden = !msg
     if (msg) msg = '<label>' + title + '</label>' + msg
     html('#target', msg)
+    if (arrived) route = null
     let controls = ''
     if (ride.mounted) {
       const b = ride.current,
@@ -1113,11 +1154,11 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         btn('left', '') +
         btn('right', '') +
         (Math.abs(d.speed) < 0.16 ? btn('turn', '') : '')
-      if (s.real && m.type !== 'auto')
+      if (m.type !== 'auto' && (s.real || d.neutral))
         controls +=
           btn('down', '−') +
           btn('up', '+') +
-          (m.type === 'manual' ? btn('clutch', t('clutch') + (d.clutch ? ' ●' : '')) : '')
+          (s.real && m.type === 'manual' ? btn('clutch', t('clutch') + (d.clutch ? ' ●' : '')) : '')
       html(
         '#fuelInfo',
         icon('fuel') +
@@ -1127,7 +1168,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
           b.fuel.toFixed(2) +
           '"></meter>' +
           b.fuel.toFixed(2) +
-          ' L',
+          ' L' +
+          (b.hasKey ? tr(' · No refill', ' · Không đổ thêm') : ''),
       )
     }
     html('#controls', ride.transitioning ? '' : controls)

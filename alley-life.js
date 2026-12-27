@@ -8,7 +8,7 @@ import { blackout } from './evening.js'
 
 // Include appointment variants even when loading a save late in the week.
 const names = [...new Set([...diary(1), ...diary(2), ...diary(3), ...diary(5)].map((p) => p.name))]
-export function alleyLife(scene, shade, ride, life, state, camera) {
+export function alleyLife(scene, shade, ride, life, state, camera, visitorBikes = []) {
   const animals = pets(scene, shade, ride)
   const shuttle = sculpture(({ oval, rings }) => {
     oval(0xecbb47, 0, -0.019, 0, 0.023, 0.023, 0.023)
@@ -38,6 +38,7 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
       visitors.length = 0
       reply = null
       day = state.day
+      let rider = 0
       for (const p of diary(day)) {
         let a = cast.get(p.name)
         if (!a) {
@@ -45,6 +46,7 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
           cast.set(p.name, a)
         }
         a.p = { ...p, bike: p.ride ? 0 : null }
+        a.parkedBike = p.ride && p.action === 'coffee' ? visitorBikes[rider++] : null
         a.last = -Infinity
         visitors.push(a)
       }
@@ -118,7 +120,8 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
       if (age < 0 || left <= 0 || !near(p.x, p.z, p.speed ? 50 : p.action === 'tickets' ? 32 : 16)) continue
       const enter = age < left,
         edge = Math.min(age, left)
-      const rideIn = p.ride && edge < 2.8
+      const missing = a.parkedBike && (a.parkedBike.hasKey || !a.parkedBike.fuel)
+      const rideIn = p.ride && !missing && edge < 2.8
       const shift = Math.max(0, 1 - edge / (p.ride ? 2.8 : 1.6))
       let x = p.x,
         z = p.z,

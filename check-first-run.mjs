@@ -97,6 +97,12 @@ try {
       hold(3, 0)
       framesFor(23)
       check(ride.mounted, 'triangle mount')
+      press(10)
+      framesFor(12)
+      press(10)
+      framesFor(12)
+      press(12)
+      check(ride.drive.engine && !ride.drive.neutral, 'L3 ignition and D-pad first gear')
       const pitch = camera.rotation.x
       pad.axes[3] = 0.6
       framesFor(4)
@@ -319,6 +325,10 @@ try {
     await action('e', 'mount')
     await step(23)
     assert(await page.evaluate(() => g.ride.mounted))
+    for (const cmd of ['start', 'start', 'up']) {
+      await action(cmd === 'up' ? 'x' : 'i', 'controls [data-do=' + cmd + ']')
+      await step(12)
+    }
     await action('t', 'controls [data-do=turn]')
     await step(20)
     async function pedal(key, id, n) {

@@ -53,6 +53,8 @@ try {
     ride.toggle()
     for (let i = 0; i < 24; i++) frame()
     if (!ride.mounted || ride.current.id !== 2) throw Error('Dream not mounted')
+    for (const cmd of ['start', 'start', 'up']) ride.control(cmd)
+    for (let n = 0; n < 12; n++) ride.tick(0.05, 0, 0)
     let blocked = 0,
       peak = 0
     function follow(points) {

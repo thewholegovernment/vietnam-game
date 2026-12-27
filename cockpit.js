@@ -48,6 +48,12 @@ export function cockpit(steering, h) {
         -270 - 426 * away,
       )
     })
+    // Right wrist reaches from the throttle to the ignition barrel.
+    const reach = Math.sin(Math.PI * (d.ignition || 0) / 0.48) ** 2
+    hands[0].position.x += 344 * reach
+    hands[0].position.y -= 44 * reach
+    hands[0].position.z -= 115 * reach
+    hands[0].rotation.z = -0.23 * reach
     fuel.scale.x = Math.max(0.001, d.fraction * 35)
     fuel.position.x = -87 + fuel.scale.x
     signals.forEach((m, i) =>
