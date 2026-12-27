@@ -10,4 +10,4 @@ Commands and results, skipped checks, device and preset. Attach before/after vie
 ## Review
 - [ ] Correct base, focused changes and updated documentation
 - [ ] Risks, known limitations and rollback described
-- [ ] Independent human review requested
+- [ ] Current with main, checks green and no unresolved overlaps

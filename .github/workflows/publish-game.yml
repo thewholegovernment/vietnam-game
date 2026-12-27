@@ -1,43 +1,47 @@
 name: Publish game
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      source:
-        description: Choose work for the preview or main for production
-        type: choice
-        options: [work, main]
-        required: true
 permissions:
   contents: read
-concurrency: h47-pages
+concurrency:
+  group: h47-pages
+  cancel-in-progress: false
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.source }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: |
-          git rev-parse HEAD
-          npm ci
-          node check-network.mjs
-          node check-speed.mjs
-          node check-break.mjs
-          npm run build
+      - run: npm ci
+      - run: node check-network.mjs
+      - run: node check-speed.mjs
+      - run: node check-break.mjs
+      - run: node check-courier-trust.mjs
+      - run: node check-tenant.mjs
+      - run: node check-alterations.mjs
+      - run: node check-households.mjs
+      - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
           name: site
           path: docs/
+          if-no-files-found: error
+          retention-days: 7
   publish:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     permissions:
       contents: write
+      pages: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,22 +51,36 @@ jobs:
         with:
           name: site
           path: output
-      - name: Preserve other previews
+      - name: Publish latest main and check the public release
         env:
-          SOURCE: ${{ inputs.source }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           test -s output/index.html
-          case "$SOURCE" in
-            work) dest=site/work ;;
-            main) dest=site ;;
-            *) exit 1 ;;
-          esac
-          mkdir -p "$dest"
-          rsync -r --exclude='/.git/' --exclude='/work/' --exclude='/grip-lab/' output/ "$dest/"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "Superseded by $current"
+            exit 0
+          fi
+          rsync -r --exclude='.git' --exclude='/work/' --exclude='/grip-lab/' output/ site/
+          echo "$GITHUB_SHA" > site/release.txt
           cd site
-          git config user.name github-actions[bot]
+          git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add --all
-          git diff --cached --quiet && exit 0
-          git commit -m "Publish reviewed $SOURCE build"
-          git push origin HEAD:gh-pages
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish main $GITHUB_SHA"
+            git push origin HEAD:gh-pages
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::Checking whether Pages already started a build"
+          url="https://thewholegovernment.github.io/vietnam-game"
+          for attempt in {1..30}; do
+            if curl -fsSL --max-time 10 "$url/release.txt?v=$GITHUB_SHA-$attempt" | grep -Fxq "$GITHUB_SHA" &&
+               curl -fsSL --max-time 10 "$url/?v=$GITHUB_SHA-$attempt" | cmp - index.html; then
+              echo "Live at $url/?v=$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Production HTML or release marker did not match $GITHUB_SHA"
+          exit 1

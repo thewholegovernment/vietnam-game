@@ -1,8 +1,8 @@
 # Decisions
 
-## Separate integration from publication
+## One integration branch
 
-Feature PRs target work so two developers can test interactions before a release. Only a reviewed work to main PR is a release candidate. Keep production publication separate from PR verification. This costs an extra review and protects the live build from experiments.
+Short-lived branches target main. Either developer’s agent may merge its own routine PR after verification. Main publishes automatically. This replaces the work branch and owner-only releases. Keep the legacy preview available for comparison.
 
 ## Keep shared behavior under one implementation
 
