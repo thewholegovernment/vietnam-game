@@ -2,8 +2,6 @@ name: Collaboration
 on:
   pull_request:
     branches: [work, main]
-  push:
-    branches: [brad/collaboration-setup]
 permissions:
   contents: read
 jobs:
