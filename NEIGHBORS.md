@@ -4,12 +4,16 @@ These are in-game captures from the Mobile preset. The schedule uses game time. 
 
 | When to visit | What to look for |
 | --- | --- |
+| 05:40–10:05 | Produce crates at the market. Stock arrives at 06:05 and clears at 09:20. |
 | 06:57 | Produce delivery on the main road, coffee regulars in the alley |
 | Around 08:30 | A lottery seller walking through the lane |
 | 10:00 | A motorbike repair on odd days |
-| 11:20 | Wedding canopy on day one and every third day afterward. On other mornings look for bricks and scaffolding instead. |
+| 11:20 | Wedding canopy on day one and every third day afterward. On days 2 and 3 look for the crew rebuilding the frontage at 47/37. |
+| Around 11:40 | Takeaway customers advance as the noodle counter fills orders. |
 | 13:00 | A hammock break near the badminton court |
+| 16:30 | Listen for the bell on the west lane. Pupils and riders turn into Hẻm 47 on separate paths. No dismissal every seventh day. |
 | 17:05 | Badminton in dry weather. Approach on a bike and the children clear the lane. |
+| 17:35–21:30 | The grilled corn cart sets up across from the café. Listen for the grill from 17:45 to 21:15. |
 | 17:54 | Coffee on low stools across from Cà Phê Hẻm |
 | 19:24 | Supper outside the shop and an onlooker near the chess game |
 | 19:36–19:50 | On day two and every fourth day afterward, local lights and entertainment cut out. Headlights still work. |
@@ -28,7 +32,7 @@ The existing resident and traffic simulations continue to run. The additional vi
 
 ## Checks
 
-Run `node check-alley-life.mjs` for the seven-day simulation. With the Vite server on port 5173, run `node check-daylife.mjs` for the browser captures and `node check-flow.mjs --rain` for street traffic. The capture script sets the clock, weather and viewpoint in an isolated browser. Pass a shot name such as `tea` to render just one view.
+Run `node check-alley-life.mjs` for the two-week simulation. With the Vite server on port 5173, run `node check-daylife.mjs` for the browser captures and `node check-flow.mjs --rain` for street traffic. The capture script sets the clock, weather and viewpoint in an isolated browser. Pass shot names such as `produce lunch school grill` to select views. Run `node check-street-audio.mjs` to verify the bell changes ears when the listener turns and stays silent after clock jumps and on days off.
 
 # Residents of Hẻm 47
 
@@ -188,3 +192,59 @@ No sampled pedestrian came within 49 cm of a traffic bike's center
 segment. This does not measure clearance to every moving body part.
 
 [Courier at the phở counter near Hẻm 47](review/flow-park.jpg)
+
+## Courier relationships and deliveries
+
+The phone shows peak pay in the quoted fare and the kitchen wait in game minutes. During 07:00–09:00, 11:00–13:00 and 17:00–20:00, a route over 32 m or an upstairs handoff pays an extra 3,000₫. Yến in room 202 pays a further 4,000₫ for the stairs at 47/24. Park outside, walk up, and turn left on the landing. A handoff from the street or through the wall of 201 will fail.
+
+The delivery window begins at collection. Late deliveries still pay the quoted fare. On-time apartment and repeat customers tip 3,000₫. With three more punctual deliveries than late deliveries and post-collection cancellations combined, regulars tip 5,000₫ and some first-time customers tip too. The wallet includes tips in gross pay. Kitchens where you have completed two jobs reduce their prep time by up to two minutes. Reputation and these memories survive sleep. An older save retains its contacts and starts tracking punctuality and completed kitchen jobs with this build.
+
+## Watch the first week
+
+* At 47/37, an open ground-floor porch becomes an enclosed rental room. On day 2 the folding leaves come down, the sill and lower brick courses go up, and the jambs reach full height at noon. On day 3 a concrete lintel and masonry fill the span above the openings. Plaster covers the brickwork at noon.
+* From day 4 the finished wall, tiled base, barred glass door and window, and metal hood remain. A notice hangs on the grille on days 4–6, changes to rented on day 7, then comes down. The renovation follows the saved day and time, including older saves. The room remains a private residence.
+* On day 7 Trúc moves into 47/37. Watch for the moving box around 08:20 and meet her outside with Cô Vân around 09:15 in dry weather. Face Trúc and use the normal talk action. At noon the boxes give way to folded cloth, two pots of basil and a sewing machine behind the grille.
+* On later mornings she sweeps, walks to the café and hangs out laundry. She works down the lane beside Cô Vân in the afternoon except on her weekly day off. Their morning conversations count once per day when they actually meet. Talk to them again after a second meeting to hear about their shared work.
+* On the second morning of each week from 08:45 until 11:50, a utility crew closes the far end of the short spur at x=84 off Nguyễn Kiệm. The barrier waits until the player and parked bikes have cleared the work site.
+* On the third evening of each week, look for a birthday cake and balloons at the supper table between 18:40 and 20:08.
+* From day 5, Cô Hường runs the grilled corn cart opposite the café. Look for her name on the canopy.
+
+## Trúc’s sewing window
+
+Look through the grille at 47/37 around 10:00 or 14:00 from day 8 onward. Trúc works at her machine until about 15:50 in the afternoon, then heads down the lane to join Cô Vân. She takes every seventh day off.
+
+On even workdays Bác Sáu or Bác Hai brings a bundle of trousers just before noon. They come back after the rain around 17:45, before their evening chess game. Face either person at the door to talk. The indigo bundle belongs to Bác Sáu and the ochre one belongs to Bác Hai. The same fabric goes under the needle between visits.
+
+Run `node check-alterations.mjs` to follow both visits through saves, rain and a reload. With Vite running, `node check-renovation.mjs --sewing` captures the doorstep exchanges and the window.
+
+![Trúc taking in alterations, working and returning the bundle](review/sewing.jpg)
+
+Run `node check-tenant.mjs` for Trúc’s schedule, visits and dialogue. With Vite running, `node check-renovation.mjs --tenant` exercises the talk action and checks household and conversation state on reload.
+
+Run `node check-masonry.mjs` to probe the door and window openings. With Vite running, `node check-renovation.mjs` captures each stage from the same viewpoint and reloads a day-21 save.
+
+Run `node check-courier-trust.mjs` for tips and kitchen priority, and `node check-alley-life.mjs` for the two-week schedule and closure checks. With Vite running, `node check-landing.mjs` stages a pickup and checks the stair and landing prompts. `node check-daylife.mjs barrier birthday notice successor` captures the four street scenes.
+
+## Street and landing captures
+
+![Yến waiting outside room 202](review/landing.jpg)
+![Birthday supper](review/day-birthday.jpg)
+![Courtyard renovation at 47/37](review/renovation.jpg)
+![Trúc moving into 47/37 and meeting Cô Vân](review/tenant.jpg)
+![Cô Hường at the grill](review/day-successor.jpg)
+![Temporary closure](review/day-barrier.jpg)
+
+## Life through the open doors
+
+These are private homes. Stand in the lane and look in. Times are approximate because the residents walk to their seats and can be delayed. Follow them back outside to hear about the people they met.
+
+| Address | Time | What to watch |
+| --- | --- | --- |
+| 47/15 | 11:30 and 12:20 | Cô Vân sorts herbs. Huyền joins her for lunch on odd days. |
+| 47/17 | 18:15 and 20:00 | Huyền works in her notebook and later reads by the window. On even days she eats lunch here. |
+| 47/25 | 12:20, 18:25 and 20:15 | Chị Hà and Bé An eat together, work through a lesson, then sit down again to write and read. |
+| 47/6 | 18:40 | Chú Lâm works on a desk fan. Anh Vũ visits for tea on even days. |
+
+The seats and doorway paths follow each building’s placement. Residents take the usual street routes before entering, and only share a memory if both actually sit down. Run `node check-households.mjs` for continuous schedules, seating, dialogue and save restoration. With Vite running, `node check-homes.mjs` captures all four rooms in Chromium on the Mobile preset.
+
+![Four front rooms in Hẻm 47](review/households.jpg)

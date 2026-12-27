@@ -1,3 +1,4 @@
+import { tenant, tailor, moveDay } from './tenant.mjs'
 import { balance } from './economy.mjs'
 import { weather } from './world-time.mjs'
 
@@ -47,6 +48,12 @@ export function welcome(s, shop, label) {
 }
 export function exchange(s, c, pickup, shop) {
   const m = remember(s, pickup ? shopId(c) : doorId(c), pickup ? 'collections' : 'deliveries')
+  if (pickup && m.fulfilled >= 2)
+    return phrase(
+      s,
+      'Khải, I started yours early. Ride safe!',
+      'Khải ơi, chị làm trước cho em rồi. Chạy cẩn thận nha!',
+    )
   if (pickup) return m.visits > 1 ? phrase(s, 'Khải, your order’s ready!', 'Khải ơi, có món rồi nè!') : ''
   const prev = m.from
   m.from = shop.name
@@ -79,7 +86,9 @@ export function friend(s, name) {
 }
 export function canChat(a) {
   return (
-    a.visible && !a.moving && !['inside', 'travel', 'nap', 'hammock', 'ride', 'shelter'].includes(a.action)
+    a.visible &&
+    !a.moving &&
+    !['stitch', 'inside', 'travel', 'nap', 'hammock', 'ride', 'shelter'].includes(a.action)
   )
 }
 // Individual callbacks for familiar faces between contextual lines.
@@ -152,6 +161,104 @@ export function conversation(s, a, rain = false, pass = false) {
   const pick = (en, vi, audio) => ({ text: phrase(s, en, vi), audio })
   if (rain || weather(s) === 'downpour')
     return pick('Take shelter here until it lets up.', 'Mưa rồi, vô đây trú đi!', 'Mưa rồi, vô đây trú đi!')
+  if (!pass && a.partner != null) {
+    if (a.action === 'dropoff')
+      return pick('Trúc’s taking up these trousers for me.', 'Nhờ bé Trúc lên lai cái quần này nè.')
+    if (a.action === 'pickupClothes')
+      return pick(
+        'Just right! I won’t tread on the cuffs anymore.',
+        'Vừa y luôn! Hết đạp trúng lai quần rồi.',
+      )
+    if (a.action === 'receive')
+      return pick('Come by around six tonight.', 'Cỡ sáu giờ chiều ghé lấy nghen bác.')
+    if (a.action === 'returnClothes')
+      return pick(
+        'Try them on at home. I left a little extra in the hem.',
+        'Bác về mặc thử nha, con chừa lai chút đỉnh đó.',
+      )
+  }
+  const visits = s.friendships?.[pairKey(tenant, tailor)]?.count || 0
+  if (name === tenant) {
+    if (pass) return pick('Hi Khải! Still on deliveries?', 'Khải ơi! Còn chạy đơn hả?', 'Bữa nay khỏe không?')
+    if (m.talks === 1)
+      return pick(
+        'I’m Trúc, the new seamstress in 47/37. Nice to meet you!',
+        'Em là Trúc, thợ may mới dọn vô 47/37. Chào anh nha!',
+        'Chào anh!',
+      )
+    if (s.day === moveDay)
+      return pick(
+        'The sewing machine was the hardest part to move!',
+        'Khiêng cái máy may vô là cực nhất đó anh!',
+      )
+    if (visits >= 2 && m.talks % 2 === 0)
+      return pick(
+        'Cô Vân sends me hems now. Bring that delivery bag by if the strap tears.',
+        'Cô Vân giao em lên lai quần rồi. Đứt quai túi giao hàng thì đem qua em may cho.',
+      )
+    if (a.place === 'lien')
+      return pick(
+        'One iced coffee before I start on the uniforms.',
+        'Làm ly cà phê sữa đá rồi về may đồng phục.',
+      )
+    return pick(
+      'Khải, the basil’s taking off in that little window!',
+      'Khải ơi, húng quế bên cửa sổ lên tốt ghê!',
+    )
+  }
+  if (name === tailor && visits && !pass && (a.place === 'trucWindow' || m.talks % 2 === 0))
+    return visits > 1
+      ? pick(
+          'Trúc does lovely hems. We’re sharing the school uniform orders.',
+          'Con Trúc lên lai khéo lắm. Cô chia đơn đồng phục cho nó rồi.',
+        )
+      : pick('Just met Trúc in 47/37. She sews too!', 'Cô mới quen bé Trúc ở 47/37. Nó cũng làm nghề may!')
+  // A recent visit can come up again when the player meets either person outside.
+  if (!pass) {
+    const shared = (other, topic) => {
+      const f = s.friendships?.[pairKey(name, other)]
+      return f?.topic === topic && f.topicDay >= day(s) - 1
+    }
+    if (name === 'Chị Hà' && shared('Bé An', 'rice'))
+      return pick(
+        'An has afternoon classes. We try to have lunch together.',
+        'Chiều bé An còn đi học, trưa hai mẹ con tranh thủ ăn cơm chung.',
+      )
+    if (name === 'Bé An' && shared('Chị Hà', 'rice'))
+      return pick('Mum kept the crispy rice for me!', 'Mẹ để dành cơm cháy cho em nè!')
+    if (name === 'Chị Hà' && shared('Bé An', 'study'))
+      return pick(
+        'An’s got the six times table down. Sevens tomorrow!',
+        'Bé An thuộc bảng sáu rồi. Mai tới bảng bảy!',
+      )
+    if (name === 'Bé An' && shared('Chị Hà', 'study'))
+      return pick(
+        'Six sevens are forty-two! Mum just tested me.',
+        'Sáu bảy bốn mươi hai! Mẹ mới dò bài cho em đó.',
+      )
+    if (name === 'Huyền' && shared('Cô Vân', 'rice'))
+      return pick(
+        'Cô Vân saved me a bowl of soup. I’ll take the bowl back on my way to work.',
+        'Cô Vân chừa cho em tô canh. Lát đi làm em ghé trả tô.',
+      )
+    if (name === 'Cô Vân' && shared('Huyền', 'rice') && m.talks % 2)
+      return pick(
+        'Huyền came over for lunch. Good thing I cooked extra rice.',
+        'Con Huyền qua ăn cơm. Hên cô nấu dư chút đỉnh.',
+      )
+    if (name === 'Chú Lâm' && shared('Anh Vũ', 'fan'))
+      return pick(
+        'Vũ’s fan just needed a drop of oil. Quiet as anything now.',
+        'Quạt của Vũ tra chút dầu là chạy êm ru à.',
+      )
+    if (name === 'Anh Vũ' && shared('Chú Lâm', 'fan'))
+      return pick('Chú Lâm sorted out the fan for my print shop.', 'Chú Lâm sửa giùm cái quạt ở tiệm in rồi.')
+  }
+  if (pass && m.visits >= 2 && s.reputation?.prompt >= 3)
+    return pick(
+      'Khải, I hear you’re the one to call for lunch!',
+      'Khải ơi, nghe nói giao cơm nhanh lắm hả em?',
+    )
   if (pass) {
     if (s.job) return pick('Khải! Ride safe!', 'Khải ơi, chạy xe cẩn thận nha!', 'Chạy xe cẩn thận nha!')
     if (at < 570) return pick('Khải, had breakfast yet?', 'Khải ăn sáng chưa?', 'Ăn sáng chưa?')

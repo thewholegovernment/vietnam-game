@@ -122,23 +122,29 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
       }
       if (dist < 8 && time > voiceAt) {
         const other = a.partner !== null
+        const atTable = other && (a.action === 'teaVisit' || a.action === 'mend')
         const text = a.reaction
           ? 'Coi chừng nghen!'
-          : a.action === 'chat' && other
-            ? a.i % 2
-              ? 'Đi chợ về hả chị?'
+          : atTable
+            ? a.action === 'mend'
+              ? 'Ừ, ghé qua đây uống miếng nước.'
               : 'Bữa nay khỏe không?'
-            : a.action === 'buy' && a.place === 'lien'
-              ? 'Cho em ly cà phê sữa đá nghen.'
-              : a.action === 'pickup'
-                ? 'Có đơn chưa chị?'
-                : a.action === 'setup'
-                  ? 'Ghé mua đi cô ơi!'
-                  : a.i === 0 && dist < 2 && Math.sin(time * 0.13) > 0.96
-                    ? 'Đi làm hả con?'
-                    : null
+            : a.action === 'chat' && other
+              ? a.i % 2
+                ? 'Đi chợ về hả chị?'
+                : 'Bữa nay khỏe không?'
+              : a.action === 'buy' && a.place === 'lien'
+                ? 'Cho em ly cà phê sữa đá nghen.'
+                : a.action === 'pickup'
+                  ? 'Có đơn chưa chị?'
+                  : a.action === 'setup'
+                    ? 'Ghé mua đi cô ơi!'
+                    : a.i === 0 && dist < 2 && Math.sin(time * 0.13) > 0.96
+                      ? 'Đi làm hả con?'
+                      : null
         if (text && time > (a.lastLine || 0)) {
-          life.audio.speak(text, dist, a, camera)
+          if (atTable) life.audio.street?.say(text, dist, a, camera, true, a.p.age > 45 ? 0.92 : 1)
+          else life.audio.speak(text, dist, a, camera)
           voiceAt = time + 8
           a.lastLine = time + 55
         }

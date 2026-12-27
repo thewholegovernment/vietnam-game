@@ -75,6 +75,7 @@ export function look(a) {
   const i = a.i,
     k = a.action
   const home = a.place === 'h' && k !== 'travel'
+  if (a.p?.address === '47/37') return home ? 'jade' : 'graphic'
   if (a.ownChassis && k === 'buy') {
     if (i === 35) return 'batik'
     if (i === 30) return 'break'

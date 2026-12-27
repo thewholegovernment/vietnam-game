@@ -1,3 +1,4 @@
+import { quote, settle } from './courier-trust.mjs'
 import { eastStreets, lengthOf, pathTo } from './network.mjs'
 import { carry, unpack } from './inventory.mjs'
 import { balance } from './day.mjs'
@@ -92,6 +93,18 @@ for (const [person, x, z] of [
   customers.push({ person, x, z, name: person + ' · Hẻm ' + (x === 252 ? 196 : 182) })
 // Keep arrival radii in the lane, but guide the player's gaze to the person.
 customers.forEach((c, i) => (c.counter = { x: c.x + (i % 2 ? 1.09 : -1.09), z: c.z }))
+// Append only: saved jobs use the existing integer customer IDs.
+customers.push({
+  person: 'Yến',
+  name: 'Yến · 47/24 · 202',
+  room: 202,
+  x: 8.86,
+  z: 6.45,
+  counter: { x: 8.86, z: 6.02 },
+})
+export function atDoor(pos, c) {
+  return c.room ? pos.x >= 8.29 && pos.x < 9.39 && distance(pos, c) < 1.15 : distance(pos, c) <= 2.4
+}
 export const open = (shop, s) => s.time % 1440 >= shop.open && s.time % 1440 < shop.close
 export function offer(s, shops) {
   for (let i = 0; i < shops.length; i++) {
@@ -107,8 +120,7 @@ export function offer(s, shops) {
       p,
       c,
       d,
-      price: (d > 32 ? balance.long : balance.short) + (n % 3) * balance.bonus,
-      delay: n % 3 === 2 ? 3 : 0,
+      ...quote(s, r, customers[c], n, d, rush(s)),
     }
   }
 }
@@ -121,14 +133,16 @@ export function accept(s, o) {
 }
 export function deliver(s, shops, position) {
   const j = s.job
-  if (!j || s.time < j.ready || distance(position, j.picked ? customers[j.c] : shops[j.p]) > 2.4) return false
+  if (!j || s.time < j.ready || !atDoor(position, j.picked ? customers[j.c] : shops[j.p])) return false
   if (!j.picked) {
     j.picked = true
+    if (j.window) j.by = s.time + j.window
     carry(s, shops[j.p].name)
     return 'pickup'
   }
-  s.cash += j.price
-  s.book.gross += j.price
+  const amount = settle(s, j, shops[j.p], customers[j.c])
+  s.cash += amount
+  s.book.gross += amount
   s.book.done.push(j)
   s.job = null
   unpack(s)

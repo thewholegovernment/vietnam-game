@@ -69,8 +69,12 @@ export function luminaires(scene, frame) {
     light(0, 1.62, 0.46, 3.42, [1, 0.78, 0.51], 1.25)
     light(0, 0.65, 1.08, 2.74, cool, 0.52)
   }
-  function house(h) {
+  function house(h, shrine = true) {
     light(0, h - 0.83, -1, 4.2, warm, 3)
+    if (!shrine) {
+      panel(lamps, 0, h - 0.83, -2.16, 0.82, 0.038, cool)
+      return
+    }
     light(0.52, 1.14, -1.84, 1.45, [1, 0.093, 0.018], 4.4)
     panel(lamps, 0.52, 1.47, -2.079, 0.43, 0.032, [1, 0.062, 0.012])
   }

@@ -1,13 +1,13 @@
 import * as T from 'three'
-import { diary, occasion } from './daily.mjs'
-import { occasions, sculpture } from './street-props.js'
+import { diary, occasion, curb, schoolTrip } from './daily.mjs'
+import { occasions, sculpture, curbProp } from './street-props.js'
 import { pets } from './alley-animals.js'
 import { movingPerson } from './cast.js'
 import { clearOf } from './garage.mjs'
 import { blackout } from './evening.js'
 
-// Both rotation variants share one stable character cache, regardless of save day.
-const names = [...new Set([...diary(1), ...diary(2)].map((p) => p.name))]
+// Include appointment variants even when loading a save late in the week.
+const names = [...new Set([...diary(1), ...diary(2), ...diary(3), ...diary(5)].map((p) => p.name))]
 export function alleyLife(scene, shade, ride, life, state, camera) {
   const animals = pets(scene, shade, ride)
   const shuttle = sculpture(({ oval, rings }) => {
@@ -54,6 +54,11 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
     }
     const m = state.time % 1440,
       events = occasion(day, m)
+    // Never close the service spur on a player or a vehicle parked at its end.
+    if (events.closure) {
+      const beyond = (p) => Math.abs(p.x - 84) < 2 && p.z < -61 && p.z > -70
+      if (beyond(eye) || ride.garage.some(beyond)) events.closure = false
+    }
     blackout.value = Number(events.outage)
     if (life.audio.street) life.audio.street.works = events.works
     const near = (x, z, d) => !state.inside && Math.hypot(eye.x - x, eye.z - z) < d
@@ -68,11 +73,36 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
       if (props[key]) props[key].visible = visible
     }
     life.temporary.length = 0
-    if (events.works) life.temporary.push({ x: 1.32, z: -18.5, w: 0.26, d: 0.81 })
+    if (events.closure) life.temporary.push({ x: 84, z: -62.5, w: 1.58, d: 0.22 })
     if (events.fruit) life.temporary.push({ x: 35, z: -34.63, w: 2.07, d: 0.81 })
     if (events.supper) life.temporary.push({ x: 0.83, z: -5.74, w: 0.305, d: 0.36 })
     if (events.wedding)
       for (const z of [-16.48, -20.36]) life.temporary.push({ x: 0.43, z, w: 0.045, d: 0.045 })
+    for (const [key, b] of Object.entries(curb)) {
+      const loaded = events[key] && near(b.x, b.z, 32)
+      const blocked =
+        loaded &&
+        !props[key]?.visible &&
+        ((Math.abs(eye.x - b.x) < b.w + 0.19 && Math.abs(eye.z - b.z) < b.d + 0.19) ||
+          ride.garage.some(
+            (bike) =>
+              (bike !== ride.current || !ride.mounted) &&
+              [-0.65, 0, 0.65].some((k) => !clearOf(bike, b.x, b.z + k * b.d, b.w)),
+          ))
+      const show = loaded && !blocked
+      if (show) life.temporary.push(b)
+      for (const layer of [key, key === 'market' ? 'stock' : 'hot']) {
+        const visible = show && events[layer]
+        if (visible && !props[layer]) {
+          const mesh = (props[layer] = curbProp(layer))
+          mesh.position.set(b.x, 0, b.z)
+          mesh.updateMatrixWorld(true)
+          scene.add(mesh)
+        }
+        if (props[layer]) props[layer].visible = visible
+        if (visible && layer === 'grill') props.grill.userData.transfer?.(events.successor)
+      }
+    }
     const stop =
       wet ||
       (Math.abs(eye.x) < 1.7 && Math.abs(eye.z - 18) < (ride.mounted ? 7 : 3.6)) ||
@@ -85,7 +115,7 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
         age = m - p.start,
         left = p.end - m
       if (a.model) a.model.actor.visible = false
-      if (age < 0 || left <= 0 || !near(p.x, p.z, p.action === 'tickets' ? 32 : 16)) continue
+      if (age < 0 || left <= 0 || !near(p.x, p.z, p.speed ? 50 : p.action === 'tickets' ? 32 : 16)) continue
       const enter = age < left,
         edge = Math.min(age, left)
       const rideIn = p.ride && edge < 2.8
@@ -97,7 +127,25 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
       a.moving = false
       a.wet = wet
       a.floor = p.x > 30 ? 0.126 : 0
-      if (action === 'rally') {
+      if (p.stall && !props[p.stall]?.visible) continue
+      if (p.speed) {
+        ;[x, z, yaw] = schoolTrip(p, age)
+        if (!near(x, z, 16)) continue
+        a.moving = true
+      } else if (p.queue) {
+        // Follow the customer in front with a short stagger after each handoff.
+        let ahead = 0
+        for (const b of visitors) {
+          if (b.p.queue < p.queue) ahead += T.MathUtils.clamp(1 - (m - b.p.queue) * 2, 0, 1)
+        }
+        z += 0.72 * ahead + 1.1 * Math.max(0, 1 - age)
+        if (ahead > 0 || age < 1) yaw = Math.PI
+        else action = 'buy'
+        if (age < 1 || !Number.isInteger(ahead)) {
+          action = 'walk'
+          a.moving = true
+        }
+      } else if (action === 'rally') {
         if (wet) continue
         const s = Math.sign(x)
         x = s * (0.16 + 0.69 * retreat + 0.07 * Math.sin(time * 3) * (1 - retreat))
@@ -125,7 +173,14 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
         action = rideIn ? 'travel' : 'walk'
         a.moving = true
       } else if (p.next && age > 3) action = p.next
-      if (wet && p.action !== 'crate' && p.action !== 'repair' && p.action !== 'tickets') {
+      if (
+        wet &&
+        !p.speed &&
+        !p.stall &&
+        p.action !== 'crate' &&
+        p.action !== 'repair' &&
+        p.action !== 'tickets'
+      ) {
         x += Math.sign(x) * 0.29
         action = 'shelter'
         a.moving = false
@@ -133,14 +188,21 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
       // Reserve the centre for bikes and keep residents out of occupied seats.
       const free = (X, Z) =>
         Math.hypot(X - eye.x, Z - eye.z) > (ride.mounted ? 0.63 : 0.4) &&
+        !life.temporary.some((b) => Math.abs(b.x - X) < b.w + 0.2 && Math.abs(b.z - Z) < b.d + 0.2) &&
         !visitors.some((b) => b.visible && Math.hypot(X - b.x, Z - b.z) < 0.55) &&
         !roster.some((b) => b.visible && Math.hypot(X - b.x, Z - b.z) < 0.52) &&
         !staff.some((b) => b.action !== 'inside' && Math.hypot(X - b.x, Z - b.z) < 0.48) &&
         ride.garage.every((b) => (b === ride.current && ride.mounted) || clearOf(b, X, Z, 0.2))
       if (!free(x, z)) {
-        const dz = [0.57, -0.57, 1.12, -1.12].find((d) => free(x, z + d))
-        if (!dz) continue
-        z += dz
+        if (p.speed && x < -1.3) {
+          const dx = [-0.64, -1.25, 0.68].find((d) => free(x + d, z))
+          if (!dx) continue
+          x += dx
+        } else {
+          const dz = [0.57, -0.57, 1.12, -1.12].find((d) => free(x, z + d))
+          if (!dz) continue
+          z += dz
+        }
       }
       a.visible = true
       const snap = !a.model || time - a.last > 0.45 || Math.abs(a.minute - m) > 4
@@ -216,6 +278,7 @@ export function alleyLife(scene, shade, ride, life, state, camera) {
         life.audio.street?.tap(from, camera)
       }
     }
+    life.audio.street?.activity?.(day, visitors, props, staff)
     const pets = animals(time, dt, m, state.inside ? { x: 999, z: 999 } : eye, wet, roster)
     return { events, pets, playing }
   }

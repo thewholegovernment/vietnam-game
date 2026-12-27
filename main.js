@@ -1,3 +1,5 @@
+import { inhabited, locateRoom } from './domestic.mjs'
+import { renovation } from './renovation.js'
 import { districtLife } from './block-life.js'
 import { pavement as pavementHeight } from './surface.mjs'
 import { tune } from './handling.mjs'
@@ -655,6 +657,7 @@ function frontRoom(id, w) {
   home.tile(0xdad6c3, 0, 0.172, -1.06, w - 0.13, 0.034, 2.13)
 }
 
+let updateRenovation
 let count = 0
 function house(w, low = false) {
   const id = ++count,
@@ -670,7 +673,7 @@ function house(w, low = false) {
     style = Math.floor(r(0, 4)),
     width = w - r(0.55, 1.1)
   const state = seed
-  const open = shop || [4, 9, 11, 19, 24, 32, 37].includes(id)
+  const open = shop || inhabited(id) || [4, 9, 11, 19, 24, 32, 37].includes(id)
   const visit = [3, 4, 11, 13, 24, 33].includes(id)
   const extra = visit && shop ? 1.34 : 0
   if (id === 24) {
@@ -730,9 +733,18 @@ function house(w, low = false) {
         box(wall, (i * (w + width)) / 4, H / 2, -1.32 - extra / 2, (w - width) / 2, H, 2.29 + extra)
       if (shop) local(0, 0, -extra, 0, () => bay(width, H, id))
       else {
+        if (inhabited(id)) locateRoom(id, frame)
         home.residence(id, width, H)
+        if (id === 37)
+          updateRenovation = renovation(scene, frame.clone(), width, H, {
+            cube,
+            plaster,
+            metal,
+            glass,
+            enamel,
+          })
         if (visit) detail(() => frontRoom(id, width))
-        lights.house(H)
+        lights.house(H, !inhabited(id))
       }
     } else box(wall, 0, H / 2, -D / 2 - 0.23, w, H, D)
     home.front(id, w, width, H)
@@ -885,7 +897,11 @@ function house(w, low = false) {
   const roof = H + floorHeight * N
   box(trim, 0, roof + 0.1, -0.47, w + 0.04, 0.22, 3.55)
   home.rooftop(id, roof, w, N && r() < 0.6)
-  if (r() < 0.84) plant(edge - 0.41, 0, 0.64, r(0.82, 1.72))
+  if (r() < 0.84) {
+    const size = r(0.82, 1.72)
+    if (id === 37) plant(edge - 0.23, 0, 0.55, 0.61)
+    else plant(edge - 0.41, 0, 0.64, size)
+  }
   if (r() < 0.44) plant(-edge + 0.36, 0, 0.6, r(0.53, 1.17))
   if (id % 4 === 2) {
     r()
@@ -1482,6 +1498,7 @@ export function render() {
     cells.shadows(renderer, camera)
   }
   renderer.info.reset()
+  updateRenovation(game.state, renderer, seamstress)
   if (game?.render()) return
   body(ride, phase, gait, game?.seated)
   ride.display()
@@ -1680,6 +1697,8 @@ export const game = courier({
   },
 })
 export const locals = districtLife({ scene, camera, ride, game, life, shade, restaurants, mobile, ok, lane })
+const seamstress = locals.roster.find((a) => a.p.address === '47/37')
+seamstress.station = updateRenovation.station
 game.persist.before = locals.save
 ride.onChange = () => {
   if (!ride.mounted)
