@@ -977,3 +977,7 @@ body:has(dialog[open]) #receipt {
   border-right: 1px dashed #ffffff44;
   padding-right: 14px;
 }
+#shift .trades {display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:.4em 0}
+#shift .trades button {flex:1;padding:6px 3px;font-size:12px;min-height:34px}
+#shift .trades button[aria-pressed=true] {background:#147559;color:white}
+#shift .trades button:disabled {opacity:.67}

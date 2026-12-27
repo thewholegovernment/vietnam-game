@@ -85,8 +85,23 @@ export function signals(scene, game, ride) {
   }
   const s = game.state
   let reminder = 0
+  function catchPlayer(reason) {
+    const busted = s.job?.picked && s.job.shady
+    const amount = fine(s)
+    game.street.alert(
+      'CSGT · ' + reason + (busted ? ' · Tịch thu hàng' : '') + ' −' + amount.toLocaleString('vi-VN') + 'đ',
+    )
+    game.persist()
+  }
   function tick(dt) {
     advanceLights(dt)
+    const job = s.job
+    if (job?.picked && job.shady && job.inspectAt != null) {
+      const p = ride.mounted ? ride.drive : game.player
+      if (job.lastPos) job.inspectAt -= Math.min(3, Math.hypot(p.x - job.lastPos.x, p.z - job.lastPos.z))
+      job.lastPos = { x: p.x, z: p.z }
+      if (job.inspectAt <= 0) catchPlayer('Kiểm tra đột xuất')
+    }
     reminder = Math.max(0, reminder - dt)
     displays.forEach((d) => d.update())
     if (s.patrolDay !== s.day) {
@@ -100,8 +115,7 @@ export function signals(scene, game, ride) {
     const light = crossing(ride.drive, x, z, 0.94)
     if (!light) return false
     if (light.color === 'red' && ride.drive.horn) {
-      if (light.j !== s.unwatched)
-        game.street.alert('CSGT · Vượt đèn đỏ −' + fine(s).toLocaleString('vi-VN') + 'đ')
+      if (light.j !== s.unwatched) catchPlayer('Vượt đèn đỏ')
       return false
     }
     if (!reminder) {

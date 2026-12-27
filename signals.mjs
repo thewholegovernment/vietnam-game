@@ -1,3 +1,4 @@
+import { unpack } from './inventory.mjs'
 import { pay } from './economy.mjs'
 export const junctions = [84, 135, 216]
 let clock = 0
@@ -31,7 +32,13 @@ export function crossing(p, x, z, nose = 0) {
   if (a && a.color !== 'green' && a.gap < Math.max(Math.abs(dx), Math.abs(dz))) return a
 }
 export function fine(s) {
-  const amount = Math.min(s.cash, 50000)
+  const bust = s.job?.picked && s.job.shady
+  if (bust) {
+    unpack(s)
+    s.job = null
+    s.nextDispatch = s.time + 15
+  }
+  const amount = Math.min(s.cash, bust ? 300000 : 50000)
   if (amount) pay(s, 'other', amount)
   return amount
 }

@@ -34,6 +34,7 @@ export function settle(s, j, shop, customer) {
         ? balance.loyalTip
         : balance.tip
       : 0
+  if(j.shady) j.tip*=10
   s.book.tips = (s.book.tips || 0) + j.tip
   return j.price + j.tip
 }

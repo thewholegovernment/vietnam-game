@@ -1,3 +1,5 @@
+import {level,trades,switchWork} from './career.mjs'
+import {cargo} from './cargo.js'
 import { counterTickets, ticket } from './tickets.mjs'
 import { instructions, standing } from './courier-trust.mjs'
 import { price, bought, welcome, exchange, canChat, conversation, recall, shopId } from './ties.mjs'
@@ -39,6 +41,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     people = neighbors(scene),
     shops = locations(restaurants)
   const player = s.player && !(s.inside && !s.building) ? s.player : { ...wake }
+  const displayCargo=cargo(scene,ride,s)
   s.hp ??= 100
   s.building = 1
   s.inside = s.mounted == null && indoors(player)
@@ -234,6 +237,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     if (c === leaf) return t(s.doorOpen ? 'shut' : 'door') + ' · 201'
     if (c.key) return t(c.key)
     if (pumps.includes(c)) return t(fuelBike(c) ? 'refuel' : 'parkNear')
+    if(c===target()&&s.job?.work==='taxi')return s.job.picked?tr('Drop off','Trả khách'):tr('Pick up passenger','Đón khách')
     if (c === target()) return s.job.picked ? t('delivery') + ' ' + c.person : t('pickup') + ' · ' + c.person
     if (!c.type) return t('talk') + ' · ' + c.name
     return open(c, s) ? t(c.type) + ' / ' + t('water') : t('closed') + ' · ' + c.name
@@ -323,6 +327,12 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     )
   }
   let selected = 0
+  function careers(){
+    const rank=level(s)
+    const names=[tr('Food','Đồ ăn'),tr('Moto taxi','Xe ôm'),tr('Goods','Giao hàng')]
+    return '<div class="trades"><small>Lv. '+rank+' · '+(s.xp||0)+' XP</small>'+trades.map((key,i)=>
+    '<button data-do="work:'+key+'" aria-pressed="'+((s.work||'food')===key)+'" '+(s.job||rank<=i?'disabled':'')+'>'+names[i]+(rank<=i?' · Lv.'+(i+1):'')+'</button>').join('')+'</div>'
+  }
   function choices() {
     if (!s.inbox?.length)
       return (
@@ -376,7 +386,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     )
   }
   function ticketLabel(o) {
-    const { number, dish } = ticket(o, shops[o.p])
+    const { number, dish:food } = ticket(o, shops[o.p])
+    const dish=o.work==='taxi'?tr('Passenger','Hành khách')+' · '+customers[o.c].person:o.shady?tr('Gang parcel ×10 · Police risk','Hàng của băng nhóm ×10 · Có thể bị phạt'):o.work==='goods'?tr('Parcel','Kiện hàng'):food
     return '<span class="ticket"><strong>#' + number + '</strong> · ' + dish + '</span>'
   }
   function order(o) {
@@ -549,7 +560,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
             '　/　' +
             t('orders') +
             '</label>' +
-            (s.job ? order(o) : choices()) +
+            careers()+(s.job ? order(o) : choices()) +
             line('gross', money(b.gross))
         if (which === 'map') html += map(o)
         if (which === 'wallet')
@@ -726,6 +737,15 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
   }
   function act(k) {
     if (s.activity) return breakTime.control(k)
+    if(k.startsWith('work:')){
+      if(dialog.open&&page==='phone'&&switchWork(s,k.slice(5))){
+       selected=0
+       dispatch(s,shops,pos())
+       persist()
+       show('phone')
+      }
+      return
+    }
     const sitting = k.startsWith('sit:')
     if (sitting) k = k.slice(4)
     if (sitting || Object.hasOwn(portions, k)) {
@@ -815,7 +835,9 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       }
       if (context && context === target()) {
         if (s.time < s.job.ready) return
+        if(s.job.work==='taxi'&&!ride.mounted)return notify(tr('Stop here on your bike','Dừng xe máy ở đây'))
         if (s.job.picked) return act('handoff')
+        if(s.job.work)return act('loadCargo')
         street.audio?.speak(tr('Order number?', 'Đơn số mấy em?'), 1, context.counter, camera)
         return show('counter')
       }
@@ -915,6 +937,11 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     }
     // Only a matching choice from the active vendor can release the bag.
     if (k === 'pickup') return
+    if(k==='loadCargo'){
+      if(!s.job?.work||s.job.picked||find()!==target())return
+      k='pickup'
+    }
+    if((k==='pickup'||k==='handoff')&&s.job?.work==='taxi'&&!ride.mounted)return
     if (k.startsWith('collect:')) {
       if (
         !dialog.open ||
@@ -979,7 +1006,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       receipt(
         $('#receipt'),
         s.cash - before,
-        t(k === 'handoff' ? 'paid' : k === 'fill' ? 'fuel' : k) +
+        t(k === 'handoff' ? 'paid' : k === 'fill' ? 'fuel' : k) + (k==='handoff'?' · +25 XP':'') +
           (k === 'handoff' && s.book.done.at(-1)?.tip
             ? tr(' · incl. tip ', ' · gồm tiền bo ') + money(s.book.done.at(-1).tip)
             : ''),
@@ -1310,6 +1337,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     },
 
     render() {
+      displayCargo()
       room(s)
       people(camera.position, s)
       return false

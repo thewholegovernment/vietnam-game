@@ -22,3 +22,26 @@ assert.equal(speedLimit(approach(79, -38, 1, 0), 0.03), 0)
 assert.equal(crossing({ x: 80, z: -38 }, 81, -38), undefined)
 advanceLights(20)
 assert.equal(crossing({ x: 78.99, z: -38 }, 79.1, -38), undefined)
+import { fresh } from './day.mjs'
+import { level, switchWork, assignTrade } from './career.mjs'
+import { accept, deliver, locations, customers } from './missions.mjs'
+import { fine } from './signals.mjs'
+const driver = fresh(),
+  shops = locations([])
+assert(!switchWork(driver, 'taxi'))
+driver.xp = 100
+assert(switchWork(driver, 'taxi'))
+assert.equal(level(driver), 2)
+driver.xp = 200
+assert(switchWork(driver, 'goods'))
+const job = assignTrade(driver, { price: 20000, p: 0, c: 0, d: 12, delay: 0, serial: 0 }, () => 0.05)
+assert.equal(job.price, 200000)
+accept(driver, job)
+assert.equal(deliver(driver, shops, shops[0]), 'pickup')
+assert.equal(deliver(driver, shops, customers[0]), 'paid')
+assert.equal(driver.xp, 225)
+accept(driver, job)
+deliver(driver, shops, shops[0])
+driver.cash = 400000
+assert.equal(fine(driver), 300000)
+assert.equal(driver.job, null)
