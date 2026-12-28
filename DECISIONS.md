@@ -51,3 +51,7 @@ XP is awarded at settlement. Old saves default to food delivery, zero XP and ful
 Short rests charge once and advance the clock by 30 minutes. Set the final energy from its pre-rest value to avoid subtracting fatigue twice. Sleeping overnight retains the existing day transition. Rest and dining use the same camera input lock. Held food uses the shop menu and persists through the existing seated activity's venue ID.
 
 Use `node check-city.mjs` for routing, traffic, health, jobs and recovery. With Vite on port 5173, run `node check-city-play.mjs` for staged interactions and visual checkpoints, `node check-dining.mjs` for the seated sequence and `node check-first-run.mjs --touch` for the initial delivery.
+
+## Collision units and ownership
+
+Keep environmental dimensions in metres without actor padding. The moving body owns clearance. Query a static grid before local oriented tests and use current poses for vehicles and sliding doors. Preserve Drive's 120 Hz clock and save format. See [COLLISION.md](COLLISION.md) for validation.

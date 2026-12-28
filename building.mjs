@@ -10,23 +10,10 @@ export function height(x, z) {
   return floor * Math.max(0, Math.min(1, (x - 3.6) / 4.5))
 }
 export function passage(x, z, open) {
-  const u = centre - z,
-    a = Math.abs(u),
-    v = x - origin
-  if (x < 0.86 || a > 1.8) return false
-  if (x < 2.65) return a < 1.51
-  if (x < 3.42) return true
-  if (x < 8.29) return a < 0.48
-  if (x < door - 0.21) return a < 1.65
-  if (x < door + 0.21) return open && a < 0.35
-  return (
-    a < 1.82 &&
-    v < 2.03 &&
-    !(u < -0.52 && v < 1.65) &&
-    !(u > 1.17 && v < 0.29) &&
-    !(u > 0.59 && v > -0.98 && v < -0.15) &&
-    !(Math.abs(u - 0.56) < 0.21 && v > 0.63) &&
-    !(u > 1.19 && v > 0.62) &&
-    !(u < -0.25 && v > 1.58)
-  )
+  const a = Math.abs(centre - z)
+  if (x < 0.86 || x > 14.1 || a > 1.83) return false
+  // Keep the player on the flight between the two landings.
+  if (x > 3.42 && x < 8.29) return a < 0.615
+  if (Math.abs(x - door) < 0.21) return open && a < 0.32
+  return open || Math.abs(x - door) > 0.21
 }

@@ -1,3 +1,5 @@
+import { clearOf } from './bike-body.mjs'
+export { clearOf }
 // Top speeds in km/h, converted to m/s for Drive, mass in kg, consumption in L/100 km.
 export const specs = Object.fromEntries(
   [
@@ -22,12 +24,14 @@ export function consume(b, distance, dt, gas) {
   )
 }
 export function clearance(lane, b, others = []) {
-  if (b.x > 200 && b.z < -54)
-    return { x: b.x < 234 ? 216 : 252, z: b.z, yaw: Math.cos(b.yaw) < 0 ? Math.PI : 0 }
+  const east = b.x > 200 && b.z < -54
   const road = Math.abs(b.z + 41) < 8,
     side = !road && Math.abs(b.x) > 2 && Math.abs(b.z) < 2
-  const x =
-    b.id === 75
+  const x = east
+    ? b.x < 234
+      ? 216
+      : 252
+    : b.id === 75
       ? 36
       : side || road
         ? b.x
@@ -39,28 +43,19 @@ export function clearance(lane, b, others = []) {
     const pose = {
       x: x + (side || road ? shift : 0),
       z: z + (side || road ? 0 : shift),
-      yaw: road || side ? (Math.sign(-x || 1) * Math.PI) / 2 : Math.PI,
+      yaw: east
+        ? Math.cos(b.yaw) < 0
+          ? Math.PI
+          : 0
+        : road || side
+          ? (Math.sign(-x || 1) * Math.PI) / 2
+          : Math.PI,
     }
     if (
-      lane.fits(pose.x, pose.z, pose.yaw) &&
-      others.every(
-        (o) =>
-          o === b ||
-          [-0.66, 0, 0.66].every((t) =>
-            clearOf(o, pose.x + t * Math.sin(pose.yaw), pose.z + t * Math.cos(pose.yaw), 0.36),
-          ),
+      lane.fits(pose.x, pose.z, pose.yaw, b.name, 0, (x, z, r) =>
+        others.every((o) => o === b || clearOf(o, x, z, r)),
       )
     )
       return pose
   }
-}
-
-export function clearOf(b, x, z, r) {
-  const dx = x - b.x,
-    dz = z - b.z
-  if (Math.abs(dx) > 1.45 || Math.abs(dz) > 1.45) return true
-  const u = Math.sin(b.yaw),
-    v = Math.cos(b.yaw),
-    t = Math.max(-0.64, Math.min(0.64, dx * u + dz * v))
-  return (dx - t * u) ** 2 + (dz - t * v) ** 2 > (r + 0.21) ** 2
 }

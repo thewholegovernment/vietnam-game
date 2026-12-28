@@ -39,7 +39,7 @@ import { specs } from './garage.mjs'
 import { rental } from './rental.js'
 export function courier({ look, ride, camera, renderer, scene, mode, restaurants, keys, dev, refresh }) {
   const s = load(ride),
-    room = rental(scene, camera),
+    room = rental(scene, camera, ride.drive.lane),
     people = neighbors(scene),
     shops = locations(restaurants)
   const player = s.player && !(s.inside && !s.building) ? s.player : { ...wake }

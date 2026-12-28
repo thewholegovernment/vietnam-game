@@ -1,9 +1,11 @@
+import { register } from './solid-geometry.mjs'
+import { shape, radius, contact } from './collision.mjs'
 import { gesture, ease } from './motion.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { centre, origin, floor } from './building.mjs'
-export function rental(world, camera) {
+export function rental(world, camera, grid) {
   const scene = new T.Group()
   scene.position.set(origin, floor, centre)
   scene.rotation.y = Math.PI / 2
@@ -111,8 +113,8 @@ export function rental(world, camera) {
   for (let i = 0; i < 18; i++) {
     const y = (i + 1) * 0.18,
       z = 3.725 + i * 0.25
-    slab(0xaba799, 0, y / 2, z, 1.23, y, 0.25)
-    slab(0xe8dfc8, 0, y - 0.018, z - 0.009, 1.27, 0.036, 0.268)
+    slab(0xaba799, 0, y / 2, z, 1.23, y, 0.25).userData.step = true
+    slab(0xe8dfc8, 0, y - 0.018, z - 0.009, 1.27, 0.036, 0.268).userData.step = true
     slab(blue, 0, y + 0.002, z - 0.098, 1.23, 0.004, 0.023)
   }
   plaque(hall, 0, 2.67, 2.44, 0, 'LỐI RA ↓', 1, 0.29)
@@ -236,6 +238,17 @@ export function rental(world, camera) {
   const furniture = new T.Group()
   furniture.add(...scene.children.slice(furnitureStart))
   scene.add(furniture)
+  scene.updateMatrixWorld(true)
+  scene.traverse((m) => {
+    if (m.isMesh && m.parent !== leaf && !m.userData.step && m.geometry.type !== 'PlaneGeometry')
+      register(grid, m.geometry, m.matrixWorld, '201')
+  })
+  const moving = shape(origin - 2.376, centre, 0.037, 0.545, 0, floor, floor + 2.16)
+  moving.id = '201'
+  moving.source = '47/24'
+  moving.visible = [0.074, 2.16, 1.09]
+  moving.name = 'Cửa 201'
+  grid.dynamic.push(moving)
   // Bake solid room props by vertex colour into a single draw.
   function batch(group) {
     const solids = group.children.filter(
@@ -289,8 +302,17 @@ export function rental(world, camera) {
     pane.material.emissive.setHex(s.time % 1440 >= 360 && s.time % 1440 < 1080 ? 0x678889 : 0x081021)
     power.value = s.light ? 0.82 : 0.03
     bulb.material.emissive.setHex(s.light ? 0xfff5cc : 0)
-    const slide = gesture.kind === 'door' ? ease(gesture.phase, 0.15, 0.96) : 1
+    // A closing panel reopens when the player occupies its swept path.
+    const slide = gesture.kind === 'door' && !moving.reopening ? ease(gesture.phase, 0.15, 0.96) : 1
     leaf.position.x = -1.1 * (s.doorOpen ? slide : 1 - slide)
+    moving.z = centre - leaf.position.x
+    if (!s.doorOpen && contact(moving, camera.position.x, camera.position.z, radius)) {
+      s.doorOpen = true
+      moving.reopening = true
+      leaf.position.x = -1.1
+      moving.z = centre + 1.1
+    }
+    if (gesture.kind !== 'door') moving.reopening = false
     leaf.updateMatrixWorld(true)
   }
 }

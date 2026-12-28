@@ -79,9 +79,15 @@ try {
         Math.atan2(m[13] - 1.54, dist) - 0.07,
       ])
     }
-    const m = game.entries.find((e) => e.id === 24).matrix.elements
-    for (const d of [2.12, 1.36, 0.67])
-      result.push(['room' + d, m[12] + m[8] * d, m[14] + m[10] * d, Math.atan2(m[8], m[10]), -0.05])
+    const { centre, height, passage } = await import('/building.mjs')
+    for (const x of [0.18, 0.94, 1.63]) {
+      if (
+        !(game.ok(x, centre) || passage(x, centre, true)) ||
+        !game.ride.drive.lane.clearAt(x, centre, 0.205, height(x, centre))
+      )
+        throw Error('47/24')
+      result.push(['room' + (2.3 - x).toFixed(2), x, centre, -Math.PI / 2, -0.05])
+    }
     return result
   })
   const boards = await p.evaluate(() => window.plates.filter((p) => p.w === 0.527).map((p) => p.m))

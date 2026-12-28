@@ -1,3 +1,4 @@
+import { radius as bodyRadius } from './collision.mjs'
 import { sound } from './feedback.js'
 import { unlocked, tag } from './bike-keys.mjs'
 import { pavement, groundPose } from './surface.mjs'
@@ -59,6 +60,13 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       drive.ground + 1.414 + (fleet[current.name][1] - 750) / 1000 + 0.65 * heave - 0.08 * lean * lean,
       z - seat * Math.cos(yaw) - side * Math.sin(yaw),
     )
+    // Pull a leaning eye back toward the seat if the near plane reaches a wall.
+    const eye = camera.position
+    for (let k = 0; k < 10; k++) {
+      if (lane.clearAt(eye.x, eye.z, 0.085, eye.y - 0.28, 0.38)) break
+      eye.x += (x - eye.x) * 0.22
+      eye.z += (z - eye.z) * 0.22
+    }
     const anticipation = clamp(drive.yawRate * tune.lead, 0.14) * Math.min(1, Math.abs(speed) * 0.45)
     camera.rotation.set(
       neutral + 0.54 * pitch + tilt + behind * 0.17,
@@ -197,7 +205,13 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       if (!b) return
       if (!unlocked(b)) return api.notify?.(b.fuel ? 'lockedBike' : 'emptyBike')
       const pose = b.fresh ? clearance(lane, b, garage) : b
-      if (!pose) return api.notify?.('moveBike')
+      if (
+        !pose ||
+        !lane.fits(pose.x, pose.z, pose.yaw, b.name, 0, (x, z, r) =>
+          garage.every((o) => o === b || clearOf(o, x, z, r)),
+        )
+      )
+        return api.notify?.('moveBike')
       current = b
       if (models.size > 1 && !models.has(b.id)) {
         const oldest = models.keys().next().value
@@ -247,13 +261,18 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
       function tryStep(angle, radius, penalty) {
         const px = x + radius * Math.sin(yaw + angle),
           pz = z + radius * Math.cos(yaw + angle)
-        if (
-          !walkable(px, pz) ||
-          !lane.clear(px, pz, 0.16) ||
-          !clearOf(drive, px, pz, 0.16) ||
-          garage.some((b) => b !== current && !clearOf(b, px, pz, 0.16))
-        )
-          return
+        if (!clearOf({ ...drive, steer: 0 }, px, pz, bodyRadius)) return
+        const count = Math.ceil(radius / 0.04)
+        for (let k = 1; k <= count; k++) {
+          const X = x + ((px - x) * k) / count,
+            Z = z + ((pz - z) * k) / count
+          if (
+            !walkable(X, Z) ||
+            !lane.clearAt(X, Z, bodyRadius, pavement(X, Z)) ||
+            garage.some((b) => b !== current && !clearOf(b, X, Z, bodyRadius))
+          )
+            return
+        }
         const score = penalty + (near ? Math.hypot(px - target.x, pz - target.z) : 0)
         if (score < best) {
           best = score
@@ -297,7 +316,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     if (Math.abs(drive.speed) >= 0.16) return api.notify?.('slow')
     const { x, z, yaw } = drive
     for (let i = 1; i <= 12; i++) {
-      if (!lane.fits(x, z, yaw + (Math.PI * i) / 12)) return api.notify?.('moveBike')
+      if (!drive.fits(x, z, yaw + (Math.PI * i) / 12)) return api.notify?.('moveBike')
     }
     drive.speed = 0
     action.hidden = true
