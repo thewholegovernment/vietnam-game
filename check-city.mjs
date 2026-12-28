@@ -86,7 +86,8 @@ globalThis.document = {
   }),
 }
 const patrolState = { ...fresh(), unwatched: 216, patrolDay: 1, cash: 400000 }
-const patrol = signals(new Scene(), { state: patrolState, street: { alert: noop }, persist: noop }, rider)
+const intersections = new Scene()
+const patrol = signals(intersections, { state: patrolState, street: { alert: noop }, persist: noop }, rider)
 Object.assign(rider.drive, { x: 78.05, z: -38, yaw: Math.PI / 2, horn: false })
 patrol.tick(17)
 assert(patrol.stop(78.09, -38))
@@ -108,3 +109,9 @@ assert(patrol.stop(78.09, -38))
 assert.equal(patrolState.cash, 50000)
 assert.equal(patrolState.job, null)
 delete globalThis.document
+
+const onDuty = (j) => intersections.getObjectByName('CSGT ' + j).visible
+assert.deepEqual([84, 135, 216].map(onDuty), [true, true, false])
+patrolState.unwatched = 84
+patrol.tick(0)
+assert.deepEqual([84, 135, 216].map(onDuty), [false, true, true])

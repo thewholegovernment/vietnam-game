@@ -73,3 +73,7 @@ order so adding a showroom model cannot change a rider's identity.
 ## On-foot movement
 
 Jump and held crouch use transient stance state shared by the camera, legs and walking cylinder. Low ceilings delay standing. Vehicle braking still owns Space when mounted.
+
+## Traffic officers
+
+Junction officers use the resident animation and detail tiers with a dedicated yellow uniform and helmet. The patrol pose drives the baton from the hand. Distance culling affects rendering only. The daily unwatched junction still determines enforcement.

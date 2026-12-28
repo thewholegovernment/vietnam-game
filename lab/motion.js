@@ -150,6 +150,7 @@ export function retarget(person, i, live = null) {
     const low = ['setup', 'move', 'feed', 'chess', 'repair'].includes(action)
     const pitch = lean * 1.6 + (low ? 0.27 : 0) + ride * 0.105
     const grasp = [
+      'patrol',
       'ride',
       'sweep',
       'coffee',
@@ -182,7 +183,8 @@ export function retarget(person, i, live = null) {
       goal.copy(leg.end)
       goal.x = leg.origin.x * 1.13 - shift * offset + side * (ride * 0.083 + sit * 0.03)
       goal.z +=
-        pace * 0.258 * side * footTravel(Math.sin(phase)) + (sit * 0.35 + ride * (action === 'passenger' ? 0.15 : 0.29))
+        pace * 0.258 * side * footTravel(Math.sin(phase)) +
+        (sit * 0.35 + ride * (action === 'passenger' ? 0.15 : 0.29))
       goal.y += (0.088 * pace * lift + ride * 0.219 - bob + drop) * offset
       bend.set(0.13 * side, 0.02, 1)
       solve(leg, identity)
@@ -236,4 +238,4 @@ export function retarget(person, i, live = null) {
   return { group, update, source, reset }
 }
 const leftItems = ['bag', 'cup', 'broom', 'hose', 'phone']
-const rightItems = ['spanner', 'sticks', 'cigarette', 'racket', 'tickets']
+const rightItems = ['spanner', 'sticks', 'cigarette', 'racket', 'tickets', 'baton']

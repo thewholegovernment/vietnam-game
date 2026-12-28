@@ -573,7 +573,7 @@ export function tailor(root, id, pose, seat, jacket, low = false, rig = null) {
     head,
     id,
     skin,
-    riding && (fit.delivery ? jacket : helmet),
+    fit.helmet || (riding && (fit.delivery ? jacket : helmet)),
     riding && (fit.protect || fit.delivery || fit.long),
     long,
     low,

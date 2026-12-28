@@ -1727,7 +1727,7 @@ export const game = courier({
 })
 export const locals = districtLife({ scene, camera, ride, game, life, shade, restaurants, mobile, ok, lane })
 export const fleetTraffic = roadFleet(scene, ride, game, life)
-const lightsSystem = signals(scene, game, ride)
+const lightsSystem = signals(scene, game, ride, camera, shade)
 ride.drive.contact = (x, z, yaw, speed) => fleetTraffic.collision(x, z, yaw, speed) || lightsSystem.stop(x, z)
 life.heavyClear = fleetTraffic.clear
 debugView =

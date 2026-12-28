@@ -1,8 +1,8 @@
 import { register } from './solid-geometry.mjs'
 import * as T from 'three'
 import { approach, junctions, advanceLights, phase, crossing, fine } from './signals.mjs'
-import { resident } from './people.js'
-export function signals(scene, game, ride) {
+import { movingPerson } from './cast.js'
+export function signals(scene, game, ride, camera, shade) {
   const root = new T.Group()
   scene.add(root)
   const steel = new T.MeshStandardMaterial({ color: 0x394043 })
@@ -73,18 +73,23 @@ export function signals(scene, game, ride) {
           post.add(sign)
         }
       }
-    const officer = new T.Group()
-    officer.position.set(j + (j === 135 ? 17 : 3), 0.12, -33)
-    officer.rotation.y = Math.PI
-    officer.add(resident(2, 'vendor', new T.MeshStandardMaterial({ vertexColors: true })))
-    const khaki = new T.MeshStandardMaterial({ color: 0xdbb06e })
-    bar(officer, 0, 1.16, 0, 0.42, 0.52, 0.29, khaki)
-    bar(officer, 0, 1.02, 0.151, 0.4, 0.07, 0.01, white)
-    bar(officer, 0, 1.69, 0, 0.305, 0.105, 0.33, khaki)
-    bar(officer, 0, 1.635, 0.145, 0.28, 0.04, 0.19, steel)
-    bar(officer, 0.27, 0.89, 0.19, 0.04, 0.48, 0.04, white).rotation.x = -0.62
-    root.add(officer)
-    officers.push(officer)
+    const person = movingPerson(
+      {
+        i: 10 + 3 * officers.length,
+        x: j + (j === 135 ? 17 : 3),
+        z: -33,
+        floor: 0.12,
+        yaw: Math.PI,
+        phase: 0,
+        action: 'patrol',
+        p: { age: 32, woman: false, bike: null, look: 'trafficOfficer' },
+      },
+      shade,
+    )
+    person.display(performance.now() / 1000, 1, Infinity)
+    person.actor.name = 'CSGT ' + j
+    root.add(person.actor)
+    officers.push(person)
   }
   root.updateMatrixWorld(true)
   const s = game.state
@@ -126,7 +131,11 @@ export function signals(scene, game, ride) {
       s.patrolDay = s.day
       s.unwatched = junctions[Math.floor(Math.random() * junctions.length)]
     }
-    officers.forEach((o, i) => (o.visible = junctions[i] !== s.unwatched))
+    officers.forEach(({ actor, display }, i) => {
+      const distance = camera ? camera.position.distanceTo(actor.position) : Infinity
+      actor.visible = junctions[i] !== s.unwatched && (!camera || distance < 70)
+      if (actor.visible) display(performance.now() / 1000, dt, distance)
+    })
   }
   tick(0)
   function stop(x, z) {

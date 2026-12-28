@@ -31,6 +31,7 @@ export const looks = {
   skirt: { top: 0xe2d9c7, open: true, skirt: true, shoe: 5, bag: 'purse' },
   school: { top: 0xf1f2ed, shorts: true, school: true, bag: 'pack', shoe: 3 },
   mechanic: { top: 0x46606b, print: 11, shorts: true, open: true, shoe: 1 },
+  trafficOfficer: { top: 0xf2c45e, pants: 0xd3a34b, helmet: 0xffce51, guard: true, shoe: 4 },
   guard: { top: 0x83b1ce, guard: true, pants: 0x222e43, shoe: 4 },
   cook: { top: 0xb3a286, apron: true, tee: true, shoe: 1 },
   sell: { top: 0x763751, print: 0, set: true, clip: true, apron: true, shoe: 1 },

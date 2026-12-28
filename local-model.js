@@ -122,6 +122,11 @@ function accessory(kind) {
         part.scale.multiplyScalar(0.49)
       }
     }
+    if (kind === 'baton') {
+      cord(0x222328, 0.017, [0, -0.087, 0], [0, 0.065, 0])
+      cord(0xfff6e3, 0.015, [0, 0.065, 0], [0, 0.399, 0])
+      for (const y of [0.08, 0.33]) cord(0xbc3020, 0.016, [0, y, 0], [0, y + 0.034, 0])
+    }
     if (kind === 'racket') {
       cord(0x2c437b, 0.009, [0, 0, 0], [0, 0.31, 0])
       const edge = Array.from({ length: 25 }, (_, j) => [
@@ -664,6 +669,10 @@ export function localModel(a, shade, motionOnly = false) {
     } else if (k === 'tickets') {
       right.set(0.13, 1.16 + 0.06 * Math.sin(t * 3), 0.34)
       put('tickets', right.x, right.y, right.z)
+    } else if (k === 'patrol') {
+      turn = 0.56 * Math.sin(t * 0.72)
+      right.set(0.228, 0.953 + idle, 0.217)
+      put('baton', right.x, right.y, right.z, 2.54 + idle, -0.28)
     } else if (k === 'watch') {
       left.set(0.036, 1.02, 0.21)
       right.set(-0.073, 1.08, 0.23)
@@ -761,7 +770,7 @@ export function localModel(a, shade, motionOnly = false) {
       if (item?.visible) item.position.add(L).sub(left)
     }
     if (k === 'fan') parts.sheet.position.add(L).sub(left)
-    for (const name of ['pen', 'spanner', 'sticks', 'cigarette', 'racket', 'tickets']) {
+    for (const name of ['pen', 'spanner', 'sticks', 'cigarette', 'racket', 'tickets', 'baton']) {
       const item = parts[name]
       if (item?.visible) item.position.add(R).sub(right)
     }
@@ -772,7 +781,17 @@ export function localModel(a, shade, motionOnly = false) {
     posture.z += (lean - posture.z) * blend
     posture.w += (nod - posture.w) * follow
     if (mesh)
-      rig.pose(mesh.geometry.userData.bind, L, R, a.phase, pace, sit, ride, posture.z, Math.sin(ride * Math.PI))
+      rig.pose(
+        mesh.geometry.userData.bind,
+        L,
+        R,
+        a.phase,
+        pace,
+        sit,
+        ride,
+        posture.z,
+        Math.sin(ride * Math.PI),
+      )
     u.gait.value.set(a.phase, pace, sit, ride)
     if (!motionOnly) actor.updateMatrixWorld(true)
   }
