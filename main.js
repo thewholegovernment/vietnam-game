@@ -3,7 +3,7 @@ import { showroom } from './motor-shop.js'
 import { parkedSections } from './bike-body.mjs'
 import { collisionView } from './collision-view.js'
 import { register } from './solid-geometry.mjs'
-import { walk, radius } from './collision.mjs'
+import { walk, radius, Stance } from './collision.mjs'
 import { signals } from './road-signals.js'
 import { crossing } from './signals.mjs'
 import { inhabited, locateRoom } from './domestic.mjs'
@@ -338,6 +338,8 @@ function detail(fn) {
 const chrome = new T.MeshStandardMaterial({ metalness: 0.83, roughness: 0.26 })
 const objects = fixtures({ put, local, rod, bar, orb, sign, shadow, cable, chrome, metal, canvas, plane })
 const lane = new Lane()
+const stance = new Stance()
+const walkingFloor = (x, z) => height(x, z) || pavementHeight(x, z)
 let spawn
 const garage = []
 const nearbyBikes = []
@@ -1509,7 +1511,7 @@ export function render() {
   renderer.info.reset()
   updateRenovation(game.state, renderer, seamstress)
   if (game?.render()) return
-  body(ride, phase, gait, game?.seated)
+  body(ride, phase, gait, game?.seated, stance.drop)
   ride.display()
   displayStore(camera, mobile)
   stream.update(camera.position)
@@ -1601,8 +1603,24 @@ function applySize() {
   resizePending = false
 }
 onkeydown = (e) => {
-  if (game.paused || game.seated || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('details'))
+  const walkingKey =
+    !ride.mounted &&
+    (e.code === 'ControlLeft' ||
+      (keys.ControlLeft && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].includes(e.code)))
+  if (
+    game.paused ||
+    game.seated ||
+    e.altKey ||
+    (e.ctrlKey && !walkingKey) ||
+    e.metaKey ||
+    e.target.closest?.('details')
+  )
     return
+  if (walkingKey || e.code === 'Space') e.preventDefault()
+  if (!ride.mounted && e.code === 'Space') {
+    if (!e.repeat) keys.jump = 1
+    return
+  }
   keys[e.code] = 1
   if (dev && !ride.mounted && !game.state.inside && e.code === 'KeyR') {
     reset()
@@ -1610,7 +1628,6 @@ onkeydown = (e) => {
     Object.assign(game.player, { x: camera.position.x, z: camera.position.z })
   }
   if (e.code === 'KeyE' && !e.repeat) game.act('primary')
-  if (ride.mounted && e.code === 'Space') e.preventDefault()
 }
 onkeyup = (e) => delete keys[e.code]
 function look(dx, dy) {
@@ -1715,7 +1732,7 @@ ride.drive.contact = (x, z, yaw, speed) => fleetTraffic.collision(x, z, yaw, spe
 life.heavyClear = fleetTraffic.clear
 debugView =
   params.get('dev') === '1'
-    ? collisionView(scene, camera, lane, game, ride, life, fleetTraffic, () => {
+    ? collisionView(scene, camera, lane, game, ride, life, fleetTraffic, stance, () => {
         dirty = true
       })
     : null
@@ -1770,6 +1787,13 @@ function frameLoop(now) {
     if (camera.position.z < -24 || (animate && camera.position.z < -15)) dirty = true
   }
   if (updateGesture(dt)) dirty = true
+  if (ride.mounted || game.seated || game.state.activity) {
+    stance.drop = stance.lift = stance.speed = 0
+  } else {
+    const p = game.player
+    if (stance.update(dt, lane, p, walkingFloor(p.x, p.z), keys.jump, keys.ControlLeft)) dirty = true
+  }
+  delete keys.jump
   const v = velocity.set(
     mx + gx + (keys.KeyD || 0) - (keys.KeyA || 0),
     0,
@@ -1785,7 +1809,7 @@ function frameLoop(now) {
     if (ride.tick(dt, mx + gx, mz + gz)) moving = dirty = true
   } else if (v.lengthSq() || stride.lengthSq() > 0.0001 || gait) {
     v.clampLength(0, 1)
-      .multiplyScalar(ride.drive.energy * (keys.ShiftLeft ? 4 : 1.88))
+      .multiplyScalar(ride.drive.energy * (stance.drop ? 1 : keys.ShiftLeft ? 4 : 1.88))
       .applyAxisAngle(up, camera.rotation.y)
     stride.lerp(v, 1 - Math.exp(-dt * (v.lengthSq() ? 12 : 19)))
     v.copy(stride).multiplyScalar(dt)
@@ -1809,13 +1833,14 @@ function frameLoop(now) {
       p,
       v.x,
       v.z,
-      (x, z) => height(x, z) || pavementHeight(x, z),
+      walkingFloor,
       (x, z) => !crossing(p, x, z) && (passage(x, z, true) || ok(x, z)) && life.clear(x, z, radius),
       parkedSections(garage, p, Math.hypot(v.x, v.z), nearbyBikes),
+      stance,
     )
     const ds = Math.hypot(p.x - px, p.z - pz)
     const next = phase + ds * (keys.ShiftLeft ? 3.5 : 4.65)
-    if (Math.floor(next / Math.PI) !== Math.floor(phase / Math.PI)) sound('step')
+    if (!stance.lift && Math.floor(next / Math.PI) !== Math.floor(phase / Math.PI)) sound('step')
     phase = next
     gait += (Math.min(1, ds / Math.max(0.001, dt * 2)) - gait) * (1 - Math.exp(-dt * 18))
     if (gait < 0.005) gait = 0
@@ -1837,7 +1862,8 @@ function frameLoop(now) {
     const sway = 0.012 * gait * Math.sin(phase)
     camera.position.x = game.player.x + sway * Math.cos(camera.rotation.y)
     camera.position.z = game.player.z - sway * Math.sin(camera.rotation.y)
-    camera.position.y += 0.014 * gait * Math.cos(phase * 2) - (sitting ? 0.39 : 0.04) * act
+    camera.position.y +=
+      stance.lift - stance.drop + 0.014 * gait * Math.cos(phase * 2) - (sitting ? 0.39 : 0.04) * act
     const ramp = Math.min(
       T.MathUtils.smoothstep(game.player.x, 3, 4),
       1 - T.MathUtils.smoothstep(game.player.x, 8, 9.48),

@@ -271,7 +271,7 @@ export function embodiment(scene, camera) {
     model.position.set(x, y, z)
     model.rotation.set(tilt, 0, key === 'bread' ? -0.31 : 0)
   }
-  return (ride, phase, gait, hidden) => {
+  return (ride, phase, gait, hidden, crouch = 0) => {
     for (const m of props.values()) m.visible = false
     if (hidden) {
       mesh.visible = false
@@ -288,7 +288,7 @@ export function embodiment(scene, camera) {
     count = 0
     mesh.position.copy(camera.position)
     mesh.rotation.y = seated ? d.yaw - Math.PI : camera.rotation.y
-    const drop = 0.39 * sit
+    const drop = 0.39 * sit + crouch
     for (const side of [-1, 1]) {
       const stride = footTravel(Math.sin(phase)) * side * gait
       const lift = footLift(Math.cos(phase) * side) * gait
@@ -298,8 +298,15 @@ export function embodiment(scene, camera) {
       const step = d.steps + (side === 1 ? Math.PI : 0)
       const knee = side * (0.118 + p * 0.078 + 0.06 * down + swing * 0.18)
       const ky =
-        -1.04 + 0.21 * p - 0.12 * down + 0.31 * swing + 0.051 * lift + 0.028 * stride ** 2 + 0.07 * sit
-      const kz = -0.104 - 0.39 * p - 0.14 * stride - 0.078 * lift - 0.31 * sit + 0.25 * swing
+        -1.04 +
+        crouch * 0.55 +
+        0.21 * p -
+        0.12 * down +
+        0.31 * swing +
+        0.051 * lift +
+        0.028 * stride ** 2 +
+        0.07 * sit
+      const kz = -0.104 - crouch * 0.65 - 0.39 * p - 0.14 * stride - 0.078 * lift - 0.31 * sit + 0.25 * swing
       const fx = knee + (0.012 + 0.06 * down) * side,
         fy =
           -1.42 +

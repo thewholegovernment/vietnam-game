@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { Box3, BoxGeometry, Group, Mesh } from 'three'
-import { Grid, walk, shape, radius } from './collision.mjs'
+import { Grid, walk, shape, radius, Stance } from './collision.mjs'
 import { register } from './solid-geometry.mjs'
 import { bikeHit, profiles, clearOf } from './bike-body.mjs'
 import { motorcycle } from './fleet.js'
@@ -92,4 +92,48 @@ for (const fps of [10, 30, 60, 144]) {
   for (let i = 0; i < fps * 4; i++) b.advance(1 / fps, { gas: 1 })
   assert(b.blocked && b.z > 3 && b.z < 3.12)
 }
-console.log('Collision geometry, sliding, saved overlaps, door, all bike profiles and four frame rates passed')
+console.log(
+  'Collision geometry, sliding, saved overlaps, door, all bike profiles and four frame rates passed',
+)
+
+for (const fps of [10, 30, 60, 144]) {
+  const stance = new Stance(),
+    lane = new Grid(),
+    p = { x: 0, z: 0 }
+  const tick = (jump = false, crouch = false) => stance.update(1 / fps, lane, p, 0, jump, crouch)
+  let peak = 0
+  for (let i = 0; i < fps; i++) {
+    tick(i === 0 || i === Math.round(fps * 0.2))
+    peak = Math.max(peak, stance.lift)
+  }
+  close(peak, 0.505, 0.01)
+  close(stance.lift, 0)
+  lane.add(0, 0, 0.5, 0.5, 0, 1.85, 2)
+  for (let i = 0; i < fps; i++) {
+    tick(i === 0)
+    assert(stance.lift <= 0.151)
+  }
+  lane.add(1.5, 0, 0.35, 0.4, 0, 1.3, 2)
+  const move = (dx) => walk(lane, p, dx, 0, undefined, undefined, undefined, stance)
+  move(1.5)
+  assert(p.x < 1)
+  for (let i = 0; i < fps; i++) tick(false, true)
+  move(1.5 - p.x)
+  close(p.x, 1.5)
+  for (let i = 0; i < fps; i++) tick()
+  close(stance.height, 1.3)
+  move(1.5)
+  for (let i = 0; i < fps; i++) tick()
+  close(stance.height, 1.7)
+  lane.add(4, 0, 0.25, 0.25, 0, 0, 0.32)
+  for (let i = 0; i < fps; i++) {
+    tick(i === 0)
+    if (i === Math.round(fps * 0.3)) move(1)
+  }
+  close(p.x, 4)
+  close(stance.lift, 0.32)
+  move(1)
+  for (let i = 0; i < fps; i++) tick()
+  close(stance.lift, 0)
+}
+console.log('Jump, ceiling, low landing and crouch clearance passed')

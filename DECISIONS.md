@@ -69,3 +69,7 @@ in a single save before installing the model. See [H47 MOTOR](H47-MOTOR.md).
 Keep separate steering and body lens sockets through packing. Read the
 actual matrices when drawing lights. Traffic has an explicit six-model
 order so adding a showroom model cannot change a rider's identity.
+
+## On-foot movement
+
+Jump and held crouch use transient stance state shared by the camera, legs and walking cylinder. Low ceilings delay standing. Vehicle braking still owns Space when mounted.
