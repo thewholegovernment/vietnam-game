@@ -92,4 +92,4 @@ for (const fps of [10, 30, 60, 144]) {
   for (let i = 0; i < fps * 4; i++) b.advance(1 / fps, { gas: 1 })
   assert(b.blocked && b.z > 3 && b.z < 3.12)
 }
-console.log('Collision geometry, sliding, saved overlaps, door, six bikes and four frame rates passed')
+console.log('Collision geometry, sliding, saved overlaps, door, all bike profiles and four frame rates passed')

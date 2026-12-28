@@ -1,3 +1,4 @@
+import { paintPlate } from './plate.js'
 import { distantMesh } from './street-lod.js'
 import { roadFinish } from './patina.js'
 import * as T from 'three'
@@ -49,7 +50,7 @@ export function motorcycles({ local, register, scene, shade }) {
   const materials = [roadFinish(), packedMaterial(true)]
   return (id, x, z) => {
     const [name, variant, yaw, turn, lean, gear, age] = parking[id]
-    const options = { weathered: true, variant, turn, lean, gear, age }
+    const options = { id, weathered: true, variant, turn, lean, gear, age }
     const root = new T.Group()
     const source = motorcycle(name, { ...options, low: true })
     const parts = pack(source).map((g, i) => {
@@ -59,19 +60,12 @@ export function motorcycles({ local, register, scene, shade }) {
       root.add(m)
       return m
     })
-    const low = parts.map((m) => m?.geometry)
+    let low = parts.map((m) => m?.geometry)
     let full
     const canvas = document.createElement('canvas')
-    canvas.width = 128
-    canvas.height = 96
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = '#eeeade'
-    ctx.fillRect(0, 0, 128, 96)
-    ctx.fillStyle = '#242422'
-    ctx.font = 'bold 32px Arial'
-    ctx.textAlign = 'center'
-    ctx.fillText('59-' + String.fromCharCode(75 + (id % 9)) + '2', 64, 38)
-    ctx.fillText(231 + id * 9 + '.' + String(31 + id).slice(-2), 64, 80, 122)
+    canvas.width = 512
+    canvas.height = 378
+    paintPlate(canvas.getContext('2d'), 512, 378, id)
     const map = new T.CanvasTexture(canvas)
     map.colorSpace = T.SRGBColorSpace
     const plate = new T.Mesh(new T.PlaneGeometry(0.18, 0.133), new T.MeshStandardMaterial({ map }))
@@ -87,12 +81,34 @@ export function motorcycles({ local, register, scene, shade }) {
     shadow.position.y = 0.012
     root.add(shadow)
     scene.add(root)
-    let requested = false
+    let requested = false,
+      revision = 0
     local(x, 0, z, yaw, () =>
       register(id, materials, {
         name,
         options,
         root,
+        colorId: variant,
+        prepare(record) {
+          const next = { id, variant: record.colorId, age: 0.02, weathered: true, turn: 0, lean: 0 }
+          const rig = motorcycle(record.name, { ...next, low: true })
+          const gs = pack(rig)
+          const commit = () => {
+            revision++
+            requested = false
+            for (const g of new Set([...low, ...(full || []), ...parts.map((m) => m?.geometry)])) g?.dispose()
+            low = gs
+            full = null
+            parts.forEach((m, i) => {
+              if (m) m.geometry = gs[i]
+            })
+            plate.position.set(0, 0.544, rig.userData.plateZ * 0.001 - 0.014)
+            plate.rotation.set(0, Math.PI, 0)
+            Object.assign(options, next)
+          }
+          commit.cancel = () => gs.forEach((g) => g?.dispose())
+          return commit
+        },
         detail(near, distance = 0) {
           plate.visible = near
           parts.forEach((m, i) => {
@@ -103,8 +119,10 @@ export function motorcycles({ local, register, scene, shade }) {
           if (!near) return
           if (requested) return
           requested = true
-          queueBike(id, name, options, (gs) => {
-            full = gs
+          const version = revision
+          queueBike(id + ':' + version, this.name, { ...options }, (gs) => {
+            if (version === revision) full = gs
+            else gs.forEach((g) => g?.dispose())
           })
         },
       }),

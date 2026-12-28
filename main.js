@@ -1,3 +1,5 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { showroom } from './motor-shop.js'
 import { parkedSections } from './bike-body.mjs'
 import { collisionView } from './collision-view.js'
 import { register } from './solid-geometry.mjs'
@@ -218,6 +220,7 @@ function put(geo, mat, color, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
   if (!batches.has(key)) batches.set(key, { geo, mat, nearOnly, list: [] })
   batches.get(key).list.push([new T.Matrix4().multiplyMatrices(frame, obj.matrix), color])
 }
+const stoolTop = new RoundedBoxGeometry(0.32, 0.052, 0.32, 1, 0.018)
 const box = (c, ...a) => put(cube, plaster, c, ...a),
   bar = (c, ...a) => put(cube, metal, c, ...a),
   orb = (c, ...a) => put(ball, enamel, c, ...a)
@@ -664,6 +667,7 @@ function frontRoom(id, w) {
   home.tile(0xdad6c3, 0, 0.172, -1.06, w - 0.13, 0.034, 2.13)
 }
 
+let displayStore
 let updateRenovation
 let count = 0
 function house(w, low = false) {
@@ -683,7 +687,10 @@ function house(w, low = false) {
   const open = shop || inhabited(id) || [4, 9, 11, 19, 24, 32, 37].includes(id)
   const visit = [3, 4, 11, 13, 24, 33].includes(id)
   const extra = visit && shop ? 1.34 : 0
-  if (id === 24) {
+  if (id === 21) {
+    displayStore = showroom({ scene, lane, H, box, bar, put, cube, glass, tube, sign, shade, lights })
+    seed = state
+  } else if (id === 24) {
     // Leave the stairwell open behind the original upper facade.
     sign(0, 2.54, 0.24, 2.32, 0.48, '#164964', 'white', 'NHÀ TRỌ 47/24', 'PHÒNG 201 • 202 • 203')
     shadow(0, 0, 0.28, w * 1.75, 2.2)
@@ -1099,7 +1106,8 @@ for (let t of [-1, 1])
 function stool(x, z, c) {
   shadow(x, 0, z, 0.76, 0.76)
   for (let i of [-1, 1]) for (let j of [-1, 1]) shadow(x + i * 0.151, 0.001, z + j * 0.151, 0.152, 0.151)
-  bar(c, x, 0.32, z, 0.32, 0.052, 0.32)
+  put(stoolTop, enamel, c, x, 0.32, z, 1, 1, 1)
+  for (const s of [-1, 1]) bar(c, x, 0.119, z + s * 0.14, 0.28, 0.035, 0.024)
   for (let i of [-1, 1]) bar(0x472628, x + i * 0.045, 0.347, z, 0.046, 0.002, 0.013)
   for (let i of [-1, 1])
     for (let j of [-1, 1])
@@ -1446,7 +1454,7 @@ avenue({
 // Pick up fixed obstacles from the same transforms used for rendering.
 const bounds = new T.Box3()
 for (const { geo, list } of batches.values()) {
-  if (geo !== cube && geo.type !== 'CylinderGeometry') continue
+  if (geo !== cube && geo !== stoolTop && geo.type !== 'CylinderGeometry') continue
   if (!geo.boundingBox) geo.computeBoundingBox()
   for (const [m] of list) {
     const e = m.elements
@@ -1503,6 +1511,7 @@ export function render() {
   if (game?.render()) return
   body(ride, phase, gait, game?.seated)
   ride.display()
+  displayStore(camera, mobile)
   stream.update(camera.position)
   showLights()
   life.display()
@@ -1523,6 +1532,7 @@ let mx = 0,
   last = performance.now()
 camera.rotation.order = 'YXZ'
 export const ok = (x, z) =>
+  (Math.abs(x) < 2.94 && z < -47.72 && z > -59.7) ||
   (Math.abs(x) < 1.68 && z < 29.64 && z > streetZ) ||
   (Math.abs(z) < 1.38 && Math.abs(x) < 19.8) ||
   onStreet(x, z, radius) ||
@@ -1681,6 +1691,7 @@ if (dev) {
   document.querySelector('details').append(link)
 }
 export const game = courier({
+  life,
   look,
   ride,
   camera,

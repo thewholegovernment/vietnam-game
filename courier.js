@@ -1,3 +1,4 @@
+import { dealershipTarget, sales } from './motor-shop.js'
 import { rest, sidewalkBike, hammockPrice } from './rest.mjs'
 import { reclining } from './reclining.js'
 import { level, trades, switchWork } from './career.mjs'
@@ -37,7 +38,19 @@ import { translate } from './language.mjs'
 import { keyTarget, returnBikes, scatter, tag } from './bike-keys.mjs'
 import { specs } from './garage.mjs'
 import { rental } from './rental.js'
-export function courier({ look, ride, camera, renderer, scene, mode, restaurants, keys, dev, refresh }) {
+export function courier({
+  life,
+  look,
+  ride,
+  camera,
+  renderer,
+  scene,
+  mode,
+  restaurants,
+  keys,
+  dev,
+  refresh,
+}) {
   const s = load(ride),
     room = rental(scene, camera, ride.drive.lane),
     people = neighbors(scene),
@@ -208,6 +221,8 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
         ? stop
         : null
     }
+    const dealer = dealershipTarget(player)
+    if (dealer) return dealer
     if (target()?.room && atDoor(player, target())) return target()
     if (indoors(player)) {
       const x = player.x,
@@ -240,6 +255,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     )
   }
   function action(c) {
+    if (c.dealer) return c.isDealershipDisplay ? 'Xem xe · ' + c.name : 'Hỏi mua xe · Anh Minh'
     if (pharmacies.includes(c)) return c.name
     if (c.bike)
       return (
@@ -882,6 +898,15 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
       return show(k)
     if (k === 'use') {
       context = find()
+      if (context?.dealer) {
+        page = 'h47motor'
+        resumeLook = document.pointerLockElement === renderer.domElement
+        if (resumeLook) document.exitPointerLock()
+        ride.silence()
+        for (const k in keys) delete keys[k]
+        refresh(true)
+        return sales(dialog, context, s, ride, life, street, player, notify, refresh)
+      }
       if (context?.bike) {
         const b = context.bike
         b.hasKey = true
@@ -1205,6 +1230,7 @@ export function courier({ look, ride, camera, renderer, scene, mode, restaurants
     const preferBike =
       bike &&
       !c?.bike &&
+      !c?.dealer &&
       input !== 'pad' &&
       (!available || (!route && c !== target() && distance(ride.nearby() || d, player) < distance(c, player)))
     $('#use').hidden = !!preferBike || !available

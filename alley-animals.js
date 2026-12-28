@@ -1,81 +1,51 @@
+import { companion } from './companion.js'
 import * as T from 'three'
 import { sculpture } from './street-props.js'
 const { sin, cos } = Math
 function animal(kind, coat, shade) {
-  const bird = kind === 'hen' || kind === 'sparrow',
-    cat = kind === 'cat',
-    root = new T.Group()
+  const root = new T.Group()
   const cream = 0xf0e0c5,
     dark = 0x291f1e
-  const body = sculpture(({ oval, cord }) => {
-    oval(coat, 0, 0, 0, 0.129, 0.145, bird ? 0.195 : 0.32)
+  const body = sculpture(({ oval }) => {
+    oval(coat, 0, 0, 0, 0.129, 0.145, 0.195)
     oval(cream, 0, -0.034, 0.097, 0.119, 0.118, 0.16)
-    if (bird) {
-      for (let k = -3; k <= 3; k++) oval(dark, k * 0.019, 0.096, -0.16, 0.038, 0.041, 0.187).rotation.x = 0.54
-    } else {
-      cord(
-        coat,
-        0.028,
-        [0, 0.06, -0.26],
-        [0.083, 0.11, -0.44],
-        [0.139, cat ? 0.32 : 0.21, -0.49],
-        [0.19, 0.32, -0.41],
-      )
-      for (let j = -1; j <= 1; j++) oval(dark, 0.048, 0.111, j * 0.089, 0.074, 0.026, 0.056)
-    }
+    for (let k = -3; k <= 3; k++) oval(dark, k * 0.019, 0.096, -0.16, 0.038, 0.041, 0.187).rotation.x = 0.54
   })
   const head = sculpture(({ oval, rings }) => {
     oval(coat, 0, -0.046, -0.038, 0.092, 0.14, 0.098)
     oval(coat, 0, 0.036, 0, 0.115, 0.108, 0.106)
     for (const s of [-1, 1]) {
-      if (!bird)
-        rings(
-          coat,
-          [
-            [0.068, 0.053],
-            [0.156, 0.041],
-            [0.216, 0.001],
-          ],
-          8,
-        ).position.x = s * 0.064
-      oval(dark, s * (bird ? 0.08 : 0.053), 0.058, bird ? 0.068 : 0.095, 0.015, 0.018, 0.013)
+      oval(dark, s * 0.08, 0.058, 0.068, 0.015, 0.018, 0.013)
     }
-    if (bird) {
-      rings(
-        0xe4a130,
-        [
-          [0, 0.043],
-          [0.107, 0.001],
-        ],
-        6,
-      ).rotation.x = 1.5
-      if (kind === 'hen')
-        for (let i = 0; i < 4; i++) oval(0xc02f27, 0, 0.146, 0.063 - i * 0.04, 0.026, 0.04, 0.03)
-    } else {
-      const d = cat ? 0.042 : 0.088
-      oval(cream, 0, 0.001, 0.102, 0.067, 0.048, d)
-      oval(dark, 0, 0.024, 0.098 + d, 0.032, 0.021, 0.014)
-    }
+    rings(
+      0xe4a130,
+      [
+        [0, 0.043],
+        [0.107, 0.001],
+      ],
+      6,
+    ).rotation.x = 1.5
+    if (kind === 'hen')
+      for (let i = 0; i < 4; i++) oval(0xc02f27, 0, 0.146, 0.063 - i * 0.04, 0.026, 0.04, 0.03)
   })
   const limb = sculpture(({ cord, oval }) => {
-    cord(bird ? 0xd18c32 : coat, bird ? 0.011 : 0.036, [0, 0, 0], [0, -0.12, -0.022], [0, -0.23, 0.008])
-    oval(bird ? 0xda9d36 : cream, 0, -0.223, 0.028, 0.039, 0.023, 0.064)
+    cord(0xd18c32, 0.011, [0, 0, 0], [0, -0.12, -0.022], [0, -0.23, 0.008])
+    oval(0xda9d36, 0, -0.223, 0.028, 0.039, 0.023, 0.064)
   })
   const legs = []
-  for (const s of [-1, 1])
-    for (const k of bird ? [0] : [-1, 1]) {
-      const m = limb.clone()
-      m.position.set(s * 0.071, -0.044, k * 0.18)
-      body.add(m)
-      legs.push(m)
-    }
-  head.position.set(0, 0.126, bird ? 0.14 : 0.282)
+  for (const s of [-1, 1]) {
+    const m = limb.clone()
+    m.position.set(s * 0.071, -0.044, 0)
+    body.add(m)
+    legs.push(m)
+  }
+  head.position.set(0, 0.126, 0.14)
   body.add(head)
   const shadow = new T.Mesh(new T.PlaneGeometry(0.57, 0.98), shade)
   shadow.rotation.x = -Math.PI / 2
   shadow.position.y = 0.009
   root.add(body, shadow)
-  root.scale.setScalar(cat ? 0.66 : kind === 'sparrow' ? 0.25 : bird ? 0.67 : 1)
+  root.scale.setScalar(kind === 'sparrow' ? 0.25 : 0.67)
   return { root, body, head, legs, shadow }
 }
 export function pets(scene, shade, ride) {
@@ -107,7 +77,9 @@ export function pets(scene, shade, ride) {
       if (a.model) a.model.root.visible = show
       if (!show) continue
       if (!a.model) {
-        a.model = animal(kind, a.coat, shade)
+        a.model = dog || cat ? companion(cat, a.coat, shade) : animal(kind, a.coat, shade)
+        a.model.root.name = a.name
+        a.model.root.userData.source = 'alley-animals.js'
         if (!bird) scene.add(a.model.root)
         else if (!flock.length) {
           for (const part of [a.model.body, a.model.head, a.model.legs[0]]) {
@@ -135,7 +107,10 @@ export function pets(scene, shade, ride) {
         root.rotation.y = i * 4.12
       } else if (cat) {
         const bike = ride.garage.find(
-          (b) => b !== (ride.mounted ? ride.current : null) && Math.hypot(b.x - x, b.z - z) < 2.3,
+          (b) =>
+            b.owner !== 'player' &&
+            b !== (ride.mounted ? ride.current : null) &&
+            Math.hypot(b.x - x, b.z - z) < 2.3,
         )
         if (bike && !wet && minute < 960) {
           X = bike.x
@@ -162,12 +137,22 @@ export function pets(scene, shade, ride) {
         root.rotation.y = 0.38 + away * 0.76
       }
       const down = dog ? 1 - away : cat ? 0.74 * (1 - step) * (1 - away) : 0
-      body.position.y = 0.286 - 0.14 * down + 0.005 * sin(3 * t)
-      head.rotation.y = 0.48 * sin(t * 0.72)
-      head.rotation.x = down * 0.61 + (hen ? Math.max(0, cos(t * 3)) ** 6 * 1.55 : 0.08 * sin(t * 3))
-      legs.forEach(
-        (m, j) => (m.rotation.x = (j === 0 || j === 3 ? 1 : -1) * step * 0.54 * sin(11 * t) + down * 1.19),
-      )
+      root.userData.activity = down > 0.5 ? 'nghỉ' : step > 0.1 ? 'đi' : 'đứng'
+      if (a.model.animate) {
+        a.elapsed = (a.elapsed || 0) + dt
+        a.distance = (a.distance || 0) + Math.hypot(X - root.position.x, Z - root.position.z)
+        if (Math.hypot(eye.x - X, eye.z - Z) < 6 || a.elapsed >= 1 / 15) {
+          a.model.animate(t, a.elapsed, down, step, a.distance, !day)
+          a.elapsed = a.distance = 0
+        }
+      } else {
+        body.position.y = 0.286 - 0.14 * down + 0.005 * sin(3 * t)
+        head.rotation.y = 0.48 * sin(t * 0.72)
+        head.rotation.x = down * 0.61 + (hen ? Math.max(0, cos(t * 3)) ** 6 * 1.55 : 0.08 * sin(t * 3))
+        legs.forEach(
+          (m, j) => (m.rotation.x = (j === 0 || j === 3 ? 1 : -1) * step * 0.54 * sin(11 * t) + down * 1.19),
+        )
+      }
       shadow.visible = !bird
       root.position.set(X, Y, Z)
       root.updateMatrixWorld(true)

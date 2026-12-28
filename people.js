@@ -1,3 +1,4 @@
+import { trafficNames } from './bike-body.mjs'
 import { distantMesh } from './street-lod.js'
 import { tailor } from './tailoring.js'
 import * as T from 'three'
@@ -77,7 +78,7 @@ export function resident(id, pose, material) {
 }
 export function vehicle(id, far, material, empty = false) {
   const root = new T.Group(),
-    name = Object.keys(fleet)[id % 6]
+    name = trafficNames[id % 6]
   const [base, h, , , colors] = fleet[name],
     variant = id % 3
   const { oval, limb } = sculpt(root, far)

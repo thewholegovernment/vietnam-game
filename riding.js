@@ -1,3 +1,4 @@
+import { catalog } from './catalog.mjs'
 import { radius as bodyRadius } from './collision.mjs'
 import { sound } from './feedback.js'
 import { unlocked, tag } from './bike-keys.mjs'
@@ -54,7 +55,7 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     model.sync(drive, true, false)
     const { x, z, yaw, lean, pitch, heave, speed, gear, blocked } = drive
     const side = Math.sin(lean) * 0.57,
-      seat = (camera.aspect < 0.75 ? 0.5 : 0.395) + pitch * 1.15
+      seat = (camera.aspect < 0.75 ? 0.5 : catalog[current.name].seat.back) + pitch * 1.15
     camera.position.set(
       x - seat * Math.sin(yaw) + side * Math.cos(yaw),
       drive.ground + 1.414 + (fleet[current.name][1] - 750) / 1000 + 0.65 * heave - 0.08 * lean * lean,
@@ -122,7 +123,9 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
   function show() {
     panel.hidden = !mounted
     document.body.classList.toggle('riding', mounted)
-    action.textContent = (touch ? '' : 'E · ') + (mounted ? 'Park' : 'Ride Honda Dream')
+    action.textContent =
+      (touch ? '' : 'E · ') +
+      (mounted ? 'Park' : 'Ride ' + catalog[spawn.name].manufacturer + ' ' + catalog[spawn.name].label)
     action.blur()
     buttons.clear()
     sync()
@@ -540,7 +543,8 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     paused = false
   })
   sync()
-  action.textContent = (touch ? '' : 'E · ') + 'Ride Honda Dream'
+  action.textContent =
+    (touch ? '' : 'E · ') + 'Ride ' + catalog[spawn.name].manufacturer + ' ' + catalog[spawn.name].label
   const api = {
     pad,
     tick,
@@ -552,6 +556,26 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     },
     display,
     garage,
+    prepareVehicle(record) {
+      const change = spawn.prepare(record)
+      const commit = () => {
+        const previous = models.get(spawn.id)
+        if (previous) {
+          previous.dispose()
+          models.delete(spawn.id)
+        }
+        change()
+        Object.assign(spawn, record)
+        park(spawn)
+        spawn.root.visible = true
+        current = spawn
+        model = null
+        drive.reset({ x: spawn.x, z: spawn.z, yaw: spawn.yaw, spec: specs[spawn.name] })
+        invalidate()
+      }
+      commit.cancel = change.cancel
+      return commit
+    },
     park,
     control,
     nearby,
@@ -563,6 +587,9 @@ export function riding({ scene, camera, lane, spawn, garage, shade, keys, walkab
     look,
     drive,
     input,
+    get rig() {
+      return mounted ? model : null
+    },
     get wrists() {
       return model?.wrists
     },

@@ -16,3 +16,14 @@ Before changing a shared interface, list its callers, units, coordinate frame an
 Vite builds relative URLs into docs/. Treat that directory as generated output. The published site lives on gh-pages. Inspect the deployed tree before changing publication because preview and production may share that branch.
 
 Register static primitives with their world transforms before batching in solid-geometry.mjs. Use collision.mjs for walking and local contact queries and bike-body.mjs for all motorcycle footprints. Keep map bounds, interaction distances and camera clearance independent. See [COLLISION.md](COLLISION.md).
+
+## Model resources and motorcycle ownership
+
+[H47 MOTOR](H47-MOTOR.md) lists the asset sources, LOD rules, debugger
+and tests. [ASSET_LICENSES.md](ASSET_LICENSES.md) records provenance.
+The catalog in catalog.mjs feeds rendering, handling and compound collision.
+motor-shop.js builds the ground floor of 47/21 and the isolated preview.
+ownership.mjs prepares a single paid replacement for riding.js. save.mjs
+normalizes older profiles. assets.js owns shared geometry, clip and texture
+lifetimes for preview instances and optional glTF assets. cast.js keeps the
+existing binary character pipeline. companion.js skins local dogs and cats.

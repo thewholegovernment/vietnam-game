@@ -1,3 +1,4 @@
+import { vehicleProfile } from './ownership.mjs'
 import { unlocked } from './bike-keys.mjs'
 import { specs } from './garage.mjs'
 import { fresh, balance } from './day.mjs'
@@ -7,7 +8,15 @@ export function load(ride) {
   try {
     s = JSON.parse(localStorage.getItem(key))
   } catch {}
+  s ??= fresh()
+  s.vehicle = vehicleProfile(s.vehicle?.modelId, s.vehicle?.colorId)
+  if (s.lostKey?.id === 2) s.lostKey = null
   for (const b of ride.garage) {
+    if (b.id === 2) {
+      if (b.name !== s.vehicle.modelId || b.colorId !== s.vehicle.colorId)
+        ride.prepareVehicle({ ...b, ...s.vehicle, name: s.vehicle.modelId, fresh: false })()
+      Object.assign(b, s.vehicle)
+    }
     const saved = s?.bikes?.[b.id]
     b.fuel = balance.fuel * specs[b.name].tank
     if (b.id === 6) Object.assign(b, { x: 4.08, z: 8.49, yaw: -Math.PI / 2, y: 0, fresh: false })

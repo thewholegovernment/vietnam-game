@@ -1,6 +1,7 @@
 // Match the sloped sections and breaks in boulevard.js and avenue.js.
 import { mouths } from './network.mjs'
 export function pavement(x, z) {
+  if (Math.abs(x) < 3 && z <= -48.5 && z >= -59.8) return 0.122
   const edge = Math.abs(z + 41)
   if (edge < 5.15 || edge > 10.8) return 0
   let rise

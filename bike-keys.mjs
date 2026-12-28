@@ -1,10 +1,11 @@
+import { available as npcEligible } from './ownership.mjs'
 // A key belongs to one physical plate, never every instance of a model.
 export const tag = (b) => b.name + ' · ' + (231 + b.id * 9) + '.' + String(31 + b.id).slice(-2)
-export const unlocked = (b) => b.owner === 'player' || (b.hasKey && b.fuel > 0)
+export const unlocked = (b) => !b.isDealershipDisplay && (b.owner === 'player' || (b.hasKey && b.fuel > 0))
 
 export function returnBikes(ride) {
   for (const b of ride.garage) {
-    if (b.owner === 'player') continue
+    if (!npcEligible(b)) continue
     Object.assign(b, b.home, { hasKey: false })
     ride.park(b)
   }
@@ -15,7 +16,7 @@ export function scatter(s, garage, random = Math.random) {
   if (s.keyDay === s.day) return
   s.keyDay = s.day
   s.lostKey = null
-  const bikes = garage.filter((b) => b.owner !== 'player' && b.fuel > 0)
+  const bikes = garage.filter((b) => npcEligible(b) && b.fuel > 0)
   if (!bikes.length || random() >= 0.1) return
   const spots = [
     [0, 17],
@@ -32,7 +33,7 @@ export function scatter(s, garage, random = Math.random) {
 
 // Keep the owner assignment stable when other patrons leave or a bike moves.
 export function assignOwners(garage, staff, roster) {
-  const available = garage.filter((b) => b.owner !== 'player')
+  const available = garage.filter((b) => npcEligible(b))
   const regulars = roster.filter((a) => a.p.events.some((e) => e.place === 'tea' || e.place === 'noodles'))
   for (const a of [...staff, ...regulars]) {
     if (!available.length) break
@@ -49,13 +50,14 @@ export function keyTarget(s, ride, street, player) {
   const drop = s.lostKey
   if (drop && near(drop)) {
     const bike = ride.garage.find((b) => b.id === drop.id)
-    if (bike && !bike.hasKey && bike.fuel) return { ...drop, bike, dropped: true }
+    if (bike && npcEligible(bike) && !bike.hasKey && bike.fuel) return { ...drop, bike, dropped: true }
   }
   for (const group of [street.visitors, street.patrons, street.roster]) {
     if (!group) continue
     for (const a of group) {
       const bike = a.parkedBike
-      if (!bike || bike.hasKey || !bike.fuel || bike.id === drop?.id || !near(a)) continue
+      if (!bike || !npcEligible(bike) || bike.hasKey || !bike.fuel || bike.id === drop?.id || !near(a))
+        continue
       if (a.mesh) {
         if (a.action !== 'eat' || !a.mesh.visible) continue
       } else {

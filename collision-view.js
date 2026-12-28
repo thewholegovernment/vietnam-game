@@ -1,3 +1,4 @@
+import { assetInspector } from './asset-inspector.js'
 import * as T from 'three'
 import { bikeHit, trafficNames } from './bike-body.mjs'
 import { shape, radius } from './collision.mjs'
@@ -6,6 +7,7 @@ import { height } from './building.mjs'
 import { pavement } from './surface.mjs'
 
 export function collisionView(scene, camera, grid, game, ride, life, fleet, refresh) {
+  const assets = assetInspector(scene, camera, ride, refresh)
   let root,
     label,
     xray = false,
@@ -42,6 +44,7 @@ export function collisionView(scene, camera, grid, game, ride, life, fleet, refr
     refresh()
   })
   return () => {
+    assets()
     if (!root) return
     let count = 0
     const p = ride.mounted ? ride.drive : game.player
@@ -67,7 +70,7 @@ export function collisionView(scene, camera, grid, game, ride, life, fleet, refr
     function circle(x, z, r, y, h, name, layer, color, pick = true) {
       draw({ ...shape(x, z, r, r, 0, y, y + h, true), name }, layer, color, pick)
     }
-    for (const o of grid.solids) draw(o, 'Tĩnh', 0x22ff66)
+    for (const o of grid.solids) draw(o, o.display ? 'Xe' : 'Tĩnh', o.display ? 0xbc66ff : 0x22ff66)
     for (const o of grid.dynamic) draw(o, 'Động', 0xff8800)
     for (const o of life.temporary) draw(shape(o.x, o.z, o.w, o.d), 'Động', 0xff8800)
     for (const a of life.crossing) if (a.visible) circle(a.x, a.z, 0.24, 0, 1.7, 'NPC', 'Động', 0xff8800)

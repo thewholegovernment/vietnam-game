@@ -13,8 +13,14 @@ numbers off. The street adds local plates, accessories, steering and stand poses
 | [Honda Wave Alpha 110](https://www.honda.com.vn/xe-may/san-pham/wave-alpha-110) | 1913 × 689 × 1076 | 1224 | 770 | 70/90-17 / 80/90-17 |
 | [Honda Air Blade 160](https://www.honda.com.vn/xe-may/san-pham/air-blade-160125) | 1887 × 686 × 1086 | 1286 | 775 | 90/80-14 / 100/80-14 |
 | [Honda SH Mode 125](https://www.honda.com.vn/xe-may/san-pham/sh-mode-125) | 1950 × 668 × 1110 | 1304 | 765 | 80/90-16 / 100/90-14 |
-| [Yamaha Exciter 155 VVA](https://yamaha-motor.com.vn/xe/exciter-155-vva-phien-ban-tieu-chuan-mau-moi-b5vj/) | 1975 × 665 × 1105 | 1290 | 795 | 90/80-17 / 120/70-17 |
+| Yamaha Exciter 150 | ~1970 long | 1290 | 780 | 90/80-17 / 120/70-17 |
+| Honda Future 125 FI | ~1931 long | 1258 | 756 | 70/90-17 / 80/90-17 |
+| Honda SH 160i | ~2026 long | 1353 | 799 | 100/80-16 / 120/80-16 |
+| Honda SH 350i | ~2160 long | 1450 | 805 | 110/70-16 / 130/70-16 |
 | [Honda Dream, HCMC resale photos](https://muaban.net/xe-may/ban-xe-may-honda-dream-ho-chi-minh) | ~1890 long | ~1210 | ~750 | ~2.50-17 / 2.75-17 |
+
+The checked-in sheet predates H47 MOTOR and shows the old Exciter. Use inspection.html for the current nine rigs.
+[Honda Việt Nam](https://www.honda.com.vn/) and [Yamaha Motor Việt Nam](https://yamaha-motor.com.vn/) returned HTTP 403 during the update. The new rows are design targets for original approximations. Model years, factory colours and exact bodywork remain unverified. Colour choices are fictional. See [asset rights](ASSET_LICENSES.md).
 
 Dimensions are reference targets. The discontinued Super Dream 100 row uses estimates.
 Body sections, colours, mirrors and accessories are hand fitted from photos. No photos ship as textures.
@@ -24,19 +30,19 @@ Body sections, colours, mirrors and accessories are hand fitted from photos. No 
 `motorcycle(name, options)` builds a fresh Group. The origin lies on the road halfway between
 axles. Local coordinates use millimetres with +Z forward, +Y up and X across the axles.
 The root converts to metres. Steering contains Fork and Front wheel. Swingarm contains Rear
-wheel. The rideable Dream retains those pivots when packing the animated parts.
+wheel. Each rideable bike retains those pivots when packing the animated parts.
 
 `pack` consumes a disposable rig and merges indexed triangles into opaque and lens passes.
 Vertex attributes carry colour, roughness, metalness and grain. The alley renderer adds its
 existing indirect lighting and reflection probe. The distant rig reduces profile and wheel
 resolution and omits small fasteners, spring coils, tread and piping. Parking presets live in
-bikes.js. The game uses two examples per model.
+bikes.js. The original six models still populate traffic. H47 MOTOR displays all nine.
 
 ## Riding the Dream
 
 Walk up to the maroon Dream on the left by the green gate. Press E or tap Ride.
 The bike rolls clear of the curb on the first mount. Stop and press E or tap Park
-to leave it in place. The bike stays there until reset or page reload.
+to leave it in place. The private bike persists across reloads.
 
 | Action | Keyboard | Touch |
 |---|---|---|

@@ -28,6 +28,9 @@ try {
     ['SHMode', 0],
     ['AirBlade', 0],
     ['Exciter', 0],
+    ['Future', 3],
+    ['SH160', 3],
+    ['SH350', 3],
   ]) {
     const url = await p.evaluate(([n, i]) => window.inspectBike(n, i), [name, v])
     writeFileSync('captures/wear' + name + v + '.jpg', Buffer.from(url.split(',')[1], 'base64'))
