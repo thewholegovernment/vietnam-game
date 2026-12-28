@@ -20,12 +20,14 @@ function surface(i, meta) {
   // residents, so no vertex buffer or cached geometry is mutated.
   const build = { value: 0 },
     dealer = { value: 0 }
+  const patrol = { value: 0 }
   const stripes = { value: 1 }
-  mat.userData.dyes = { shirt, pants, helmetPaint, stripes, build, dealer }
+  mat.userData.dyes = { shirt, pants, helmetPaint, stripes, build, dealer, patrol }
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
       skin: { value: skin },
       helmetPaint: { value: helmetPaint },
+      patrol,
       stripes,
       build,
       dealer,
@@ -48,7 +50,7 @@ function surface(i, meta) {
       if(cloth>.5)transformed.z+=.0027*trunk*sin(91.*P.y+6.*sin(17.*P.x));`,
       )
     s.fragmentShader =
-      `varying vec3 P;varying float fabric;uniform vec3 skin,shirt,pants,helmetPaint;uniform float dealer,stripes,style,sleeve,hem;
+      `varying vec3 P;varying float fabric;uniform vec3 skin,shirt,pants,helmetPaint;uniform float patrol,dealer,stripes,style,sleeve,hem;
  float noiseAt(vec3 p){return fract(52.982*fract(dot(floor(p),vec3(.06711,.00584,.0971))));}
  float spot(vec3 p,vec3 r){return exp(-dot(p/r,p/r));}
  ` +
@@ -98,6 +100,13 @@ function surface(i, meta) {
  if(pocket<.003&&p.x>.066&&p.z>.042&&p.y>waist-.085)tint*=.55;
  }
  if(style==0.&&top&&p.x<.004&&p.z>.054)tint=vec3(.015,.044,.03)+.13*step(.6,fract(p.y*194.));
+ if(patrol>.5){
+   if(p.x<.18 && abs(p.y-.088)<.023)tint=p.x<.031&&p.z>.05?vec3(.95,.59,.11):vec3(.045,.028,.015);
+   if(top && p.z>.055 && abs(p.y-.329)<.014 && abs(p.x-.081)<.037)
+     tint=P.x>0.?vec3(.48,.015,.009):vec3(.018,.052,.11);
+   if(p.x>.101 && p.x<.204 && p.y>.444)tint=vec3(.51,.018,.008);
+   if(p.x>.245 && abs(arm-(sleeve-.176)*1.45)<.026)tint=vec3(.93,.91,.75);
+ }
  if(style==5.&&top&&p.y>.296&&p.y<.31&&P.x>.058&&P.x<.119&&p.z>.08)tint=vec3(.16,.24,.56);
  if(abs(p.y-waist)<.006||p.y-hem<.014)tint*=.56;
  tint*=.96+.105*grain+.035*sin(303.*P.y+21.*P.z+sin(P.x*46.)*3.);

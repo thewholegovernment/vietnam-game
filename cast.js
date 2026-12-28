@@ -56,7 +56,7 @@ export function releaseCloseups() {
 
 function identity(a) {
   if (a.p.age < 13) return 5
-  if (a.ownChassis || a.p.bike != null) return 0
+  if (a.p.look === 'trafficOfficer' || a.ownChassis || a.p.bike != null) return 0
   const female = a.p.woman ?? [1, 2, 4, 7, 8, 12, 15, 20, 22, 24].includes(a.i)
   return female ? (a.p.age >= 40 ? 1 : 3) : a.p.age >= 56 ? 2 : 4
 }
@@ -91,11 +91,12 @@ export function movingPerson(a, shade) {
     const colors = body.mesh.material.userData.dyes
     const dress = looks[outfit]
     colors.build.value = Math.sin((a.i + 1) * 17.13)
+    colors.patrol.value = outfit === 'trafficOfficer' ? 1 : 0
     colors.dealer.value = a.p.dealer ? 1 : 0
     const shirt = a.p.shirt || dress?.top || [0x25635a, 0x863b56, 0xb49776, 0xe0d4c7, 0x446688, 0xeeeeee][id]
     if (id === 0) {
       const shells = [0x25313d, 0xaf3330, 0xd2c8ac, 0x264467, 0x403839, 0xd4d7d3, 0x7e556f]
-      colors.helmetPaint.set(dress?.delivery ? shirt : shells[a.i % shells.length])
+      colors.helmetPaint.set(dress?.helmet || (dress?.delivery ? shirt : shells[a.i % shells.length]))
       colors.stripes.value = dress?.delivery ? 1 : 0
     }
     colors.shirt.set(shirt)
