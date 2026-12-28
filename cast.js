@@ -33,7 +33,6 @@ function request(id, tier) {
       .then((result) => data.set(key, result))
       .catch((error) => console.warn('Character detail unavailable', error))
   }
-
 }
 function make(id, tier) {
   const body = buildActor(id, tier, data.get(tier + id))
@@ -91,6 +90,8 @@ export function movingPerson(a, shade) {
   function dye(body) {
     const colors = body.mesh.material.userData.dyes
     const dress = looks[outfit]
+    colors.build.value = Math.sin((a.i + 1) * 17.13)
+    colors.dealer.value = a.p.dealer ? 1 : 0
     const shirt = a.p.shirt || dress?.top || [0x25635a, 0x863b56, 0xb49776, 0xe0d4c7, 0x446688, 0xeeeeee][id]
     if (id === 0) {
       const shells = [0x25313d, 0xaf3330, 0xd2c8ac, 0x264467, 0x403839, 0xd4d7d3, 0x7e556f]
@@ -164,7 +165,7 @@ export function staffedPerson(original, id, pose, material) {
   if (!modern) return original(id, pose, material)
   const node = new T.Group()
   const seated = pose === 'seated'
-  const outfit = staticLook(id, pose)
+  const outfit = pose === 'dealer' ? 'worker' : staticLook(id, pose)
   const a = {
     i: id,
     x: 0,
@@ -173,6 +174,8 @@ export function staffedPerson(original, id, pose, material) {
     phase: 0,
     place: 'noodles',
     p: {
+      dealer: pose === 'dealer',
+      shirt: pose === 'dealer' ? 0x16394a : undefined,
       age: outfit === 'old' ? 67 : looks[outfit]?.set ? 47 : 31,
       woman: !!looks[outfit]?.set || ['skirt', 'polo'].includes(outfit),
       bike: null,
@@ -186,7 +189,13 @@ export function staffedPerson(original, id, pose, material) {
   node.userData.select = (d, time = performance.now() / 1000) => {
     const dt = time - last
     if (dt >= 0 && dt < (d > middle ? 0.12 : 1 / 30)) return
-    a.action = seated ? 'eat' : node.userData.worker?.action === 'rest' ? 'watch' : 'work'
+    a.action = node.userData.talking
+      ? 'chat'
+      : seated
+        ? 'eat'
+        : node.userData.worker?.action === 'rest'
+          ? 'watch'
+          : 'work'
     person.display(time, dt < 0 ? 1 : dt, d)
     node.updateMatrixWorld(true)
     last = time

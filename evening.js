@@ -282,7 +282,7 @@ export function bikeLights(scene, ride, pool) {
   }
   const o = new T.Object3D(),
     color = new T.Color()
-  function bike(p, yaw, lean, brake, signal, model, player, t) {
+  function bike(p, yaw, lean, brake, signal, model, t) {
     const dx = Math.sin(yaw),
       dz = Math.cos(yaw)
     function spot(x, y, z, w, h, col, power) {
@@ -294,18 +294,16 @@ export function bikeLights(scene, ride, pool) {
       bulbs.setMatrixAt(bulbs.count, o.matrix)
       bulbs.setColorAt(bulbs.count++, color.setHex(col).multiplyScalar(power))
     }
-    const h = [1.058, 1.009, 0.804, 1.041, 0.821, 0.974][model]
-    const front = model === 2 || model === 4 ? 0.684 : 0.523
-    if (player) {
-      if (ride.drive.lights) riderBeam.value.set(p.x, p.z, dx, dz)
-    }
-    if (!player || ride.drive.lights) spot(0, h, front, 0.088, 0.048, 0xfff0c9, 4.1 * dusk.value)
+    const h = [1.048, 0.999, 0.749, 1.031, 1.023, 0.964][model]
+    const front = [0.552, 0.525, 0.785, 0.565, 0.558, 0.518][model]
+
+    spot(0, h, front, 0.088, 0.048, 0xfff0c9, 4.1 * dusk.value)
     spot(0, 0.722, -0.934, 0.091, 0.033, 0xff1905, brake ? 4.6 : 1.2)
     if (signal && t % 0.76 < 0.38) {
       spot(0.146 * signal, h - 0.026, front, 0.037, 0.033, 0xff9307, 5)
       spot(0.116 * signal, 0.705, -0.912, 0.034, 0.029, 0xff9704, 5)
     }
-    if (player) return
+
     const length = 5.2
     o.position.set(p.x + dx * (length / 2 + 0.72), 0.025, p.z + dz * (length / 2 + 0.72))
     o.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ')
@@ -319,19 +317,38 @@ export function bikeLights(scene, ride, pool) {
     if (dusk.value > 0.025) {
       for (const b of pool)
         if (b.group.visible && !b.park && b.band !== 2)
-          bike(b.p, b.group.rotation.y, b.lean || 0, b.braking, b.signal, b.i % 6, false, t)
+          bike(b.p, b.group.rotation.y, b.lean || 0, b.braking, b.signal, b.variant % 6, t)
     }
-    if (ride.mounted && ride.drive.key)
-      bike(
-        ride.drive,
-        ride.drive.yaw + ride.drive.steer * 0.56,
-        ride.drive.lean,
-        ride.input.brake,
-        ride.drive.signal,
-        ['Vision', 'Wave', 'AirBlade', 'SHMode', 'Exciter', 'Dream'].indexOf(ride.current.name),
-        true,
-        t,
-      )
+    if (ride.rig && ride.drive.key) {
+      const d = ride.drive,
+        { head, tail } = ride.rig.anchors
+      function emit(anchor, offset, w, h, col, power) {
+        // The packed model still owns the pivot hierarchy in millimetres.
+        o.matrix.makeScale(w * 1000, h * 1000, 24)
+        o.matrix.setPosition(offset, 0, 0).premultiply(anchor.matrixWorld)
+        bulbs.setMatrixAt(bulbs.count, o.matrix)
+        bulbs.setColorAt(bulbs.count++, color.setHex(col).multiplyScalar(power))
+      }
+      if (d.lights) {
+        const m = head[0].matrixWorld.elements
+        const last = head.at(-1).matrixWorld.elements
+        const len = Math.hypot(m[8], m[10])
+        riderBeam.value.set((m[12] + last[12]) / 2, (m[14] + last[14]) / 2, m[8] / len, m[10] / len)
+        for (const anchor of head) emit(anchor, 0, 0.067, 0.027, 0xfff0c9, 1 + 3.1 * dusk.value)
+      }
+      emit(tail, 0, 0.078, 0.028, 0xff1905, ride.input.brake ? 4.6 : 1.2)
+      if (d.signal && t % 0.76 < 0.38) {
+        emit(
+          head[d.signal > 0 ? head.length - 1 : 0],
+          d.signal * (head.length > 1 ? 60 : 146),
+          0.031,
+          0.019,
+          0xff9307,
+          5,
+        )
+        emit(tail, 116 * d.signal, 0.031, 0.025, 0xff9704, 5)
+      }
+    }
     for (const mesh of [bulbs, beam]) {
       mesh.visible = mesh.count > 0
       if (mesh.visible) mesh.instanceMatrix.needsUpdate = true

@@ -1,3 +1,5 @@
+import { fleet, catalog } from './catalog.mjs'
+export { fleet }
 import * as T from 'three'
 
 // Sections run from tail to nose. Each tuple specifies station, height,
@@ -43,15 +45,6 @@ function shell(stations, power = 0.72, coarse = false) {
 }
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-// Wheelbase, saddle, front and rear fitments (section/aspect/rim), paint options. Millimetres.
-export const fleet = {
-  Vision: [1277, 785, [80, 90, 16], [90, 90, 14], [0xb12831, 0xedece7, 0x333541]],
-  Wave: [1224, 770, [70, 90, 17], [80, 90, 17], [0x1451a0, 0x99131e, 0x27272e]],
-  AirBlade: [1286, 775, [90, 80, 14], [100, 80, 14], [0xeeeef2, 0x222630, 0x841122]],
-  SHMode: [1304, 765, [80, 90, 16], [100, 90, 14], [0xeadfcf, 0x81313b, 0x585f65]],
-  Exciter: [1290, 795, [90, 80, 17], [120, 70, 17], [0x1534a6, 0x23232b, 0xab1014]],
-  Dream: [1210, 750, [63, 100, 17], [70, 100, 17], [0x58182b, 0x14253e, 0x341825]],
-}
 const pi = Math.PI,
   V = T.Vector3
 export function motorcycle(
@@ -61,12 +54,13 @@ export function motorcycle(
   const [base, H, front, rear, colors] = fleet[name],
     A = base / 2
   const dream = name === 'Dream',
-    wave = name === 'Wave',
+    wave = name === 'Wave' || name === 'Future',
     wire = dream || wave,
     sport = name === 'Exciter',
     ab = name === 'AirBlade',
-    sh = name === 'SHMode',
+    sh = name.startsWith('SH'),
     auto = !wire && !sport
+  const frontLights = []
   const root = new T.Group()
   root.name = name
   root.scale.setScalar(0.001)
@@ -100,6 +94,7 @@ export function motorcycle(
   glass.transparent = true
   glass.opacity = 0.24
   glass.depthWrite = false
+  paint.name = 'Sơn thân xe'
   paint.color.lerp(new T.Color(0x938881), age * 0.14)
   const accent = dream ? mat(0xe5b570) : sport ? mat(0x88c2ff) : red
   const sides = [-1, 1],
@@ -258,6 +253,27 @@ export function motorcycle(
   }
   // Separate tail, side cover and saddle profiles preserve each model's belt line.
   const tails = {
+    Future: [
+      [-873, 790, 56, 21],
+      [-696, 725, 132, 77],
+      [-416, 623, 148, 123],
+      [-172, 522, 128, 115],
+      [12, 404, 75, 67],
+    ],
+    SH160: [
+      [-902, 813, 80, 22],
+      [-730, 765, 153, 79],
+      [-490, 691, 183, 125],
+      [-190, 577, 163, 158],
+      [49, 353, 112, 90],
+    ],
+    SH350: [
+      [-956, 847, 85, 24],
+      [-767, 792, 168, 91],
+      [-482, 673, 202, 142],
+      [-192, 572, 186, 175],
+      [48, 373, 123, 100],
+    ],
     Dream: [
       [-853, 649, 72, 43],
       [-690, 631, 107, 63],
@@ -420,7 +436,7 @@ export function motorcycle(
     0.54,
   )
   // End the rear stay at the specified overall length, accounting for plate thickness.
-  const length = { Vision: 1925, Wave: 1913, AirBlade: 1887, SHMode: 1950, Exciter: 1975, Dream: 1890 }[name]
+  const { length } = catalog[name]
   const plateZ = A + front[2] * 12.7 + (front[0] * front[1]) / 100 + 13 - length
   line(
     body,
@@ -582,6 +598,29 @@ export function motorcycle(
   // Vertical sections: height, negative longitudinal centre, width, depth
   const upright = (p, m, rows, x = 0, q = 0.64) => panel(p, m, rows, x, q, true)
   const shield = {
+    Future: [
+      [241, -302, 143, 27],
+      [506, -350, 157, 81],
+      [680, -455, 169, 98],
+      [805, -532, 198, 115],
+      [914, -493, 103, 61],
+    ],
+    SH160: [
+      [243, -361, 179, 47],
+      [480, -441, 209, 83],
+      [633, -521, 235, 122],
+      [778, -606, 254, 167],
+      [953, -507, 192, 105],
+      [1005, -482, 105, 57],
+    ],
+    SH350: [
+      [240, -392, 187, 50],
+      [492, -462, 228, 98],
+      [688, -582, 249, 149],
+      [825, -652, 274, 178],
+      [942, -570, 211, 137],
+      [1034, -513, 108, 64],
+    ],
     Dream: [
       [257, -278, 183, 13],
       [394, -273, 207, 54],
@@ -717,7 +756,7 @@ export function motorcycle(
   for (const s of sides) {
     if (!wire) {
       const x = s * (sh ? 143 : 147)
-      if (ab || sport) {
+      if (ab) {
         const lens = panel(
           body,
           lamp,
@@ -732,15 +771,61 @@ export function motorcycle(
         lens.position.x += s * 178
         const cover = part(body, glass, lens.geometry.clone(), lens.position.x, 0, 7)
         cover.rotation.copy(lens.rotation)
+        cover.updateMatrix()
+        frontLights.push(new V(0, 734, 798).applyMatrix4(cover.matrix).toArray())
         line(body, ivory, 6, [s * 41, 751, 802], [s * 164, 785, 758], [s * 223, 829, 595])
       } else {
-        const l = bulb(body, lamp, x, 798, 635, 35, 93, 30)
+        const l = bulb(body, sport ? amber : lamp, x, 798, sport ? 715 : 635, 35, sport ? 28 : 93, 30)
         l.rotation.set(-0.48, 0, -s * 0.46)
       }
       bulb(body, amber, s * 175, 788, ab || sport ? 683 : 616, 19, 31, 24)
     }
   }
-  const h = dream ? 974 : wave ? 1009 : sh ? 1041 : sport ? 1033 : ab ? 1019 : 1058
+  const { h } = catalog[name]
+  if (name === 'SH160' || name === 'SH350') {
+    const z = name === 'SH350' ? 821 : 764
+    upright(body, black, [
+      [680, -z + 48, 81, 15],
+      [781, -z + 16, 192, 39],
+      [867, -z + 74, 133, 17],
+    ])
+    for (const s of sides) {
+      panel(
+        body,
+        lamp,
+        [
+          [z - 64, 782, 92, 46],
+          [z, 781, 78, 36],
+          [z + 20, 790, 58, 27],
+        ],
+        s * 83,
+      )
+      frontLights.push([s * 83, 790, z + 20])
+      line(body, chrome, 8, [s * 14, 745, z + 8], [s * 161, 778, z - 10], [s * 191, 877, z - 129])
+      line(body, ivory, 6, [s * 11, 811, z + 14], [s * 118, 823, z], [s * 181, 845, z - 79])
+    }
+    if (name === 'SH350') {
+      pad(body, alloy, -144, 327, -451, 124, 209, 498, 61)
+      for (let i = 0; i < 5; i++) pad(body, black, -207, 310 + 15 * i, -481, 6, 5, 169, 2)
+    }
+  }
+  if (name === 'Future')
+    for (const s of sides) {
+      line(body, chrome, 6, [s * 40, 718, 611], [s * 153, 790, 601], [s * 156, 853, 536])
+      line(body, ivory, 10, [s * 33, 758, 635], [s * 131, 789, 620], [s * 181, 833, 554])
+    }
+  if (!low)
+    for (const s of sides) {
+      line(
+        body,
+        seat,
+        3,
+        [s * 110, H + rise - 15, -695],
+        [s * 133, H + rise * 0.65, -515],
+        [s * 133, H + rise * 0.36, -390],
+        [s * 110, H - 13, -197],
+      )
+    }
   line(steer, black, 57, [0, 689, -144], [0, h, -222])
   panel(
     steer,
@@ -780,7 +865,8 @@ export function motorcycle(
       [h + 73, 251, 104, 19],
     ])
   }
-  if (!ab) {
+  if (catalog[name].headlight === 'Steering') {
+    frontLights.push([0, h - 10, -85])
     const w = dream ? 86 : sport ? 77 : sh ? 113 : 123
     panel(
       steer,
@@ -924,7 +1010,7 @@ export function motorcycle(
     root.rotation.z = lean
     steer.rotation.y = turn
   }
-  root.userData = { age, plateZ }
+  root.userData = { age, plateZ, frontLights, rearLight: [0, top - 23, end - 23] }
   return root
 }
 

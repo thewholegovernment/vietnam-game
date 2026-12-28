@@ -1,3 +1,4 @@
+import { catalog } from './catalog.mjs'
 import { foodModel, serving } from './held-food.js'
 import { pack } from './fleet.js'
 import { handMesh, footwear, footLift, footTravel } from './anatomy.js'
@@ -71,6 +72,82 @@ export function updateGesture(dt) {
 }
 
 // One instanced mesh for the visible first-person silhouette. Local -Z faces forward.
+// Front zipper, piping and trim are coloured into tailored rings. Keep the
+// collar below the first-person near plane, with the hem behind the thighs.
+function courierJacket() {
+  const rows = [
+    [-0.655, 0.148, 0.108, 0.036],
+    [-0.635, 0.153, 0.112, 0.036],
+    [-0.629, 0.156, 0.114, 0.036],
+    [-0.608, 0.169, 0.121, 0.033],
+    [-0.576, 0.171, 0.126, 0.032],
+    [-0.554, 0.162, 0.12, 0.032],
+    [-0.516, 0.168, 0.13, 0.034],
+    [-0.483, 0.172, 0.133, 0.04],
+    [-0.466, 0.17, 0.13, 0.04],
+    [-0.431, 0.175, 0.135, 0.044],
+    [-0.386, 0.18, 0.14, 0.048],
+    [-0.377, 0.18, 0.141, 0.049],
+    [-0.359, 0.182, 0.144, 0.05],
+    [-0.35, 0.184, 0.143, 0.051],
+    [-0.301, 0.196, 0.14, 0.058],
+    [-0.252, 0.214, 0.127, 0.066],
+    [-0.216, 0.197, 0.108, 0.067],
+    [-0.19, 0.141, 0.09, 0.092],
+    [-0.177, 0.097, 0.08, 0.118],
+    [-0.165, 0.084, 0.075, 0.126],
+  ]
+  const angles = [-Math.PI]
+  for (let k = -15; k <= 15; k++) if (k) angles.push((k * Math.PI) / 16)
+  angles.push(-0.09, -0.061, -0.044, -0.031, -0.015, 0, 0.015, 0.031, 0.044, 0.061, 0.09, Math.PI)
+  angles.sort((a, b) => a - b)
+  const verts = [],
+    colors = [],
+    indices = [],
+    n = angles.length
+  for (const [i, [y, w, d, z]] of rows.entries()) {
+    for (const [j, a] of angles.entries()) {
+      const fold = Math.sin(120 * y + Math.sin(4 * a) * 3) * Math.cos(6 * a)
+      const seam = Math.abs(a)
+      const zipper = seam < 0.045
+      const band = i === 11 || i === 12
+      const col = new T.Color(
+        zipper
+          ? seam < 0.017
+            ? 0x918d7a
+            : 0x112e27
+          : band
+            ? 0x93baa0
+            : i < 2 || i > 16
+              ? 0x103e37
+              : 0x205647,
+      )
+      colors.push(...col.multiplyScalar(1 + 0.079 * fold).toArray())
+      verts.push(
+        w * Math.sin(a),
+        y + 0.004 * Math.sin(3 * a + i * 0.3),
+        z - (d + fold * 0.003 + (zipper ? 0.004 : 0)) * Math.cos(a),
+      )
+      const p = i * n + j
+      if (i && j) indices.push(p - n - 1, p - 1, p, p - n - 1, p, p - n)
+    }
+  }
+  // Close the collar with a dark undershirt at maximum downward pitch.
+  const center = verts.length / 3
+  verts.push(0, -0.177, 0.126)
+  colors.push(...new T.Color(0x132725).toArray())
+  for (let j = center - n; j < center - 1; j++) indices.push(center, j, j + 1)
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  return new T.Mesh(
+    g,
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: T.DoubleSide }),
+  )
+}
+
 export function embodiment(scene, camera) {
   // Non-circular cloth sections taper toward cuffs. Preserve a little
   // extra length at the overlap for a flexed knee or elbow.
@@ -94,7 +171,11 @@ export function embodiment(scene, camera) {
       const t = (i * Math.PI) / 6,
         k = j * 12 + i,
         l = j * 12 + ((i + 1) % 12)
-      vertices.push(r * Math.sin(t), height, r * Math.cos(t) + 0.1 * Math.sin(height * 3))
+      vertices.push(
+        r * Math.sin(t) * (1 + 0.017 * Math.cos(5 * t + height * 3)),
+        height,
+        r * Math.cos(t) + 0.1 * Math.sin(height * 3),
+      )
       if (j) triangles.push(k - 12, l - 12, k, k, l - 12, l)
     }
   const section = new T.BufferGeometry()
@@ -103,6 +184,9 @@ export function embodiment(scene, camera) {
   section.computeVertexNormals()
   const mesh = new T.InstancedMesh(section, new T.MeshStandardMaterial({ roughness: 0.84 }), 36)
   scene.add(mesh)
+  const torso = courierJacket()
+  torso.position.z = 0.062
+  mesh.add(torso)
   mesh.frustumCulled = false
   const obj = new T.Object3D(),
     axis = new T.Vector3(0, 1, 0),
@@ -133,6 +217,17 @@ export function embodiment(scene, camera) {
       .addScaledVector(bend, Math.sqrt(Math.max(0.001, 0.355 ** 2 - span ** 2 * 0.25)))
     limb(jacket, shoulder.x, shoulder.y, shoulder.z, elbow.x, elbow.y, elbow.z, 0.071)
     limb(jacket, elbow.x, elbow.y, elbow.z, wrist.x, wrist.y, wrist.z, 0.059)
+    bend.lerpVectors(elbow, wrist, 0.71)
+    limb(
+      0x9db79b,
+      bend.x,
+      bend.y,
+      bend.z,
+      bend.x + (wrist.x - elbow.x) * 0.034,
+      bend.y + (wrist.y - elbow.y) * 0.034,
+      bend.z + (wrist.z - elbow.z) * 0.034,
+      0.053,
+    )
     bend.lerpVectors(elbow, wrist, 0.84)
     limb(0x143d36, bend.x, bend.y, bend.z, wrist.x, wrist.y, wrist.z, 0.048)
   }
@@ -218,7 +313,7 @@ export function embodiment(scene, camera) {
         0.21 * down +
         0.14 * paddle * Math.sin(step) -
         0.085 -
-        0.34 * p -
+        (0.34 + (seated ? catalog[ride.current.name].seat.foot : 0)) * p -
         0.26 * stride +
         0.43 * swing -
         0.26 * sit
@@ -276,9 +371,8 @@ export function embodiment(scene, camera) {
           limb(0xded5b9, wx, wy - 0.13, wz - 0.12, wx, wy - 0.29, wz - 0.12, 0.116)
       }
     }
-    limb(jacket, 0, -0.61, 0.036, 0, -0.31, 0.07, 0.178, 0.124)
-    limb(0x173634, 0, -0.575, -0.072, 0, -0.33, -0.044, 0.009)
-    limb(0xa2aaa3, 0, -0.39, -0.06, 0, -0.36, -0.049, 0.006)
+    // Pull tab on the centre seam.
+    limb(0x8e9590, 0, -0.393, -0.037, 0, -0.364, -0.042, 0.007)
     mesh.count = count
     mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true
     mesh.updateMatrixWorld(true)

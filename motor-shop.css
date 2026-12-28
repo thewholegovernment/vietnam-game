@@ -1,0 +1,127 @@
+#shift dialog.motor {
+  width: min(94vw, 660px);
+  max-height: 92dvh;
+  padding: 0;
+  background: #faf6ec;
+  color: #172e32;
+  border: 0;
+  border-radius: 16px;
+  overflow: auto;
+  font: 15px/1.4 system-ui;
+}
+.motor .mast {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #113941;
+  color: #fff;
+  padding: 10px 18px;
+  letter-spacing: 2px;
+  border-bottom: 4px solid #ed612b;
+}
+#shift .motor canvas {
+  display: block;
+  position: static;
+  width: 100%;
+  height: clamp(145px, 29vh, 315px);
+  object-fit: contain;
+  touch-action: none;
+  background: radial-gradient(#fff, #d9e0dd);
+  cursor: grab;
+}
+.motor section {
+  padding: 12px 18px 20px;
+}
+.motor nav,
+.motor .swatches {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+#shift dialog.motor button {
+  position: static;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid #9cadac;
+  border-radius: 8px;
+  background: #fff;
+  color: #12333a;
+  font: 600 14px system-ui;
+}
+#shift .motor button[aria-pressed='true'] {
+  background: #143f43;
+  color: white;
+}
+#shift .motor button.buy {
+  background: #b83b12;
+  color: white;
+  margin-right: 6px;
+}
+.motor button:disabled {
+  opacity: 0.54;
+}
+.motor i {
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  border: 1px solid #aaa;
+}
+#shift .motor h2 {
+  font: 700 21px system-ui;
+  margin: 8px 0;
+  color: #173e40;
+}
+#shift .motor p {
+  color: #395658;
+  margin: 10px 0;
+  font-size: 14px;
+}
+#shift .motor .mast {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+}
+@media (max-width: 540px) {
+  #shift dialog.motor {
+    font-size: 13px;
+    max-height: 96dvh;
+  }
+  #shift .motor .mast {
+    padding: 6px 12px;
+  }
+  #shift .motor canvas {
+    height: clamp(128px, 24dvh, 204px);
+  }
+  #shift .motor section {
+    padding: 6px 12px 14px;
+  }
+  #shift .motor nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #shift dialog.motor button {
+    justify-content: center;
+    min-height: 38px;
+    font-size: 13px;
+    padding: 6px 7px;
+  }
+  #shift .motor nav button {
+    padding-inline: 2px;
+  }
+  #shift .motor .swatches button {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+  #shift .motor h2 {
+    font-size: 17px;
+  }
+  #shift .motor p {
+    margin: 6px 0;
+    font-size: 13px;
+  }
+}

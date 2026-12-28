@@ -16,13 +16,19 @@ function surface(i, meta) {
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.83 })
   const [skin, shirt, pants] = palette[i].map((c) => new T.Color(c))
   const helmetPaint = new T.Color(0x125d47)
+  // Keep the identity per instance. Close-up rigs are lent to different
+  // residents, so no vertex buffer or cached geometry is mutated.
+  const build = { value: 0 },
+    dealer = { value: 0 }
   const stripes = { value: 1 }
-  mat.userData.dyes = { shirt, pants, helmetPaint, stripes }
+  mat.userData.dyes = { shirt, pants, helmetPaint, stripes, build, dealer }
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
       skin: { value: skin },
       helmetPaint: { value: helmetPaint },
       stripes,
+      build,
+      dealer,
       shirt: { value: shirt },
       pants: { value: pants },
       style: { value: i },
@@ -30,10 +36,19 @@ function surface(i, meta) {
       hem: { value: meta.hem },
     })
     s.vertexShader =
-      'attribute vec3 rest;attribute float cloth;varying vec3 P;varying float fabric;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nP=rest; fabric=cloth;')
+      'uniform float build;attribute vec3 rest;attribute float cloth;varying vec3 P;varying float fabric;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      P=rest; fabric=cloth;
+      float trunk=(1.-smoothstep(.14,.21,abs(P.x)))*smoothstep(-.22,.02,P.y)*(1.-smoothstep(.32,.5,P.y));
+      float cheek=exp(-dot((P.yz-vec2(.656,.098))*vec2(27.,21.),(P.yz-vec2(.656,.098))*vec2(27.,21.)));
+      transformed.x*=1.+build*(.105*trunk+.048*cheek);
+      transformed.z+=.019*build*trunk*smoothstep(.0,.072,P.z);
+      if(cloth>.5)transformed.z+=.0027*trunk*sin(91.*P.y+6.*sin(17.*P.x));`,
+      )
     s.fragmentShader =
-      `varying vec3 P;varying float fabric;uniform vec3 skin,shirt,pants,helmetPaint;uniform float stripes,style,sleeve,hem;
+      `varying vec3 P;varying float fabric;uniform vec3 skin,shirt,pants,helmetPaint;uniform float dealer,stripes,style,sleeve,hem;
  float noiseAt(vec3 p){return fract(52.982*fract(dot(floor(p),vec3(.06711,.00584,.0971))));}
  float spot(vec3 p,vec3 r){return exp(-dot(p/r,p/r));}
  ` +
@@ -46,7 +61,11 @@ function surface(i, meta) {
  if(fabric>.5){
  float waist=style==3.||style==5.?.114:.047;
  bool top=p.y>waist;
+ float seam=abs(p.x-.131+.017*cos(p.y*11.));
+ float fold=sin(96.*p.y+7.*sin(p.x*19.)+p.z*11.);
  tint=top?shirt:pants;
+ tint*=1.+.064*fold*exp(-abs(p.y-waist)*9.)+.025*sin(540.*(p.x+p.y*.35));
+ if(!top)tint*=1.-.19*(1.-smoothstep(.001,.004,seam));
  if(style==1.){
  vec2 q=mat2(.82,-.57,.57,.82)*P.xy*19.;
  q=fract(q)-.5;
@@ -64,6 +83,10 @@ function surface(i, meta) {
  if(top && P.x>.047 && P.x<.139 && p.z>.046 && p.y>.258 && p.y<.367 && style!=1.){
  tint*=p.y>.356? .65:1.09;
  if(style==5.&&abs(p.y-.326)<.014)tint=vec3(.11,.32,.52);}
+ if(dealer>.5 && top && P.z>.046){
+ if(abs(P.y-.285)<.008)tint=vec3(.96,.23,.04);
+ if(abs(P.x-.087)<.038&&abs(P.y-.339)<.018)tint=vec3(.93,.88,.71);
+ }
  if(fabric>1.5)tint*=.82;
  if(fabric>2.5)tint=shirt*(style==0.? .44:1.14);
  float arm=(p.x-.176)*.66+(.466-p.y)*.751;

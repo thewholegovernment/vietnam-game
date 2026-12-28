@@ -1,3 +1,5 @@
+import { catalog } from './catalog.mjs'
+import { paintPlate } from './plate.js'
 import { cockpit } from './cockpit.js'
 import * as T from 'three'
 import { motorcycle, pack, fleet } from './fleet.js'
@@ -66,19 +68,17 @@ export function vehicleModel(scene, materials, shade, name, options) {
     o.rotation.y = Math.PI
     return o
   }
-  const plate = label(chassis, 180, 133, (c, w, h) => {
-    c.fillStyle = '#ece9dd'
-    c.fillRect(0, 0, w, h)
-    c.fillStyle = '#272627'
-    c.textAlign = 'center'
-    c.font = 'bold 152px Arial'
-    c.fillText('59-M2', w / 2, 160, w - 32)
-    c.fillText('249.33', w / 2, 335, w - 32)
-  })
+  const plate = label(chassis, 180, 133, (c, w, h) => paintPlate(c, w, h, options.id))
   plate.position.set(0, 544, source.userData.plateZ - 15)
   const fy = front.position.y,
     ry = rear.position.y
-  const h = { Dream: 974, Wave: 1009, SHMode: 1041, Exciter: 1033, AirBlade: 1019, Vision: 1058 }[name]
+  const { h } = catalog[name]
+  const anchors = lampAnchors(name, steering, chassis, source.userData)
+  root.name = name
+  steering.name = 'Steering'
+  chassis.name = 'Chassis'
+  front.name = 'Front wheel'
+  rear.name = 'Rear wheel'
   const hands = cockpit(steering, h)
   const gauge = new T.Group()
   steering.add(gauge)
@@ -145,8 +145,8 @@ export function vehicleModel(scene, materials, shade, name, options) {
     front.position.y = fy - 1000 * d.heave - (fleet[name][0] / 2) * d.pitch
     rear.position.y = ry - 1000 * d.heave + (fleet[name][0] / 2) * d.pitch
     steering.rotation.y = riding ? d.steer : initial ? -0.19 : 0
-    front.rotation.x = d.travel / 0.279
-    rear.rotation.x = d.travel / 0.286
+    front.rotation.x = d.travel / (fy * 0.001)
+    rear.rotation.x = d.travel / ((ry + arm.position.y) * 0.001)
     needle.rotation.z = -1.4 + Math.abs(d.speed) * 3.6 * (2.8 / 120)
     root.updateMatrixWorld(true)
     for (const { mesh, pivot } of parts) {
@@ -158,6 +158,12 @@ export function vehicleModel(scene, materials, shade, name, options) {
   }
   return {
     sync,
+    parts,
+    anchors,
+    steering,
+    chassis,
+    front,
+    rear,
     wrists: hands.wrists,
     root,
     dispose() {
@@ -185,4 +191,19 @@ export function vehicleModel(scene, materials, shade, name, options) {
       root.visible = true
     },
   }
+}
+
+export function lampAnchors(name, steering, chassis, { frontLights, rearLight }) {
+  const { headlight } = catalog[name]
+  function mount(parent, name, x, y, z) {
+    const a = new T.Object3D()
+    a.name = name
+    a.position.set(x, y, z)
+    parent.add(a)
+    return a
+  }
+  const parent = headlight === 'Steering' ? steering : chassis
+  const head = frontLights.map((point) => mount(parent, 'Lens', ...point))
+  const tail = mount(chassis, 'Rear lamp', ...rearLight)
+  return { head, tail }
 }

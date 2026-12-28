@@ -8,6 +8,22 @@ Use Node 22.12+ and run `npm ci` followed by `npm run dev`. With Vite running on
 
 [First delivery review and regression checks](qa/first-run.md)
 
+## H47 MOTOR
+
+Qua đường đối diện miệng hẻm, vào cửa hàng 47/21 và lại gần xe hoặc gặp anh Minh ở cuối lối đi. Dùng nút tương tác, chọn mẫu và màu, kéo để xoay hoặc dùng bánh xe chuột để thu phóng. Xác nhận mua sẽ thay xe riêng và giữ biển **59-G3 96669**. Xe cũ không được hoàn tiền. Nhận xe trên vỉa hè trước cửa. Dream và Vision chỉ trưng bày.
+
+| Mẫu | Giá trong game (đồng) |
+|---|---:|
+| Wave Alpha 110 | 5.000.000 |
+| Future FI 125 | 7.000.000 |
+| Exciter 150 | 10.000.000 |
+| Air Blade 160 | 13.000.000 |
+| SH Mode 125 | 14.000.000 |
+| SH 160i | 20.000.000 |
+| SH 350i | 30.000.000 |
+
+Xem [mô hình và nguồn tham khảo](BIKES.md), [quyền sử dụng](ASSET_LICENSES.md) và [kiểm thử](H47-MOTOR.md).
+
 ## Jobs, health and traffic
 
 Each completed trip earns 25 XP. Open Giao Hẻm with **P** between jobs to choose a service. Level 2 (100 XP) unlocks motorcycle taxi rides. Stop on your bike to collect and drop off a passenger. Level 3 (200 XP) unlocks parcels. Food pickups still use numbered tickets. Parcel and passenger pickups use the highlighted action at the marked business.
@@ -87,7 +103,7 @@ A new save opens at 07:00 in room **201** at **47/24**. Use **E** for the highli
 - On a standard-mapped DualSense, tap Triangle to open or close the phone, hold Triangle for 0.42 seconds to mount or park, Square honks while riding, Circle walks the bike back from rest and R1 looks behind. Use the sticks for steering and head movement and R2 / L2 for throttle and brake. Hold L2 through a stop to reverse after 0.45 seconds, or squeeze it from rest to immediately back up. Pressure sets reverse speed. Create or touchpad click opens the phone when reported by the browser. D-pad Up also opens it on foot. Options pauses. On foot Cross interacts and Square selects the alternate action. In menus use the D-pad to navigate or adjust values, Cross to select and Circle to close. On the bike, Cross collects food or hands it over when stopped within 2.4 metres of the relevant stop. Otherwise Cross turns around at a stop, L3 operates the ignition, L1 toggles the clutch, R3 switches lights and the D-pad handles gears and signals.
 - Hold Shift + W for walking pace and R for a rear view. On touch, slide down on Gas or Brake to ease pressure. The left side of the view also supports fine analog steering and throttle by dragging from a neutral point.
 - W accelerates, S brakes then backs up if held through a stop. From rest, S or B backs up immediately. Space only brakes, A/D steer, H honks, T turns around at a stop, L switches lights, Z/V toggle signals. E parks at a stop unless an order interaction is available, in which case F parks. If the lane is blocked, reverse and park toward the edge. Walk near a parked bike to rest from the phone. Your red Dream comes with a key. Other parked bikes are locked. Approach a seated café or restaurant patron and use the Pickpocket prompt if they have a key. A workday also has a 10% chance of one dropped gold key on the street. Pick it up with the action button. The route points to the matching plate and the phone map marks keyed bikes in gold. Parking keeps the key. Sleeping returns the bikes and clears the keys. An empty tank ends access immediately. Only your own bike can be refuelled.
-- In both modes press I to insert the key, then I to start or stop. Press X (+ on touch, D-pad Up on controller) to leave neutral on Dream, Wave and Exciter. Assisted then shifts automatically. In Realistic use Q/X to shift down/up. Toggle C to disengage the Exciter clutch before starting or shifting, then toggle again to drive. Automatic scooters handle shifting. Hold Shift + W with the engine off to push. Park by the purple map dot east of the alley entrance on the north side of the main road. Pay the attendant in đồng or fill the tank. Fuel uses actual distance, throttle and engine time.
+- In both modes press I to insert the key, then I to start or stop. Press X (+ on touch, D-pad Up on controller) to leave neutral on Dream, Wave, Future and Exciter. Assisted then shifts automatically. In Realistic use Q/X to shift down/up. Toggle C to disengage the Exciter clutch before starting or shifting, then toggle again to drive. Automatic scooters handle shifting. Hold Shift + W with the engine off to push. Park by the purple map dot east of the alley entrance on the north side of the main road. Pay the attendant in đồng or fill the tank. Fuel uses actual distance, throttle and engine time.
 - The four bars show HP, fullness, hydration and energy. Buy food at restaurants, coffee by the café table, and bread or water near 47/3. Rest at the café or at home. Use the buttons below the map to find home, open shops or fuel. End the route to resume the current delivery. Approach the fridge for water and a daily portion of rice. Approach the bed to rest or sleep to settle the day. Confirming cancels unfinished deliveries. Rent is payable from the phone every fourteen days. There is no quota. Try talking to Minh on day one.
 - A 24-hour cycle takes 40 minutes of active play. The clock continues after midnight. Sleeping advances the workday. Use `?dev=1` for manual clock and weather controls. The pause menu includes graphics, audio, controls and gameplay settings. Manual Save and Load use a separate local snapshot (`hem47.courier.1.manual`) alongside the autosave. Clear the key `hem47.courier.1` to start over.
 
@@ -111,11 +127,11 @@ After payment, cancellation or clearing the inbox, wait 12–20 seconds during p
 
 Run `node check-first-run.mjs --shots` with Vite running for the desktop journey. Add `--touch` for portrait touch emulation. Run `node check-first-run.mjs --pad` separately for simulated standard gamepad input and manual save restoration. The harness steps the simulation between rendered samples and temporarily switches to night for the lighting capture.
 
-Top speeds in km/h are Dream 72, Vision 78, Wave 82, SH Mode 90, Air Blade 96 and Exciter 115. Run `node check-speed.mjs` for runway and alley turn tests. Run `node check-drive.mjs` and `node check-simulation.mjs` for simulation checks. With Vite at localhost port 5173 run `node check-day.mjs` for mobile emulation, `node check-shift.mjs` for desktop and `node check-shift-perf.mjs` for two fixed street views. Run `node check-embodiment.mjs` for the stair and door bounds, low hydration guidance, receipt, camera continuity and first-person captures. Both shift tests walk out from the apartment. The mobile integration test then places the player at shops and customers between interaction tests, advances preparation time and moves a bike to the pump. It does not test continuous navigation between every pair of stops.
+Top speeds in km/h are Dream 72, Vision 78, Wave 82, Future 87, SH Mode 90, Air Blade 96, SH 160i 101, SH 350i 112 and Exciter 115. Run `node check-speed.mjs` for runway and alley turn tests. Run `node check-drive.mjs` and `node check-simulation.mjs` for simulation checks. With Vite at localhost port 5173 run `node check-day.mjs` for mobile emulation, `node check-shift.mjs` for desktop and `node check-shift-perf.mjs` for two fixed street views. Run `node check-embodiment.mjs` for the stair and door bounds, low hydration guidance, receipt, camera continuity and first-person captures. Both shift tests walk out from the apartment. The mobile integration test then places the player at shops and customers between interaction tests, advances preparation time and moves a bike to the pump. It does not test continuous navigation between every pair of stops.
 
 [Courier screenshots](qa/courier.jpg) · [Bike wear comparison](qa/bike-wear.jpg)
 
-Run `node check-wear.mjs` to inspect the six models. Shared procedural textures in `patina.js` add paint wear, dirt and oxidation to the parked fleet, riding models and inspection scene. The old Dream gets the heaviest wear. Passing traffic retains its simpler materials.
+Run `node check-wear.mjs` to inspect the nine models. Shared procedural textures in `patina.js` add paint wear, dirt and oxidation to the parked fleet, riding models and inspection scene. The old Dream gets the heaviest wear. Passing traffic retains its simpler materials.
 
 Original courier release (83b2433), Chromium SwiftShader, Mobile preset at 460 × 310, median of five synchronized renders after three warmups, compared with 306adbb. These software timings include pixel readback and cannot predict device FPS.
 

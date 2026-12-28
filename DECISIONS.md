@@ -55,3 +55,17 @@ Use `node check-city.mjs` for routing, traffic, health, jobs and recovery. With 
 ## Collision units and ownership
 
 Keep environmental dimensions in metres without actor padding. The moving body owns clearance. Query a static grid before local oriented tests and use current poses for vehicles and sliding doors. Preserve Drive's 120 Hz clock and save format. See [COLLISION.md](COLLISION.md) for validation.
+
+## H47 MOTOR
+
+Keep one private bike record (garage slot 2) for the campaign. Changing the
+model replaces its meshes, handling and parked pose without replacing the
+object held by jobs and UI. The fictional registration belongs to Khải.
+Dealership stock has no garage entry. Assignment, key theft, lost keys and
+overnight returns exclude private and display bikes. No trade-in credit is
+awarded. Prepare geometry first, then store cash, purchase and bike data
+in a single save before installing the model. See [H47 MOTOR](H47-MOTOR.md).
+
+Keep separate steering and body lens sockets through packing. Read the
+actual matrices when drawing lights. Traffic has an explicit six-model
+order so adding a showroom model cannot change a rider's identity.

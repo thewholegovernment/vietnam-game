@@ -1,17 +1,10 @@
+import { profiles } from './catalog.mjs'
+export { profiles }
 import { shape } from './collision.mjs'
-// Rear/front limits from the full resolution fleet, steering pivot at front axle.
-export const profiles = {
-  Vision: [1.011, 0.915, 0.6385],
-  Wave: [1.022, 0.892, 0.612],
-  AirBlade: [0.994, 0.894, 0.643],
-  SHMode: [1.023, 0.929, 0.652],
-  Exciter: [1.042, 0.934, 0.645],
-  Dream: [1.006, 0.885, 0.605],
-}
-export const trafficNames = Object.keys(profiles)
+export const trafficNames = ['Vision', 'Wave', 'AirBlade', 'SHMode', 'Exciter', 'Dream']
 const sections = {}
 for (const [name, [rear, front, pivot]] of Object.entries(profiles)) {
-  const body = name === 'Dream' || name === 'Wave' ? 0.155 : 0.19
+  const body = name === 'SH350' ? 0.22 : name === 'Dream' || name === 'Wave' ? 0.155 : 0.19
   sections[name] = [
     [0, 0.115 - rear, 0.115],
     [0, -0.67, body],
@@ -46,7 +39,7 @@ export function bikeHit(name, x, z, yaw, turn, test) {
 }
 export function clearOf(b, x, z, r) {
   const p = b.p || b
-  if (Math.abs(x - p.x) > 1.1 + r || Math.abs(z - p.z) > 1.1 + r) return true
+  if (Math.abs(x - p.x) > 1.17 + r || Math.abs(z - p.z) > 1.17 + r) return true
   const yaw = b.dir ? Math.atan2(b.dir.x, b.dir.z) + (b.steer || 0) : b.yaw
   return !bikeHit(
     b.spec?.name || b.name || trafficNames[b.variant % 6],

@@ -73,9 +73,24 @@ export function kitchen({
         bar(inox, x + a * (w / 2 - 0.054), h / 2, z + b * (d / 2 - 0.054), 0.033, h, 0.033)
     shadow(x, 0.008, z, w + 0.49, d + 0.57)
   }
+  const bottle = new T.LatheGeometry(
+    [
+      [0, 0],
+      [0.032, 0],
+      [0.039, 0.009],
+      [0.039, 0.162],
+      [0.037, 0.18],
+      [0.021, 0.199],
+      [0.018, 0.224],
+      [0, 0.224],
+    ].map((p) => new T.Vector2(...p)),
+    10,
+  )
   function fan(x, y, z) {
+    rod(inox, [x, y, z + 0.028], [x, y, z + 0.09], 0.041)
     rod(dark, [x, y, z - 0.18], [x, y, z + 0.04], 0.048)
-    for (const radius of [0.116, 0.222]) put(ring, chrome, inox, x, y, z + 0.071, radius, radius, radius)
+    for (const radius of [0.061, 0.116, 0.169, 0.207, 0.222])
+      put(ring, chrome, inox, x, y, z + 0.071, radius, radius, radius)
     for (let j = 0; j < 12; j++) {
       const a = (j * Math.PI) / 6
       rod(dark, [x, y, z + 0.076], [x + 0.22 * Math.cos(a), y + 0.22 * Math.sin(a), z + 0.076], 0.004)
@@ -328,9 +343,9 @@ export function kitchen({
         for (let j = -2; j <= 2; j++) {
           const X = f + j * 0.107,
             c = [0x3d7c46, 0xa82a18, 0xe19824, 0x286692][(k + Math.floor((j + 2) / 3)) % 4]
-          bar(c, X, y + 0.115, z + 0.686, 0.079, 0.196, 0.068)
+          put(bottle, chrome, c, X, y + 0.016, z + 0.686, 1, 1, 1)
           bar(white, X, y + 0.116, z + 0.725, 0.067, 0.061, 0.007)
-          bar(c, X, y + 0.231, z + 0.689, 0.042, 0.041, 0.044)
+          rod(c, [X, y + 0.235, z + 0.686], [X, y + 0.25, z + 0.686], 0.021)
         }
       }
       put(cube, glass, white, f, 0.859, z + 0.754, 0.609, 1.512, 0.013)

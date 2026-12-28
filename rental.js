@@ -144,13 +144,24 @@ export function rental(world, camera, grid) {
     box(white, x, 1.31, -2.19, 0.12, 0.17, 0.05)
     for (const i of [-1, 1]) box(dark, x + 0.022 * i, 1.31, -2.157, 0.012, 0.04, 0.02)
   }
-  box(wood, -1.32, 0.18, 0.48, 1.26, 0.36, 2.06)
+  box(wood, -1.32, 0.18, 0.48, 1.26, 0.36, 2.06, 0.018)
+  for (const z of [-0.02, 0.98]) {
+    box(0xa7643a, -0.687, 0.19, z, 0.018, 0.248, 0.962, 0.008)
+    box(steel, -0.668, 0.244, z, 0.027, 0.026, 0.176, 0.01)
+  }
+  for (const y of [0.368, 0.456]) box(cream, -0.69, y, 0.48, 0.009, 0.008, 1.95, 0.003)
   box(0x708c94, -1.32, 0.41, 0.48, 1.26, 0.15, 2.06, 0.05)
   box(white, -1.3, 0.54, 1.21, 0.78, 0.18, 0.41, 0.08)
   box(0x9b5143, -1.29, 0.56, -0.13, 1.26, 0.16, 0.66, 0.05)
   for (let i = 0; i < 7; i++) box(0xe5b499, -1.29, 0.642, -0.36 + i * 0.075, 1.18, 0.006, 0.013)
   box(steel, 1.62, 0.58, -1.8, 0.65, 1.16, 0.65, 0.04)
   box(dark, 1.62, 0.8, -1.8, 0.66, 0.022, 0.66)
+  for (const [y, h] of [
+    [0.59, 0.308],
+    [0.962, 0.216],
+  ])
+    box(dark, 1.38, y, -1.463, 0.026, h, 0.046, 0.012)
+  for (let i = 0; i < 6; i++) box(dark, 1.291, 0.077 + 0.016 * i, -1.79, 0.008, 0.007, 0.36)
   box(white, 1.51, 0.7, -1.47, 0.15, 0.17, 0.01)
   for (let i = 0; i < 3; i++) {
     can(blue, 1.48 + i * 0.13, 1.3, -1.8, 0.053, 0.28)
@@ -165,8 +176,10 @@ export function rental(world, camera, grid) {
   can(steel, 1.68, 0.88, -0.32, 0.145, 0.16)
   box(wood, 1.46, 0.91, -0.32, 0.23, 0.038, 0.04)
   const red = 0xb12724
-  box(red, 1, 0.42, -0.56, 0.39, 0.04, 0.4)
-  box(red, 0.81, 0.66, -0.56, 0.04, 0.5, 0.4)
+  box(red, 1, 0.42, -0.56, 0.39, 0.04, 0.4, 0.018)
+  box(red, 0.79, 0.868, -0.56, 0.052, 0.089, 0.394, 0.024)
+  for (let j = -3; j <= 3; j++)
+    box(red, 0.81 + 0.002 * j * j, 0.643, -0.56 + j * 0.06, 0.034, 0.444, 0.036, 0.012).rotation.z = 0.091
   for (const s of [-1, 1])
     for (const t of [-1, 1]) box(red, 1 + s * 0.16, 0.2, -0.56 + t * 0.16, 0.04, 0.42, 0.04)
   // Wet room with a half-width entry
@@ -184,17 +197,17 @@ export function rental(world, camera, grid) {
   for (let i = 1; i <= 9; i++) put(new T.TorusGeometry(i * 0.027, 0.003, 4, 36), steel, -0.62, 1.05, 1.8)
   for (let j = 0; j < 3; j++) {
     const a = j * 2.094
-    box(
+    const blade = put(
+      new T.SphereGeometry(1, 14, 8),
       blue,
-      -0.62 + 0.12 * Math.sin(a),
-      1.05 + 0.12 * Math.cos(a),
+      -0.62 + 0.115 * Math.sin(a),
+      1.05 + 0.115 * Math.cos(a),
       1.84,
-      0.1,
-      0.23,
-      0.024,
-      0.03,
-    ).rotation.z = -a
+    )
+    blade.scale.set(0.062, 0.116, 0.014)
+    blade.rotation.set(0.26, 0, -a + 0.27, 'ZXY')
   }
+  can(cream, -0.62, 1.05, 1.807, 0.049, 0.094).rotation.x = Math.PI / 2
   const bulb = box(white, 0, 2.93, 0, 1.18, 0.06, 0.12)
   // Printed wall calendar, barred frosted window and a shelf above the bed.
   const paper = document.createElement('canvas')
