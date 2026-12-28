@@ -6,7 +6,7 @@ import { pumps, pharmacies } from './services.mjs'
 import { height } from './building.mjs'
 import { pavement } from './surface.mjs'
 
-export function collisionView(scene, camera, grid, game, ride, life, fleet, refresh) {
+export function collisionView(scene, camera, grid, game, ride, life, fleet, stance, refresh) {
   const assets = assetInspector(scene, camera, ride, refresh)
   let root,
     label,
@@ -75,7 +75,7 @@ export function collisionView(scene, camera, grid, game, ride, life, fleet, refr
     for (const o of life.temporary) draw(shape(o.x, o.z, o.w, o.d), 'Động', 0xff8800)
     for (const a of life.crossing) if (a.visible) circle(a.x, a.z, 0.24, 0, 1.7, 'NPC', 'Động', 0xff8800)
     const ground = height(p.x, p.z) || pavement(p.x, p.z)
-    circle(p.x, p.z, radius, ground, 1.7, 'Người chơi', 'Người', 0x2288ff, false)
+    circle(p.x, p.z, radius, ground + stance.lift, stance.height, 'Người chơi', 'Người', 0x2288ff, false)
     function bike(b, name, pos, yaw, turn) {
       if (Math.abs(pos.x - p.x) > 15 || Math.abs(pos.z - p.z) > 15) return
       bikeHit(name, pos.x, pos.z, yaw, turn, (x, z, r, i) =>
