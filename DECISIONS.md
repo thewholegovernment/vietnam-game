@@ -77,3 +77,7 @@ Jump and held crouch use transient stance state shared by the camera, legs and w
 ## Traffic officers
 
 Junction officers use the resident animation and detail tiers with a dedicated yellow uniform and helmet. The patrol pose drives the baton from the hand. Distance culling affects rendering only. The daily unwatched junction still determines enforcement.
+
+## Shared lot boundaries, contact recovery and through lanes
+
+Reserve the cross-alley setback before baking geometry. Compare penetration per section and per obstacle, with a short verified escape path only on held reverse. Keep each direction of heavy traffic in its own ordered lane beyond the playable boundaries. Share grip corrections and rest anchors between presentation and motion. See [WORLD-REALISM.md](WORLD-REALISM.md) for tests and limits.

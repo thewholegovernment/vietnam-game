@@ -75,6 +75,21 @@ try {
     g.game.state.doorOpen = true
     g.game.render()
     if (!lane.clearAt(door.x, centre, 0.205, 3.24)) throw Error('Cửa mở')
+    // Query rendered triangles separately: an upper storey can intersect
+    // the view even when the walking grid reports a clear doorway.
+    const { doorwayHit } = await import('/collision-view.js')
+    const pos = g.camera.position.clone(),
+      rot = g.camera.quaternion.clone()
+    for (const x of [8.55, 9.23, 10.25]) {
+      g.camera.position.set(x, 4.77, centre)
+      const direction = x > 9.6 ? -1 : 1
+      g.camera.rotation.set(0, (-direction * Math.PI) / 2, 0)
+      g.render()
+      const hit = doorwayHit(g.scene, g.camera.position, direction)
+      if (hit) throw Error('Che cửa 201 tại ' + hit.point.toArray())
+    }
+    g.camera.position.copy(pos)
+    g.camera.quaternion.copy(rot)
     window.g = g
     const data = {
       points,

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { origin, centre, floor } from './building.mjs'
+import { restAnchors } from './building.mjs'
 import { tailor } from './tailoring.js'
 import { pack } from './fleet.js'
 import { ease } from './motion.js'
@@ -77,15 +77,13 @@ export function reclining(scene, camera) {
       root.position.set(bike.x, bike.y || 0, bike.z)
       root.rotation.y = bike.yaw
       base = 0.92
-    } else if (kind === 'hammock') {
-      root.position.set(0.89, 0, 1.48)
-      root.rotation.y = 0
-      base = 0.61
     } else {
-      root.position.set(origin + 0.48, floor, centre + 1.31)
-      root.rotation.y = -Math.PI / 2
-      base = 0.68
+      const anchor = restAnchors[kind]
+      root.position.set(anchor.x, anchor.y, anchor.z)
+      root.rotation.y = anchor.yaw
+      base = anchor.hip
     }
+    root.name = 'Nghỉ · ' + kind
     scene.add(root)
     root.updateMatrixWorld(true)
     target.set(0, base + 0.09, 0).applyMatrix4(root.matrixWorld)
@@ -108,12 +106,20 @@ export function reclining(scene, camera) {
     const blend = ease(time, 0, 0.66) * (1 - ease(time, 3.1, 3.83))
     const settle = ease(time, 0.31, 1.53) * (1 - ease(time, 2.85, 3.77))
     body.visible = blend > 0.26
-    const sway = kind === 'hammock' ? Math.sin(time * 3.6) * 0.055 : 0
-    body.position.set(sway * 0.47, base + 0.015 * Math.sin(time * 4), kind === 'bike' ? -0.14 : 0)
-    body.rotation.set(-0.64 - settle * (kind === 'hammock' ? 0.61 : 0.9), 0, -sway)
+    const sway = kind === 'hammock' ? Math.sin(time * 2.62) * 0.057 * settle : 0
+    // Rotate fabric and hips about the same suspension axis at 1.12 m.
+    const pivot = 1.12
+    const breath = 0.003 * Math.sin(time * 2.14) * settle
+    body.position.set(
+      (base - pivot) * Math.sin(sway),
+      base + (pivot - base) * (1 - Math.cos(sway)) + breath,
+      kind === 'bike' ? -0.14 : 0,
+    )
+    body.rotation.set(-0.64 - settle * (kind === 'hammock' ? 0.61 : 0.84), 0, -sway)
     legs.position.copy(body.position)
     legs.visible = body.visible
     legs.rotation.set(kind === 'hammock' ? -1.87 : kind === 'bike' ? -1.79 : -1.55, 0, -sway)
+    bedroll.fabric.position.set(-pivot * Math.sin(sway), pivot * (1 - Math.cos(sway)), 0)
     bedroll.fabric.rotation.z = -sway
     root.updateMatrixWorld(true)
     camera.position.lerpVectors(start, eye, blend)

@@ -17,3 +17,16 @@ export function passage(x, z, open) {
   if (Math.abs(x - door) < 0.21) return open && a < 0.32
   return open || Math.abs(x - door) > 0.21
 }
+
+// Local bed axis is +Z towards the pillow, rotated into the world by 47/24.
+export const mattress = { x: -1.32, z: 0.48, width: 1.26, length: 2.06, top: 0.485 }
+export const restAnchors = {
+  bed: {
+    x: origin + mattress.z,
+    y: floor,
+    z: centre - mattress.x,
+    yaw: -Math.PI / 2,
+    hip: mattress.top + 0.125,
+  },
+  hammock: { x: 0.89, y: 0, z: 1.48, yaw: 0, hip: 0.59 },
+}

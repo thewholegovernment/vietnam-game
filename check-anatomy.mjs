@@ -62,3 +62,27 @@ for (const [i, p] of locals.entries()) {
   }
 }
 console.log('Verified', activities, 'scheduled poses and', seen.size, 'unique meshes')
+
+// Verify both tips and the mouthful follow the same blended wrist.
+const diner = { i: 6, p: locals[6], x: 0, z: 0, yaw: 0, phase: 0, action: 'eat' }
+const meal = localModel(diner, shade)
+let open = 0,
+  closed = 1,
+  high = 0,
+  low = 1
+for (let i = 0; i < 300; i++) {
+  meal.display(i / 60, 1 / 60, 2)
+  const { sticks, upperStick, mouthful } = meal.parts
+  const tip = new T.Vector3(0, 0.157, 0).applyQuaternion(sticks.quaternion).add(sticks.position)
+  const other = new T.Vector3(0, 0.157, 0).applyQuaternion(upperStick.quaternion).add(upperStick.position)
+  open = Math.max(open, tip.distanceTo(other))
+  closed = Math.min(closed, tip.distanceTo(other))
+  if (mouthful?.visible) assert(mouthful.position.distanceTo(tip) < 1e-5)
+  high = Math.max(high, tip.y)
+  low = Math.min(low, tip.y)
+}
+assert(open > 0.02 && closed < 0.005 && high - low > 0.25)
+Object.assign(diner, { action: 'work', place: 'eastCafe' })
+meal.display(6, 1, 2)
+assert.equal(meal.parts.teaTray.rotation.z, 0)
+assert(meal.parts.teaTray.visible && !meal.parts.sticks.visible)

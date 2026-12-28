@@ -167,3 +167,7 @@ Run `node check-break.mjs` for time, save data and spending tests. With the deve
 ### Collision checks
 
 See [COLLISION.md](COLLISION.md) for dimensions and coverage. Run `node check-collision.mjs` and, with Vite running, `node check-collision-play.mjs`. Open `?dev=1` and use F8 for collision shapes and F7 for X-ray.
+
+## World interactions
+
+See [WORLD-REALISM.md](WORLD-REALISM.md) for room 201 sightlines, through traffic, held reverse recovery, grips and resting poses.

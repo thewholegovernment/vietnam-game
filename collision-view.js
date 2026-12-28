@@ -3,7 +3,7 @@ import * as T from 'three'
 import { bikeHit, trafficNames } from './bike-body.mjs'
 import { shape, radius } from './collision.mjs'
 import { pumps, pharmacies } from './services.mjs'
-import { height } from './building.mjs'
+import { height, restAnchors } from './building.mjs'
 import { pavement } from './surface.mjs'
 
 export function collisionView(scene, camera, grid, game, ride, life, fleet, stance, refresh) {
@@ -99,14 +99,42 @@ export function collisionView(scene, camera, grid, game, ride, life, fleet, stan
     for (const b of life.pool)
       if (!b.offDuty && b.band !== 2) bike(b, trafficNames[b.variant % 6], b.p, b.group.rotation.y, 0)
     for (const b of fleet.vehicles)
-      draw({ ...shape(b.x, b.z, b.length / 2, b.w / 2, b.body.rotation.y), name: b.kind }, 'Xe', 0xbc66ff)
+      draw(
+        {
+          ...shape(b.x, b.z, b.length / 2, b.w / 2, b.body.rotation.y),
+          name:
+            b.kind +
+            ' · ' +
+            (b.direction > 0 ? 'Đông' : 'Tây') +
+            ' · ' +
+            b.speed.toFixed(1) +
+            ' m/s · chờ ' +
+            b.waitTime?.toFixed(1) +
+            ' s',
+        },
+        'Xe',
+        0xbc66ff,
+      )
     for (const [list, r] of [
       [pumps, 2.7],
       [pharmacies, 2.5],
       [game.shops, 2.3],
     ])
       for (const a of list) circle(a.x, a.z, r, 0, 0.04, a.name, 'Tương tác', 0xffff00, false)
-    const hit = grid.last
+    for (const [kind, a] of Object.entries(restAnchors)) {
+      circle(a.x, a.z, 0.048, a.y + a.hip, 0.085, kind, 'Điểm tựa', 0x21eeee, false)
+    }
+    for (const b of fleet.vehicles) {
+      if (Math.abs(b.x - p.x) > 20 || Math.abs(b.z - p.z) > 15) continue
+      const lead = b.length / 2 + 1
+      draw(
+        shape(b.x + b.fx * lead, b.z + b.fz * lead, 1, 0.028, b.body.rotation.y, 0.16, 0.2),
+        'Hướng xe',
+        b.waitTime > 3 ? 0xff4433 : 0x22ddff,
+        false,
+      )
+    }
+    const hit = ride.mounted ? ride.drive.obstruction : grid.last
     if (hit) {
       circle(hit.x, hit.z, 0.035, ground, 0.6, 'Chạm', 'Tiếp xúc', 0xff0000, false)
       draw(
@@ -133,6 +161,8 @@ export function collisionView(scene, camera, grid, game, ride, life, fleet, stan
     label.textContent =
       'F8 · F7 ' +
       (xray ? 'X-ray' : '') +
+      (game.state.doorOpen ? ' · 201 mở' : ' · 201 đóng') +
+      (scene.children.find((child) => child.name.startsWith('Nghỉ · '))?.name || '') +
       (hit ? ' · Chạm #' + hit.o.id + ' ' + hit.depth.toFixed(3) + ' m' : '')
     if (target) {
       const { o, layer } = target.userData
@@ -153,4 +183,19 @@ export function collisionView(scene, camera, grid, game, ride, life, fleet, stan
         (warning ? ' ⚠' : '')
     }
   }
+}
+
+// Developer probe. Only invoked on demand, never during normal traversal.
+export function doorwayHit(scene, origin, direction) {
+  const ray = new T.Raycaster(
+    origin,
+    new T.Vector3(direction, 0, 0),
+    0.01,
+    direction > 0 ? 11.3 - origin.x : origin.x - 8.45,
+  )
+  const meshes = []
+  scene.traverseVisible((o) => {
+    if (o.isMesh) meshes.push(o)
+  })
+  return ray.intersectObjects(meshes, false)[0]
 }

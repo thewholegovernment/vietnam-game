@@ -43,6 +43,18 @@ export function kitchen({
   const ring = new T.TorusGeometry(1, 0.028, 5, 22)
   const steel = (...args) => put(cube, chrome, inox, ...args)
   function dish(x, y, z, plate = false) {
+    put(
+      ring,
+      chrome,
+      0x245c81,
+      x,
+      y + (plate ? 0.031 : 0.09),
+      z,
+      plate ? 0.14 : 0.112,
+      plate ? 0.14 : 0.112,
+      0.085,
+      Math.PI / 2,
+    )
     put(bowl, chrome, white, x, y, z, plate ? 1.25 : 1, plate ? 0.34 : 1, plate ? 1.25 : 1)
   }
   function jar(x, y, z, c, h = 0.16) {
@@ -89,6 +101,13 @@ export function kitchen({
   function fan(x, y, z) {
     rod(inox, [x, y, z + 0.028], [x, y, z + 0.09], 0.041)
     rod(dark, [x, y, z - 0.18], [x, y, z + 0.04], 0.048)
+    put(ring, chrome, dark, x, y, z - 0.026, 0.222, 0.222, 0.18)
+    for (let j = 0; j < 4; j++) {
+      const a = (j * Math.PI) / 2
+      const X = x + 0.221 * Math.sin(a),
+        Y = y + 0.221 * Math.cos(a)
+      rod(inox, [X, Y, z - 0.028], [X, Y, z + 0.073], 0.005)
+    }
     for (const radius of [0.061, 0.116, 0.169, 0.207, 0.222])
       put(ring, chrome, inox, x, y, z + 0.071, radius, radius, radius)
     for (let j = 0; j < 12; j++) {
@@ -165,6 +184,27 @@ export function kitchen({
           dish(x, 0.623, d, rice)
           const y = rice ? 0.66 : 0.698
           orb(rice ? white : 0xa76834, x, y, d, 0.102, 0.024, 0.092)
+          if (grill) {
+            for (let m = -2; m <= 2; m++) {
+              const X = x - 0.034 + m * 0.014
+              rod(0x462314, [X, y + 0.032, d - 0.022], [X + 0.009, y + 0.032, d + 0.023], 0.0025)
+            }
+          } else {
+            for (let m = 0; m < 3; m++)
+              put(
+                ring,
+                chrome,
+                0xffe1a9,
+                x + 0.018 * m,
+                y + 0.019,
+                d - 0.027,
+                0.036,
+                0.029,
+                0.055,
+                Math.PI / 2,
+                0.7 * m,
+              )
+          }
           orb(grill ? 0x89401e : 0x805039, x - 0.032, y + 0.02, d, 0.054, 0.013, 0.041)
           for (let k = 0; k < 6; k++)
             orb(

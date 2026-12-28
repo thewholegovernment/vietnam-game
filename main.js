@@ -676,8 +676,20 @@ function house(w, low = false) {
   const id = ++count,
     H = r(3.18, 4.14),
     N = low ? 0 : pick([0, 1, 1, 2, 2, 3]),
+    // The east cross-alley backs onto 47/24. Reserve the south wall of
+    // the stairwell and room 201, including the upper facade setback.
+    backsOntoRoom =
+      frame.elements[10] < -0.99 &&
+      frame.elements[14] > 0 &&
+      frame.elements[14] < 3 &&
+      frame.elements[12] + w / 2 > 9.5 &&
+      frame.elements[12] - w / 2 < 14.2,
     // Keep the deepest alley lots clear of the restaurant kitchens.
-    D = Math.min(r(5, 9), frame.elements[14] < -22 && Math.abs(frame.elements[12]) < 4 ? 5.55 : 9),
+    D = Math.min(
+      r(5, 9),
+      backsOntoRoom ? centre - 2.1 - frame.elements[14] - 0.23 : 9,
+      frame.elements[14] < -22 && Math.abs(frame.elements[12]) < 4 ? 5.55 : 9,
+    ),
     edge = w / 2
   const wall = pick([0xe5d6b3, 0xd1e4d8, 0xf3ead9, 0xe4b29a, 0x97c2be, 0xdad7ca, 0xf3db99]),
     trim = pick([0xf1eddc, 0x766e60, 0xe0c29f, wall]),
@@ -844,7 +856,7 @@ function house(w, low = false) {
   for (let k = 0; k < N; k++) {
     const Y = H + k * floorHeight,
       L = k === 0 && shop ? 0.51 : 0
-    const depth = id === 24 && !k ? 0.16 : D
+    const depth = id === 24 && !k ? 0.16 : backsOntoRoom ? D + 0.23 + offset : D
     box(wall, 0, Y + floorHeight / 2, -depth / 2 + offset, w, floorHeight, depth)
     box(trim, 0, Y + 0.09, bal / 2 - 0.32, w, 0.21, bal + 0.78)
     box(wall, 0, Y + 0.23, bal, w, 0.17, 0.13)
@@ -1557,8 +1569,9 @@ export const ride = riding({
 })
 await castReady
 export const life = traffic(scene, camera, ride, shade, places, economy, mobile)
-ride.drive.dynamicClear = (x, z, r) =>
-  life.clear(x, z, r) && garage.every((b) => b === ride.current || clearOf(b, x, z, r))
+ride.drive.dynamicClear = (x, z, r, oldX, oldZ) =>
+  life.clear(x, z, r, oldX, oldZ) &&
+  garage.every((b) => b === ride.current || clearOf(b, x, z, r, oldX, oldZ))
 const tickClock = daylight(
   scene,
   sun,
