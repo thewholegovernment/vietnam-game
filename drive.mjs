@@ -1,3 +1,4 @@
+import { bikeHit } from './bike-body.mjs'
 import { groundPose } from './surface.mjs'
 import { tune } from './handling.mjs'
 import { eastBound } from './network.mjs'
@@ -8,57 +9,32 @@ export const streetZ = -41
 export function onStreet(x, z, r = 0) {
   return eastBound(x, z, r, true) || (x - r > -34.8 && x + r < 53 && Math.abs(z - streetZ) + r < 7.15)
 }
-export class Lane {
-  solids = []
-  sidewalk = new Map()
-  add(x, z, w, d) {
-    if (Math.min(Math.abs(x) - w, Math.abs(z) - d) < 2 || Math.abs(z - streetZ) - d < 5.3)
-      this.solids.push({ x, z, w, d })
-    else if (Math.abs(z - streetZ) - d < 9.8) {
-      const o = { x, z, w, d }
-      for (let k = Math.floor((x - w - 1) / 5); k <= Math.floor((x + w + 1) / 5); k++) {
-        if (!this.sidewalk.has(k)) this.sidewalk.set(k, [])
-        this.sidewalk.get(k).push(o)
-      }
-    }
-  }
+import { Grid } from './collision.mjs'
+import { pavement } from './surface.mjs'
+export class Lane extends Grid {
   clear(x, z, r) {
-    if (
-      !(
-        (x > 0 &&
-          x + r < 5.65 &&
-          Math.abs(z - 7.37) + r < 1.57 &&
-          (x + r < 3.53 || Math.abs(z - 7.37) - r > 0.62)) ||
-        (Math.abs(x) + r < 1.68 && z + r < 29.64 && z - r > streetZ) ||
-        onStreet(x, z, r) ||
-        district(x, z, r) ||
-        (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
-      )
-    )
+    if (!(
+      (x > 0 &&
+        x + r < 5.65 &&
+        Math.abs(z - 7.37) + r < 1.57 &&
+        (x + r < 3.53 || Math.abs(z - 7.37) - r > 0.62)) ||
+      (Math.abs(x) + r < 1.68 && z + r < 29.64 && z - r > streetZ) ||
+      onStreet(x, z, r) ||
+      district(x, z, r) ||
+      (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
+    ))
       return false
-    if (Math.abs(z - streetZ) + r > 5.3 && Math.abs(z - streetZ) < 10) {
-      const near = this.sidewalk.get(Math.floor(x / 5))
-      if (near && !this.free(near, x, z, r)) return false
-    }
-    return this.free(this.solids, x, z, r)
+    return this.clearAt(x, z, r, pavement(x, z))
   }
-  free(list, x, z, r) {
-    for (const o of list) {
-      const dx = Math.max(0, Math.abs(x - o.x) - o.w)
-      if (dx >= r) continue
-      const dz = Math.max(0, Math.abs(z - o.z) - o.d)
-      if (dx * dx + dz * dz < r * r) return false
-    }
-    return true
-  }
-  fits(x, z, yaw) {
-    const sx = Math.sin(yaw),
-      sz = Math.cos(yaw)
-    for (let j = -2; j <= 2; j++) {
-      const t = j * 0.34
-      if (!this.clear(x + t * sx, z + t * sz, j === 1 ? 0.36 : 0.245)) return false
-    }
-    return true
+  fits(x, z, yaw, name, turn = 0, dynamic) {
+    return !bikeHit(
+      name,
+      x,
+      z,
+      yaw,
+      turn,
+      (X, Z, r) => !this.clear(X, Z, r) || (dynamic && !dynamic(X, Z, r)),
+    )
   }
 }
 export class Drive {
@@ -97,17 +73,17 @@ export class Drive {
     }
   }
   fits(x, z, yaw) {
-    if (!this.lane.fits(x, z, yaw)) return false
-    if (!this.dynamicClear) return true
-    const dx = 0.66 * Math.sin(yaw),
-      dz = 0.66 * Math.cos(yaw)
-    return (
-      this.dynamicClear(x, z, 0.33) &&
-      this.dynamicClear(x + dx, z + dz, 0.28) &&
-      this.dynamicClear(x - dx, z - dz, 0.28)
-    )
+    return this.lane.fits(x, z, yaw, this.spec?.name, this.steer, this.dynamicClear)
   }
   move(ds, dy, dt) {
+    if (Math.abs(ds) > 0.12) {
+      const n = Math.ceil(Math.abs(ds) / 0.12)
+      for (let i = 0; i < n; i++) {
+        this.move(ds / n, dy / n, dt / n)
+        if (this.blocked) break
+      }
+      return
+    }
     this.blocked = false
     if (!ds) return
     const mid = this.yaw + dy / 2,
@@ -156,7 +132,21 @@ export class Drive {
     const limit = curvature / Math.sqrt(1 + ((curvature * v * v * tune.stability) / (6.1 * grip)) ** 2)
     const desired = Math.atan(this.base * limit * clamp(turn * tune.sensitivity, -1, 1))
     const returning = this.steer * desired <= 0 || Math.abs(desired) < Math.abs(this.steer)
+    // A grip swings outward while turning away from a wall. Limit its arc
+    // to the lateral correction available during this step.
+    const previous = this.steer
     this.steer = follow(this.steer, desired, (returning ? 19 : 10 + Math.min(speed, 6)) * tune.response)
+    if (Math.abs(this.steer - previous) > 0.00001 && !this.fits(this.x, this.z, this.yaw)) {
+      this.steer = previous + clamp(this.steer - previous, -speed * dt * 1.7, speed * dt * 1.7)
+      const shift =
+        Math.sign(this.steer - previous) * Math.min(0.32 * Math.abs(this.steer - previous), speed * dt * 0.55)
+      const x = this.x + shift * Math.cos(this.yaw),
+        z = this.z - shift * Math.sin(this.yaw)
+      if (this.fits(x, z, this.yaw)) {
+        this.x = x
+        this.z = z
+      } else this.steer = previous
+    }
     const pedal = clamp(Number(brake) || 0, 0, 1)
     this.pressure = follow(this.pressure, pedal, pedal ? 16 : 32)
     this.throttle = follow(this.throttle, back || pedal ? 0 : clamp(gas, 0, 1), gas ? 13 : 24)

@@ -1,3 +1,5 @@
+import { bikeHit } from './bike-body.mjs'
+import { radius as playerRadius } from './collision.mjs'
 import { clearOf } from './garage.mjs'
 import { approach, speedLimit } from './signals.mjs'
 import * as T from 'three'
@@ -119,7 +121,9 @@ export function roadFleet(scene, ride, game, life) {
   function touches(v, x, z, r) {
     const dx = x - v.x,
       dz = z - v.z
-    return Math.abs(dx * v.fx + dz * v.fz) < v.length / 2 + r && Math.abs(dx * v.fz - dz * v.fx) < v.w / 2 + r
+    const a = Math.max(0, Math.abs(dx * v.fx + dz * v.fz) - v.length / 2)
+    const b = Math.max(0, Math.abs(dx * v.fz - dz * v.fx) - v.w / 2)
+    return a * a + b * b < r * r
   }
   let cooldown = 0
   function impact(heavy) {
@@ -154,7 +158,11 @@ export function roadFleet(scene, ride, game, life) {
       const old = v.d
       v.d = (v.d + dt * v.speed) % (2 * half)
       place(v)
-      if (touches(v, p.x, p.z, ride.mounted ? 0.82 : 0.24)) {
+      if (
+        ride.mounted
+          ? bikeHit(p.spec?.name, p.x, p.z, p.yaw ?? 0, p.steer, (x, z, r) => touches(v, x, z, r))
+          : touches(v, p.x, p.z, playerRadius)
+      ) {
         if (!v.waiting && (v.speed > 1.1 || (ride.mounted && Math.abs(p.speed) > 1.1))) impact(true)
         v.waiting = true
         v.speed = 0
@@ -164,37 +172,33 @@ export function roadFleet(scene, ride, game, life) {
     }
   }
   function collision(x, z, yaw, speed) {
-    for (const end of [0, 0.65, -0.65]) {
-      const X = x + end * Math.sin(yaw),
-        Z = z + end * Math.cos(yaw)
-      if (vehicles.some((v) => touches(v, X, Z, 0.31))) {
+    return bikeHit(ride.drive.spec?.name, x, z, yaw, ride.drive.steer, (X, Z, r) => {
+      if (vehicles.some((v) => touches(v, X, Z, r))) {
         if (Math.abs(speed) > 1.1) impact(true)
         return true
       }
       if (
         Math.abs(speed) > 1.1 &&
         [life.crossing, game.street.roster].some((list) =>
-          list.some((a) => a.visible && Math.hypot(X - a.x, Z - a.z) < 0.59),
+          list.some((a) => a.visible && Math.hypot(X - a.x, Z - a.z) < r + 0.24),
         )
       ) {
         impact(null)
         return true
       }
-      if (Math.abs(speed) > 1.1 && ride.garage.some((b) => b !== ride.current && !clearOf(b, X, Z, 0.28))) {
+      if (Math.abs(speed) > 1.1 && ride.garage.some((b) => b !== ride.current && !clearOf(b, X, Z, r))) {
         impact(false)
         return true
       }
-      if (!life.clear(X, Z, 0.32) && Math.abs(speed) > 1.1) {
-        const bike = life.pool.find(
-          (b) => !b.offDuty && b.band !== 2 && Math.hypot(X - b.p.x, Z - b.p.z) < 1.36,
-        )
-        if (bike) {
-          impact(false)
-          return true
-        }
+      if (
+        Math.abs(speed) > 1.1 &&
+        life.pool.some((b) => !b.offDuty && b.band !== 2 && !clearOf(b, X, Z, r))
+      ) {
+        impact(false)
+        return true
       }
-    }
-    return false
+      return false
+    })
   }
   return { vehicles, update, collision, clear: (x, z, r) => !vehicles.some((v) => touches(v, x, z, r)) }
 }

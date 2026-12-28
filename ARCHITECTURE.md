@@ -14,3 +14,5 @@ Read [README.md](README.md) for controls and test commands. Use [NEIGHBORS.md](N
 Before changing a shared interface, list its callers, units, coordinate frame and save implications in the issue. For example, agree on how the rider receives handlebar positions before changing either the bike or skeleton. Land compatibility changes first, migrate consumers, then remove old paths once verified.
 
 Vite builds relative URLs into docs/. Treat that directory as generated output. The published site lives on gh-pages. Inspect the deployed tree before changing publication because preview and production may share that branch.
+
+Register static primitives with their world transforms before batching in solid-geometry.mjs. Use collision.mjs for walking and local contact queries and bike-body.mjs for all motorcycle footprints. Keep map bounds, interaction distances and camera clearance independent. See [COLLISION.md](COLLISION.md).

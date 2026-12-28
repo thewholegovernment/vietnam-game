@@ -65,20 +65,7 @@ export function districtLife({ scene, camera, ride, game, life, shade, restauran
   const extras = alleyLife(scene, shade, ride, life, s, camera, visitorBikes)
   game.street.visitors = extras.visitors
   const parked = []
-  // Bucket the registered street furniture once. Leave the restaurant
-  // doorway and the two designated seat approaches to the room path.
-  const furniture = new Map()
-  for (const o of lane.solids) {
-    for (let z = Math.floor(o.z - o.d - 0.4); z <= Math.floor(o.z + o.d + 0.4); z++) {
-      if (!furniture.has(z)) furniture.set(z, [])
-      furniture.get(z).push(o)
-    }
-  }
-  const blocked = (x, z, r) => {
-    if (!ok(x, z) || !life.clear(x, z, r)) return true
-    const nearby = furniture.get(Math.floor(z))
-    return nearby && !lane.free(nearby, x, z, r)
-  }
+  const blocked = (x, z, r) => !ok(x, z) || !life.clear(x, z, r) || !lane.clearAt(x, z, r)
   function update(dt, player) {
     time += dt
     const drop = s.lostKey

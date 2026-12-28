@@ -1,3 +1,5 @@
+import { clearOf, bikeHit } from './bike-body.mjs'
+import { radius } from './collision.mjs'
 import { approach, speedLimit } from './signals.mjs'
 import { distantMesh } from './street-lod.js'
 import { errand, errandSpeed, passLine, walkers, cross, shopper } from './road-users.mjs'
@@ -356,17 +358,20 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
       p.z -= dir.x * b.offset
       const dx = player.x - p.x,
         dz = player.z - p.z
-      // The rider controller checks three contact points. Traffic must yield to
-      // the same envelope or a turning scooter can pin the rear wheel in place.
       if (
         b.band !== 2 &&
         Math.abs(dx) < 3 &&
         Math.abs(dz) < 3 &&
-        dx * dir.x + dz * dir.z > 0 &&
-        (gapSquared(dx, dz, dir) < (ride.mounted ? 0.86 : 0.51) ** 2 ||
-          (ride.mounted &&
-            (gapSquared(dx + noseX, dz + noseZ, dir) < 0.68 ** 2 ||
-              gapSquared(dx - noseX, dz - noseZ, dir) < 0.68 ** 2)))
+        (ride.mounted
+          ? bikeHit(
+              player.spec?.name,
+              player.x,
+              player.z,
+              player.yaw,
+              player.steer,
+              (x, z, r) => !clearOf(b, x, z, r),
+            )
+          : !clearOf(b, player.x, player.z, radius))
       ) {
         b.speed = 0
         b.d = d
@@ -499,15 +504,12 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
   function clear(x, z, r) {
     if (api.heavyClear && x > 60 && !api.heavyClear(x, z, r)) return false
     for (const b of temporary) if (Math.abs(x - b.x) < r + b.w && Math.abs(z - b.z) < r + b.d) return false
-    if (z > -29) return true
+
     for (const a of crossing) if (Math.hypot(x - a.x, z - a.z) < r + 0.24 && a.visible) return false
     for (const b of pool) {
       if (b.offDuty || b.band === 2) continue
       if (b.park && b.customer && Math.hypot(x - b.customer.x, z - b.customer.z) < r + 0.23) return false
-      const dx = x - b.p.x,
-        dz = z - b.p.z
-      if (Math.abs(dx) < 2 + r && Math.abs(dz) < 2 + r && gapSquared(dx, dz, b.dir) < (r + 0.305) ** 2)
-        return false
+      if (!clearOf(b, x, z, r)) return false
     }
     return true
   }

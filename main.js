@@ -1,3 +1,7 @@
+import { parkedSections } from './bike-body.mjs'
+import { collisionView } from './collision-view.js'
+import { register } from './solid-geometry.mjs'
+import { walk, radius } from './collision.mjs'
 import { signals } from './road-signals.js'
 import { crossing } from './signals.mjs'
 import { inhabited, locateRoom } from './domestic.mjs'
@@ -7,7 +11,6 @@ import { districtLife } from './block-life.js'
 import { pavement as pavementHeight } from './surface.mjs'
 import { tune } from './handling.mjs'
 import { footprints } from './hud.js'
-import { eastBound } from './network.mjs'
 import { avenue } from './avenue.js'
 import { embodiment, gesture, updateGesture } from './motion.js'
 import { sound } from './feedback.js'
@@ -334,6 +337,7 @@ const objects = fixtures({ put, local, rod, bar, orb, sign, shadow, cable, chrom
 const lane = new Lane()
 let spawn
 const garage = []
+const nearbyBikes = []
 const scooter = motorcycles({
   local,
   put,
@@ -1456,14 +1460,7 @@ for (const { geo, list } of batches.values()) {
       bounds.copy(geo.boundingBox).applyMatrix4(m)
       footprints.push([bounds.min.x, bounds.min.z, bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z])
     }
-    if (Math.min(Math.abs(e[12]), Math.abs(e[14]), Math.abs(e[14] - streetZ) - 7.4) > 2.6) continue
-    if (e[13] > 2 && (geo === cube || Math.abs(e[14] - streetZ) < 5.3)) continue
-    bounds.copy(geo.boundingBox).applyMatrix4(m)
-    const a = bounds.min,
-      b = bounds.max
-    if (a.y > 1.32 || b.y < 0.19 + pavementHeight(e[12], e[14]) || Math.max(b.x - a.x, b.z - a.z) < 0.125)
-      continue
-    lane.add(e[12], e[14], (b.x - a.x) * 0.5, (b.z - a.z) * 0.5)
+    register(lane, geo, m)
   }
 }
 labels.finish()
@@ -1487,6 +1484,7 @@ scene.matrixWorldAutoUpdate = false
 scene.updateMatrixWorld(true)
 renderer.info.autoReset = false
 export const shadowStats = cells.shadows(renderer, camera)
+let debugView
 const draw = lens(renderer, scene, camera, mode)
 export function render() {
   const east = camera.position.x > 31
@@ -1514,6 +1512,7 @@ export function render() {
     mode,
     game?.state.inside && camera.position.x > 9.85 && !game.state.doorOpen && gesture.kind !== 'door',
   )
+  debugView?.()
   draw()
 }
 const keys = {},
@@ -1524,11 +1523,10 @@ let mx = 0,
   last = performance.now()
 camera.rotation.order = 'YXZ'
 export const ok = (x, z) =>
-  (Math.abs(x) < 0.946 && z < 29.64 && z > streetZ) ||
-  (Math.abs(z) < 0.79 && Math.abs(x) < 19.8) ||
-  eastBound(x, z, 0.16, true) ||
-  onStreet(x, z, 0.16) ||
-  district(x, z, 0.22) ||
+  (Math.abs(x) < 1.68 && z < 29.64 && z > streetZ) ||
+  (Math.abs(z) < 1.38 && Math.abs(x) < 19.8) ||
+  onStreet(x, z, radius) ||
+  district(x, z, radius) ||
   entrance(x, z) !== Infinity
 export const ride = riding({
   scene,
@@ -1538,7 +1536,7 @@ export const ride = riding({
   garage,
   shade,
   keys,
-  walkable: (x, z) => (ok(x, z) || (x < 3.4 && passage(x, z, false))) && life.clear(x, z, 0.18),
+  walkable: (x, z) => (ok(x, z) || (x < 3.4 && passage(x, z, false))) && life.clear(x, z, radius),
   invalidate: () => {
     resizePending = dirty = true
     mx = mz = 0
@@ -1704,6 +1702,12 @@ export const fleetTraffic = roadFleet(scene, ride, game, life)
 const lightsSystem = signals(scene, game, ride)
 ride.drive.contact = (x, z, yaw, speed) => fleetTraffic.collision(x, z, yaw, speed) || lightsSystem.stop(x, z)
 life.heavyClear = fleetTraffic.clear
+debugView =
+  params.get('dev') === '1'
+    ? collisionView(scene, camera, lane, game, ride, life, fleetTraffic, () => {
+        dirty = true
+      })
+    : null
 const seamstress = locals.roster.find((a) => a.p.address === '47/37')
 seamstress.station = updateRenovation.station
 game.persist.before = locals.save
@@ -1789,12 +1793,15 @@ function frameLoop(now) {
       const limit = Math.abs(v.x) * 0.8
       v.z = T.MathUtils.clamp((centre - p.z) * Math.min(1, dt * 7), -limit, limit)
     }
-    const fits = (x, z) =>
-      !crossing(p, x, z) &&
-      (passage(x, z, through) || (ok(x, z) && life.clear(x, z, 0.18))) &&
-      garage.every((b) => clearOf(b, x, z, 0.14) || !clearOf(b, p.x, p.z, 0.14))
-    if (fits(p.x + v.x, p.z)) p.x += v.x
-    if (fits(p.x, p.z + v.z)) p.z += v.z
+    walk(
+      lane,
+      p,
+      v.x,
+      v.z,
+      (x, z) => height(x, z) || pavementHeight(x, z),
+      (x, z) => !crossing(p, x, z) && (passage(x, z, true) || ok(x, z)) && life.clear(x, z, radius),
+      parkedSections(garage, p, Math.hypot(v.x, v.z), nearbyBikes),
+    )
     const ds = Math.hypot(p.x - px, p.z - pz)
     const next = phase + ds * (keys.ShiftLeft ? 3.5 : 4.65)
     if (Math.floor(next / Math.PI) !== Math.floor(phase / Math.PI)) sound('step')

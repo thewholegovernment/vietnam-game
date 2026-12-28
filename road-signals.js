@@ -1,3 +1,4 @@
+import { register } from './solid-geometry.mjs'
 import * as T from 'three'
 import { approach, junctions, advanceLights, phase, crossing, fine } from './signals.mjs'
 import { resident } from './people.js'
@@ -57,7 +58,9 @@ export function signals(scene, game, ride) {
         root.add(post)
         const width = cross && j !== 135 ? 1.55 : 8.16
         const x = cross && j === 135 ? -7.6 : -width / 2
-        bar(post, -width, 2.9, 0, 0.11, 5.8, 0.11)
+        const pole = bar(post, -width, 2.9, 0, 0.11, 5.8, 0.11)
+        pole.updateWorldMatrix(true, false)
+        if (ride.drive.lane) register(ride.drive.lane, pole.geometry, pole.matrixWorld, 'Đèn giao thông')
         bar(post, (x - width) / 2, 5.6, 0, x + width + 0.16, 0.1, 0.1)
         bar(post, x, 0.052, 0, cross ? 2.6 : 6.65, 0.02, 0.21, white)
         for (const [u, y, w] of [

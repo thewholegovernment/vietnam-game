@@ -146,3 +146,7 @@ Walk up to Liên's café near 47/23 or a restaurant counter when open and intera
 Tap the matching controls on touchscreens. Water takes 4 game minutes, coffee 20, breakfast before 10 am takes 15 and later meals take 30. One real second passes 0.6 game minutes at normal speed. Time acceleration changes the world clock, needs, light, weather and dispatch while keeping local motion at real speed. The ledger records the full purchase once. The autosave retains the elapsed portion and resumes a seated order on reload.
 
 Run `node check-break.mjs` for time, save data and spending tests. With the development server running, `node check-dining.mjs` uses Chromium with simulated time steps and staged venue positions. It writes morning, camera, rain and evening screenshots to `/tmp/dine-*.jpg` and checks payment, partial servings, camera switching, time controls and takeaway.
+
+### Collision checks
+
+See [COLLISION.md](COLLISION.md) for dimensions and coverage. Run `node check-collision.mjs` and, with Vite running, `node check-collision-play.mjs`. Open `?dev=1` and use F8 for collision shapes and F7 for X-ray.
