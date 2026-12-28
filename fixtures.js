@@ -125,6 +125,22 @@ export function fixtures({ put, local, rod, bar, orb, sign, shadow, cable, chrom
         rod(j > 0 ? 0xc9d99d : 0x8cadbd, [x, 0.123, z], [x + j * 0.031, 0.213, z + 0.021], 0.0036)
         shadow(x, 0.001, z, 0.178, 0.174)
       }
+      // A black coffee dripping through a stainless Vietnamese phin.
+      const px = -0.133,
+        pz = -0.105
+      put(bowl, china, 0xe8dfd5, px, 0.002, pz, 0.68, 0.106, 0.68)
+      rod(0x452519, [px, 0.013, pz], [px, 0.098, pz], 0.038)
+      for (const [h, r] of [
+        [0.102, 0.062],
+        [0.108, 0.049],
+        [0.172, 0.053],
+        [0.18, 0.015],
+      ])
+        rod(steel, [px, h - 0.005, pz], [px, h, pz], r)
+      rod(steel, [px, 0.108, pz], [px, 0.17, pz], 0.046)
+      put(ring, chrome, steel, px - 0.044, 0.145, pz, 0.021, 0.018, 0.045)
+      for (let i = 0; i < 3; i++)
+        put(rounded, china, 0xe3c59d, 0.082 + i * 0.019, 0.13, 0.056 + 0.018 * (i % 2), 0.017, 0.013, 0.019)
       const X = 0.203,
         Z = -0.083
       put(rounded, china, 0xa54222, X, 0.05, Z, 0.121, 0.092, 0.067)

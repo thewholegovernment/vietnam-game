@@ -9,10 +9,10 @@ export const streetZ = -41
 export function onStreet(x, z, r = 0) {
   return eastBound(x, z, r, true) || (x - r > -34.8 && x + r < 53 && Math.abs(z - streetZ) + r < 7.15)
 }
-import { Grid } from './collision.mjs'
+import { contact, Grid } from './collision.mjs'
 import { pavement } from './surface.mjs'
 export class Lane extends Grid {
-  clear(x, z, r) {
+  within(x, z, r) {
     if (!(
       (x > 0 &&
         x + r < 5.65 &&
@@ -24,7 +24,10 @@ export class Lane extends Grid {
       (Math.abs(z) + r < 1.38 && Math.abs(x) + r < 19.8)
     ))
       return false
-    return this.clearAt(x, z, r, pavement(x, z))
+    return true
+  }
+  clear(x, z, r) {
+    return this.within(x, z, r) && this.clearAt(x, z, r, pavement(x, z))
   }
   fits(x, z, yaw, name, turn = 0, dynamic) {
     return !bikeHit(
@@ -61,6 +64,8 @@ export class Drive {
       rpm: 1450,
       gear: 1,
       blocked: false,
+      stuckTime: 0,
+      relief: null,
     })
     groundPose(this)
   }
@@ -75,15 +80,93 @@ export class Drive {
   fits(x, z, yaw) {
     return this.lane.fits(x, z, yaw, this.spec?.name, this.steer, this.dynamicClear)
   }
+  // Compare the same section against the same solid. An old overlap must
+  // never buy clearance against a different wall or wheel.
+  escape(x, z, yaw) {
+    const lane = this.lane
+    if (!lane.within) return false
+    const name = this.spec?.name
+    const old = (this.sections ??= new Float64Array(20))
+    bikeHit(name, this.x, this.z, this.yaw, this.steer, (X, Z, r, i) => {
+      old[2 * i] = X
+      old[2 * i + 1] = Z
+    })
+    let improved = false
+    const normal = (this.normal ??= {})
+    const blocked = bikeHit(name, x, z, yaw, this.steer, (X, Z, r, i) => {
+      if (!lane.within(X, Z, r)) return true
+      if (this.dynamicClear && !this.dynamicClear(X, Z, r)) {
+        if (!this.dynamicClear(X, Z, r, old[2 * i], old[2 * i + 1])) return true
+        improved = true
+      }
+      const y = pavement(X, Z)
+      for (const list of [lane.nearby(X, Z, r), lane.dynamic])
+        for (const o of list) {
+          if (o.bottom >= y + 1.7 || o.top <= y + 0.19) continue
+          const depth = contact(o, X, Z, r, normal)
+          if (depth <= 1e-8) continue
+          const before = contact(o, old[2 * i], old[2 * i + 1], r)
+          if (depth > before + 1e-8) {
+            this.obstruction = {
+              o,
+              nx: normal.x,
+              nz: normal.z,
+              depth,
+              x: X - r * normal.x,
+              z: Z - r * normal.z,
+            }
+            return true
+          }
+          if (depth < before - 1e-9) improved = true
+        }
+      return false
+    })
+    return !blocked && improved
+  }
+  // Holding reverse requests a gentle push only for an already-invalid
+  // pose. Check every 2 cm up to the first free pose, and revalidate as
+  // the bike moves. Never jump across a wall or change the save identity.
+  reliefPath() {
+    if (this.fits(this.x, this.z, this.yaw)) return null
+    for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]) {
+      const angle = this.yaw + Math.PI + (k * Math.PI) / 8
+      const dx = Math.sin(angle),
+        dz = Math.cos(angle)
+      for (let i = 1; i <= 15; i++) {
+        const x = this.x + dx * i * 0.02,
+          z = this.z + dz * i * 0.02
+        if (this.fits(x, z, this.yaw)) return { dx, dz, left: i * 0.02 }
+        if (!this.escape(x, z, this.yaw)) break
+      }
+    }
+    return null
+  }
+  relieve(dt) {
+    const path = this.relief
+    const ds = Math.min(0.48 * dt, path.left)
+    const x = this.x + path.dx * ds,
+      z = this.z + path.dz * ds
+    if (this.fits(x, z, this.yaw)) this.relief = null
+    else if (path.left <= ds || !this.escape(x, z, this.yaw)) {
+      this.relief = null
+      return
+    }
+    path.left -= ds
+    this.x = x
+    this.z = z
+    this.speed = 0
+    this.blocked = false
+  }
   move(ds, dy, dt) {
-    if (Math.abs(ds) > 0.12) {
-      const n = Math.ceil(Math.abs(ds) / 0.12)
+    if (Math.abs(ds) + Math.abs(dy) * 1.7 > 0.04) {
+      const n = Math.ceil((Math.abs(ds) + Math.abs(dy) * 1.7) / 0.04)
       for (let i = 0; i < n; i++) {
         this.move(ds / n, dy / n, dt / n)
         if (this.blocked) break
       }
       return
     }
+    this.obstruction = null
     this.blocked = false
     if (!ds) return
     const mid = this.yaw + dy / 2,
@@ -97,12 +180,26 @@ export class Drive {
       this.blocked = true
       return
     }
-    if (this.fits(x, z, this.yaw + dy)) {
+    if (this.fits(x, z, this.yaw + dy) || this.escape(x, z, this.yaw + dy)) {
       this.x = x
       this.z = z
       this.yaw += dy
       this.travel += ds
       return
+    }
+    const n = this.obstruction
+    if (n) {
+      const dot = (x - this.x) * n.nx + (z - this.z) * n.nz
+      const dx = x - this.x - Math.min(0, dot) * n.nx
+      const dz = z - this.z - Math.min(0, dot) * n.nz
+      const along = dx * sn + dz * cs
+      if (along / ds > 0.08 && this.fits(this.x + dx, this.z + dz, this.yaw)) {
+        this.x += dx
+        this.z += dz
+        this.travel += along
+        this.speed *= Math.exp(-dt * 4)
+        return
+      }
     }
     // At grazing angles seek the nearest clear tangent. Never turn the
     // rider to fit a gap or advance through a head-on obstruction.
@@ -190,7 +287,14 @@ export class Drive {
     const ds = this.speed * dt,
       dy = (ds * Math.tan(this.steer)) / this.base
     const before = this.yaw
-    this.move(ds, dy, dt)
+    if (!back || brake || gas) this.relief = null
+    if (this.relief) this.relieve(dt)
+    else this.move(ds, dy, dt)
+    this.stuckTime = back && !brake && !gas && this.blocked ? this.stuckTime + dt : 0
+    if (this.stuckTime > 0.55) {
+      this.relief = this.reliefPath()
+      this.stuckTime = 0
+    }
     if (ds) {
       const prev = this.ground
       groundPose(this)

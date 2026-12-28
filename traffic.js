@@ -329,6 +329,8 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
         audio.beep(b)
         b.wait = -7
       }
+      if (b.band !== 2 && api.heavyClear && !api.heavyClear(p.x + dir.x * 1.45, p.z + dir.z * 1.45, 0.42))
+        goal = 0
       b.braking = goal < b.speed - 0.35 || b.wait !== 0
       b.signal =
         b.band >= 0
@@ -501,15 +503,15 @@ export function traffic(scene, camera, ride, shade, places, economy, mobile) {
     lamps(time)
   }
   const temporary = []
-  function clear(x, z, r) {
-    if (api.heavyClear && x > 60 && !api.heavyClear(x, z, r)) return false
+  function clear(x, z, r, oldX, oldZ) {
+    if (api.heavyClear && !api.heavyClear(x, z, r, oldX, oldZ)) return false
     for (const b of temporary) if (Math.abs(x - b.x) < r + b.w && Math.abs(z - b.z) < r + b.d) return false
 
     for (const a of crossing) if (Math.hypot(x - a.x, z - a.z) < r + 0.24 && a.visible) return false
     for (const b of pool) {
       if (b.offDuty || b.band === 2) continue
       if (b.park && b.customer && Math.hypot(x - b.customer.x, z - b.customer.z) < r + 0.23) return false
-      if (!clearOf(b, x, z, r)) return false
+      if (!clearOf(b, x, z, r, oldX, oldZ)) return false
     }
     return true
   }

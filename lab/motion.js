@@ -1,3 +1,4 @@
+import { followPalm } from '../grips.mjs'
 import * as T from 'three'
 import { footLift, footTravel } from '../anatomy.js'
 import { localModel } from '../local-model.js'
@@ -201,19 +202,23 @@ export function retarget(person, i, live = null) {
       }
       const localHeight = hand.y + 0.445 * sit + 0.04 * ride
       if (!ride) goal.y += (size - 1) * Math.max(0, localHeight - 0.42)
-      if (action === 'coffee' && side < 0) goal.y += 0.125 * T.MathUtils.smoothstep(hand.y, 0.62, 0.866)
-      if (action === 'eat' && side > 0) goal.y += 0.092 * T.MathUtils.smoothstep(hand.y, 0.69, 0.91)
+      if ((action === 'coffee' || action === 'teaVisit') && side < 0)
+        goal.y += 0.125 * T.MathUtils.smoothstep(hand.y, 0.62, 0.866)
+      if ((action === 'eat' || action === 'rice') && side > 0)
+        goal.y += 0.028 * T.MathUtils.smoothstep(hand.y, 0.69, 0.91)
       goal.sub(root.position).multiplyScalar(offset)
       grip.subVectors(goal, start).normalize()
       grip.z += 0.39
       grip.normalize()
       if (action === 'stitch') grip.set(-side * 0.23, -0.09, 1).normalize()
+      if (source.parts.teaTray?.visible) grip.set(-side * 0.45, 0.02, 1).normalize()
       if (action === 'ride') grip.set(0, -0.06, 1).normalize()
       goal.addScaledVector(grip, -0.072)
       bend.set(0.46 * side, -1, -0.62)
       solve(arm, forward)
       arm.c.quaternion.multiply(q.setFromUnitVectors(arm.palm, grip))
-      const curl = grasp ? 0.78 : 0.15
+      const dining = action === 'eat' || action === 'rice'
+      const curl = dining ? (side > 0 ? 0.57 : 0.42) : grasp ? 0.78 : 0.15
       for (const digit of arm.digits) digit.rotation.x = curl
       // Correct unreachable targets on shorter bodies at the actual palm.
       goal
@@ -222,12 +227,7 @@ export function retarget(person, i, live = null) {
         .addScaledVector(lower, arm.B)
         .addScaledVector(grip, 0.072)
       goal.multiplyScalar(scale).add(root.position).sub(hand)
-      const props = side < 0 ? leftItems : rightItems
-      for (const key of props) {
-        const item = source.parts[key]
-        if (item?.visible) item.position.add(goal)
-      }
-      if (side < 0 && action === 'fan') source.parts.sheet.position.add(goal)
+      followPalm(source.parts, action, side, goal)
     }
   }
   function reset() {
@@ -237,5 +237,3 @@ export function retarget(person, i, live = null) {
   }
   return { group, update, source, reset }
 }
-const leftItems = ['bag', 'cup', 'broom', 'hose', 'phone']
-const rightItems = ['spanner', 'sticks', 'cigarette', 'racket', 'tickets', 'baton']

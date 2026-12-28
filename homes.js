@@ -204,6 +204,28 @@ export function homes({
         for (let k = 0; k < 2; k++)
           bar(0xd6b682, 0, 0.16, -0.94 + side * (0.585 - k * 0.035), 1.588, 0.002, 0.014)
     }
+    // A framed family print and woven sedge edging, kept flush with the wall.
+    detail(() => {
+      const X = id === 25 ? -0.73 : 0.72
+      bar(wood, X, 1.9, -2.232, 0.63, 0.394, 0.032)
+      bar(ivory, X, 1.9, -2.214, 0.579, 0.349, 0.008)
+      bar(id % 2 ? 0x94b3b2 : 0xc5a788, X, 1.9, -2.207, 0.537, 0.307, 0.006)
+      orb(0xf9da92, X + 0.13, 1.967, -2.2, 0.046, 0.046, 0.005)
+      for (let j = 0; j < 3; j++)
+        orb(
+          [0x587469, 0x365b56, 0x243f42][j],
+          X + (j - 1) * 0.107,
+          1.815,
+          -2.2 + j * 0.003,
+          0.153,
+          0.046 + 0.018 * (j % 2),
+          0.005,
+        )
+      if (id !== 6)
+        for (const side of [-1, 1])
+          for (let j = 0; j < 3; j++)
+            bar(j === 1 ? mat : 0xe1c597, side * (0.79 - 0.013 * j), 0.161, -0.94, 0.009, 0.002, 1.26)
+    })
     const clockX = id === 25 ? 1.14 : id === 6 ? -1.18 : -0.94
     orb(trim, clockX, 1.49, -2.214, 0.19, 0.19, 0.032)
     orb(ivory, clockX, 1.49, -2.184, 0.167, 0.167, 0.014)

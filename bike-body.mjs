@@ -37,7 +37,7 @@ export function bikeHit(name, x, z, yaw, turn, test) {
   }
   return false
 }
-export function clearOf(b, x, z, r) {
+export function clearOf(b, x, z, r, oldX, oldZ) {
   const p = b.p || b
   if (Math.abs(x - p.x) > 1.17 + r || Math.abs(z - p.z) > 1.17 + r) return true
   const yaw = b.dir ? Math.atan2(b.dir.x, b.dir.z) + (b.steer || 0) : b.yaw
@@ -47,7 +47,10 @@ export function clearOf(b, x, z, r) {
     p.z,
     yaw,
     b.dir ? 0 : (b.steer ?? (b.fresh ? -0.19 : 0)),
-    (X, Z, R) => (X - x) ** 2 + (Z - z) ** 2 < (R + r) ** 2,
+    (X, Z, R) => {
+      const d = (X - x) ** 2 + (Z - z) ** 2
+      return d < (R + r) ** 2 && (oldX === undefined || d <= (X - oldX) ** 2 + (Z - oldZ) ** 2)
+    },
   )
 }
 

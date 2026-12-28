@@ -162,18 +162,28 @@ export function boulevard({
     // Gateways at the two ends of the playable block.
     for (const s of [-1, 1])
       local(s > 0 ? 274 : -35, 0, 0, (-s * pi) / 2, () => {
-        for (let k = -2; k <= 2; k++) {
-          const x = 2.06 * k
-          for (const dx of [-0.7, 0.7]) {
-            bar(steel, x + dx, 0.43, 0, 0.055, 0.86, 0.055)
-            bar(steel, x + dx, 0.055, 0, 0.08, 0.11, 0.72)
-          }
-          bar(cream, x, 0.7, 0, 2, 0.31, 0.07)
-          for (let i = -2; i <= 2; i++)
-            bar(0xc03922, x + i * 0.39, 0.7, 0.039, 0.17, 0.32, 0.015, 0, 0, -0.45)
+        // The central island marks the playable limit. Through lanes pass
+        // either side into a covered continuation beyond the neighbourhood.
+        bar(cream, 0, 0.36, 0, 0.46, 0.72, 2.3)
+        sign(0, 1.53, 0.061, 1.6, 0.55, '#145b68', 'white', 'HẦM CHUI', 'CẤM XE MÁY')
+        rod(steel, [0, 0.6, 0], [0, 1.8, 0], 0.036)
+        const width = s > 0 ? 12 : 10.5
+        bar(0x827f75, 0, 5.72, -12, width + 16, 2.18, 18)
+        for (const side of [-1, 1]) {
+          bar(0x959488, side * (width / 2 + 4.1), 2.32, -12, 8.2, 4.64, 18)
+          for (let j = 0; j < 4; j++)
+            bar(0x797970, side * (width / 2 + 0.4 + j * 1.9), 2.37, -2.95, 0.22, 4.74, 0.28)
         }
-        sign(0, 1.35, 0.061, 1.9, 0.7, '#efaf38', '#281f11', 'ĐƯỜNG ĐANG THI CÔNG', 'XIN ĐI LỐI KHÁC')
-        rod(steel, [0, 0.6, 0], [0, 1.66, 0], 0.036)
+        bar(0x383d42, 0, -0.055, -19, width, 0.1, 38)
+        bar(0x565b61, 0, 4.56, -21, width + 0.6, 0.36, 35)
+        for (const side of [-1, 1]) {
+          bar(0x575957, (side * width) / 2, 2.2, -21, 0.3, 4.5, 35)
+          for (let j = 0; j < 6; j++) {
+            bar(0xe9ddad, side * 2.7, 4.36, -5 - j * 5, 1.1, 0.05, 0.22)
+            bar(0xf5f3df, side * (width / 2 - 0.4), 0.014, -3 - j * 6, 0.09, 0.012, 4)
+          }
+        }
+        bar(0x080b10, 0, 2.2, -31, width, 4.5, 0.2)
       })
     for (let i = 0; i < 6; i++)
       cable([-4, 5.1 + i * 0.12, 5.6], [1, 5.2 + i * 0.12, -5.6], 0.46 + i * 0.023, 0.012)
@@ -496,10 +506,6 @@ export function boulevard({
         if (s === 1 && edge === 23) edge = 29
       }
     }
-  // Opposite facades at the junctions beyond the construction barriers.
-  for (const side of [-1, 1])
-    for (let k = -1; k <= 1; k++)
-      local(side > 0 ? 281 : -54, 0, streetZ + k * 5.1, (-side * pi) / 2, () => building(id++, 5.1, true))
   // Shop parking stays on the raised apron.
   for (const [i, x] of [-29, -22, -17.28, -16.4, -7.1, -3.48, 4.5, 10, 17, 18, 25.41, 32].entries()) {
     const side = i % 3 === 0 ? 1 : -1

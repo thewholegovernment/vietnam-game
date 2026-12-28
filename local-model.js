@@ -1,3 +1,4 @@
+import { followPalm, trayGrip } from './grips.mjs'
 import { look } from './wardrobe.mjs'
 import { skeleton } from './anatomy.js'
 import * as T from 'three'
@@ -332,9 +333,13 @@ function accessory(kind) {
       g.add(m)
       if (kind === 'cloth') cord(metal, 0.005, [-0.64, 0.26, 0], [0, 0.25, 0], [0.64, 0.26, 0])
     }
-    if (kind === 'sticks')
-      for (const j of [-1, 1])
-        cord(bamboo, 0.004, [j * 0.013, -0.05, 0], [j * 0.01, 0.03, 0.025], [j * 0.005, 0.15, 0.04])
+    if (kind === 'sticks' || kind === 'upperStick') {
+      cord(bamboo, 0.004, [0, -0.072, 0], [0, 0, 0], [0, 0.157, 0])
+      cord(0x862a1b, 0.0045, [0, -0.065, 0], [0, -0.052, 0])
+    }
+    if (kind === 'mouthful') {
+      for (let j = -1; j <= 1; j++) oval(j === 0 ? leaf : 0xf1d9a8, j * 0.009, 0, 0, 0.011, 0.008, 0.015)
+    }
     if (kind === 'broom') {
       cord(bamboo, 0.014, [0, -0.53, 0], [0, 0, 0], [0, 0.32, 0])
       for (let j = -8; j <= 8; j++)
@@ -357,6 +362,26 @@ function accessory(kind) {
       oval(0xd49f3f, 0, -0.22, 0, 0.113, 0.135, 0.099)
       for (let j = -2; j <= 2; j++)
         oval(leaf, j * 0.026, -0.105, 0.026 * j, 0.031, 0.101, 0.034).rotation.z = -j * 0.28
+    }
+    if (kind === 'teaTray') {
+      rings(
+        metal,
+        [
+          [0, 0.001],
+          [0, 0.174],
+          [0.018, 0.187],
+          [0.022, 0.182],
+          [0.006, 0.171],
+          [0.006, 0.001],
+        ],
+        24,
+      )
+      for (const side of [-1, 1]) {
+        const x = side * 0.076
+        cord(side < 0 ? 0x81452b : 0xd0923e, 0.042, [x, 0.008, 0], [x, 0.121, 0])
+        cord(0xf4e9cc, 0.044, [x, 0.12, 0], [x, 0.126, 0])
+        cord(leaf, 0.003, [x, 0.125, 0], [x + 0.023 * side, 0.186, 0.018])
+      }
     }
     if (kind === 'cup') {
       rings(
@@ -463,6 +488,7 @@ export function localModel(a, shade, motionOnly = false) {
   function put(k, x, y, z, rx = 0, rz = 0) {
     if (!parts[k]) actor.add((parts[k] = accessory(k)))
     const m = parts[k]
+    m.name = k
     m.visible = true
     m.scale.setScalar(1)
     m.position.set(x, y, z)
@@ -473,6 +499,8 @@ export function localModel(a, shade, motionOnly = false) {
     pace = 0,
     ride = 0,
     yaw = a.yaw
+  const sticksAxis = new T.Vector3(),
+    up = new T.Vector3(0, 1, 0)
   const handRTarget = new T.Vector3()
   const handL = new T.Vector3(),
     handR = new T.Vector3()
@@ -569,14 +597,29 @@ export function localModel(a, shade, motionOnly = false) {
       left.set(-0.09, 0.665, 0.362)
       right.set(0.087, 0.681 + 0.069 * Math.sin(t * 3), 0.342 + 0.038 * Math.cos(t * 3))
       nod = 0.49
-    } else if (k === 'rice') {
-      const bite = Math.pow(Math.max(0, Math.sin(1.78 * t)), 3) * (1 - attention)
-      if (a.place.endsWith('L')) put('herbs', 0.113, 0.552, 0.587).scale.setScalar(0.7)
-      put('bowl', 0, 0.549, 0.36)
-      left.set(-0.102, 0.624, 0.34)
-      right.set(0.069, 0.687 + bite * 0.269, 0.312 - 0.114 * bite)
-      put('sticks', right.x, right.y, right.z, -0.81)
-      nod = 0.362 - 0.148 * bite
+    } else if (k === 'rice' || k === 'eat') {
+      const cycle = (t * 0.265) % 1
+      const ramp = (lo, hi) => T.MathUtils.smoothstep(cycle, lo, hi)
+      const bite = (ramp(0.18, 0.47) - ramp(0.64, 0.95)) * (1 - attention)
+      const pinch = ramp(0.07, 0.17) - ramp(0.54, 0.64)
+      if (k === 'rice' && a.place?.endsWith('L')) put('herbs', 0.113, 0.552, 0.587).scale.setScalar(0.7)
+      left.set(-0.108, 0.599 + 0.061 * bite, 0.341 - 0.027 * bite)
+      put('bowl', left.x + 0.091, left.y - 0.05, left.z)
+      const sticks = put('sticks', 0, 0, 0)
+      const top = put('upperStick', 0, 0, 0)
+      // A shared tip target makes the wrist describe an arc from bowl to lips.
+      const tip = handRTarget.set(-0.014 + 0.014 * bite, 0.613 + 0.383 * bite, 0.344 - 0.195 * bite)
+      const axis = sticksAxis.set(-0.49 - 0.39 * bite, -0.82 + 0.91 * bite, 0.28 - 0.69 * bite).normalize()
+      right.copy(tip).addScaledVector(axis, -0.157)
+      sticks.position.copy(right)
+      sticks.quaternion.setFromUnitVectors(up, axis)
+      top.position.copy(right)
+      top.quaternion.copy(sticks.quaternion)
+      top.translateX(0.014)
+      top.rotateZ(-0.09 + 0.164 * pinch)
+      if (cycle > 0.155 && cycle < 0.55 && attention < 0.5) put('mouthful', tip.x, tip.y, tip.z)
+      nod = 0.36 - 0.19 * bite + 0.025 * Math.sin(42 * cycle) * ramp(0.56, 0.64)
+      turn *= 0.12
     } else if (k === 'stitch') {
       // The operator pauses between seams to turn the work.
       const phase = time % 5.4
@@ -622,7 +665,7 @@ export function localModel(a, shade, motionOnly = false) {
       right.set(0.19 - 0.15 * puff, 1 + 0.41 * puff, 0.25 - 0.054 * puff)
       put('cigarette', right.x, right.y, right.z)
     } else if (k === 'crate' || (a.p.address === '47/37' && a.goal === 'crate' && k === 'travel')) {
-      const y = 0.94 + 0.09 * Math.sin(t * 2)
+      const y = 0.94 + 0.014 * Math.sin(a.phase * 2) * pace + idle * 0.24
       left.set(-0.2, y, 0.33)
       right.set(0.2, y, 0.33)
       put(a.p.address === '47/37' ? 'movingBox' : 'crate', 0, y, 0.33)
@@ -686,12 +729,11 @@ export function localModel(a, shade, motionOnly = false) {
     } else if (k === 'coffee' || k === 'teaVisit') {
       const sip = Math.max(0, Math.sin(0.87 * t + 0.68 * Math.sin(0.41 * t))) ** 3
       left.set(-0.13 + 0.09 * sip, 0.594 + 0.28 * sip, 0.336 - 0.127 * sip)
-      put('cup', left.x + 0.03, left.y - 0.056, left.z)
-    } else if (k === 'eat' || k === 'greens') {
+      put('cup', left.x + 0.03, left.y - 0.056, left.z, -0.12 * sip)
+    } else if (k === 'greens') {
       left.set(-0.114, 0.59, 0.3)
       right.set(0.062, 0.671 + 0.234 * Math.max(0, Math.sin(t * 2)), 0.29)
       put('bowl', -0.025, 0.546, 0.335)
-      if (k === 'eat') put('sticks', right.x, right.y, right.z, -0.81)
       nod = 0.35
     } else if (k === 'nap' || k === 'hammock') {
       nod = 0.85
@@ -705,6 +747,15 @@ export function localModel(a, shade, motionOnly = false) {
       left.set(-0.07, 1.12, 0.23)
       right.set(0.09, 1.06, 0.25)
       nod = 0.25
+    } else if (k === 'work' && a.place === 'eastCafe') {
+      const offer = 0.5 - 0.5 * Math.cos(0.92 * t)
+      const y = trayGrip.height + 0.012 * offer + idle * 0.19
+      const z = trayGrip.reach + 0.1 * offer
+      left.set(-trayGrip.halfSpan, y, z)
+      right.set(trayGrip.halfSpan, y, z)
+      put('teaTray', 0, y + 0.023, z)
+      lean = 0.034 * offer
+      nod = 0.18 - 0.12 * offer
     } else if (k === 'chat' || k === 'work') {
       const speaking =
         k === 'chat' && a.partner !== null && Math.sin(time * 1.21) * (a.i < a.partner ? 1 : -1) > 0
@@ -765,15 +816,8 @@ export function localModel(a, shade, motionOnly = false) {
     // Keep the contact point on a hand-held prop during a pose blend.
     L.lerp(left, blend)
     R.lerp(right, blend)
-    for (const name of ['bag', 'cup', 'broom', 'hose', 'phone']) {
-      const item = parts[name]
-      if (item?.visible) item.position.add(L).sub(left)
-    }
-    if (k === 'fan') parts.sheet.position.add(L).sub(left)
-    for (const name of ['pen', 'spanner', 'sticks', 'cigarette', 'racket', 'tickets', 'baton']) {
-      const item = parts[name]
-      if (item?.visible) item.position.add(R).sub(right)
-    }
+    followPalm(parts, k, -1, handRTarget.subVectors(L, left))
+    followPalm(parts, k, 1, handRTarget.subVectors(R, right))
     const posture = u.posture.value
     const follow = 1 - Math.exp(-dt * 12)
     posture.x = idle * 0.23

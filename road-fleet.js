@@ -96,34 +96,54 @@ function model(kind) {
 export function roadFleet(scene, ride, game, life) {
   const kinds = ['car', 'taxi', 'bus', 'truck']
   const templates = kinds.map(model)
-  const radius = 3.75,
-    straight = 191,
-    half = straight + Math.PI * radius
-  const vehicles = Array.from({ length: 12 }, (_, i) => {
+  // Two independent directed lanes. Recycle behind the dark ends of the
+  // approach tunnels, retaining the leader order (also across the seam).
+  const west = -81,
+    east = 320,
+    span = east - west,
+    count = 8
+  const vehicles = Array.from({ length: count * 2 }, (_, i) => {
     const { mesh, length, w } = templates[i % 4],
       body = mesh.clone()
     scene.add(body)
-    return { body, length, w, kind: kinds[i % 4], d: ((i + 0.35) * half) / 6, speed: 7, x: 0, z: -41 }
+    const direction = i < count ? 1 : -1
+    return {
+      body,
+      length,
+      w,
+      kind: kinds[i % 4],
+      direction,
+      d: (((i % count) + (direction > 0 ? 0.38 : 0.76)) * span) / count,
+      speed: 7,
+      cruise: [9.5, 10, 7.5, 8][i % 4],
+      leader: i % count === count - 1 ? i - count + 1 : i + 1,
+    }
   })
   function place(v) {
-    const sign = v.d < half ? 1 : -1,
-      u = v.d % half
-    const angle = Math.max(0, u - straight) / radius
-    v.x = (sign > 0 ? 70 : 261) + sign * (Math.min(u, straight) + radius * Math.sin(angle))
-    v.z = -41 + sign * radius * Math.cos(angle)
-    v.fx = sign * Math.cos(angle)
-    v.fz = -sign * Math.sin(angle)
+    const sign = v.direction
+    v.x = (sign > 0 ? west : east) + sign * v.d
+    const t = T.MathUtils.clamp((v.x - 55) / 28, 0, 1)
+    v.z = -41 + sign * (2.73 + 1.02 * t * t * (3 - 2 * t))
+    const slope = (6 * 1.02 * t * (1 - t)) / 28
+    v.fx = sign / Math.hypot(1, slope)
+    v.fz = slope * Math.abs(v.fx)
+    v.body.visible = v.x > -72 && v.x < 311
     v.body.position.set(v.x, 0, v.z)
     v.body.rotation.y = Math.atan2(-v.fz, v.fx)
     v.body.updateMatrixWorld(true)
   }
   vehicles.forEach(place)
-  function touches(v, x, z, r) {
+  function clearance(v, x, z) {
     const dx = x - v.x,
       dz = z - v.z
-    const a = Math.max(0, Math.abs(dx * v.fx + dz * v.fz) - v.length / 2)
-    const b = Math.max(0, Math.abs(dx * v.fz - dz * v.fx) - v.w / 2)
-    return a * a + b * b < r * r
+    const a = Math.abs(dx * v.fx + dz * v.fz) - v.length / 2
+    const b = Math.abs(dx * v.fz - dz * v.fx) - v.w / 2
+    return a > 0 && b > 0 ? Math.sqrt(a * a + b * b) : Math.max(a, b)
+  }
+  function touches(v, x, z, r, oldX, oldZ) {
+    if (Math.abs(v.x - x) > v.length / 2 + r + 0.25) return false
+    const d = clearance(v, x, z)
+    return d < r && (oldX === undefined || d <= clearance(v, oldX, oldZ))
   }
   let cooldown = 0
   function impact(heavy) {
@@ -145,18 +165,30 @@ export function roadFleet(scene, ride, game, life) {
   function update(dt) {
     cooldown = Math.max(0, cooldown - dt)
     const p = ride.mounted ? ride.drive : game.player
-    for (const [i, v] of vehicles.entries()) {
-      const next = vehicles[(i + 1) % vehicles.length]
-      const gap = ((next.d - v.d + 2 * half) % (2 * half)) - (v.length + next.length) / 2
-      const limit = v.d % half > straight - 5 ? 3 : 8
-      v.speed = Math.min(
-        v.speed + dt * 2,
-        limit,
-        speedLimit(approach(v.x, v.z, v.fx, v.fz, v.length / 2), dt),
-        Math.max(0, (gap - 2) * 1.4),
-      )
+    for (const v of vehicles) {
+      const next = vehicles[v.leader]
+      const gap = ((next.d - v.d + span) % span) - (v.length + next.length) / 2
+      const signal = approach(v.x, v.z, v.fx, v.fz, v.length / 2)
+      // Reserve enough exit space before entering a junction behind a queue.
+      const queue =
+        signal && next.speed < 1 && gap < signal.gap + v.length + 2 * (signal.j === 135 ? 19.1 : 5) + 2
+      const stop = queue ? { ...signal, color: 'red' } : signal
+      let clear = gap - 1.7
+      function yieldTo(x, z, r) {
+        const along = (x - v.x) * v.fx + (z - v.z) * v.fz
+        if (along <= 0 || along > 23 || Math.abs((x - v.x) * v.fz - (z - v.z) * v.fx) > v.w / 2 + r) return
+        clear = Math.min(clear, along - v.length / 2 - r - 0.65)
+      }
+      for (const b of life.pool) if (!b.offDuty && b.band !== 2 && b.p) yieldTo(b.p.x, b.p.z, 0.86)
+      for (const a of life.crossing) if (a.visible) yieldTo(a.x, a.z, 0.25)
+      for (const b of ride.garage) if (b !== ride.current || !ride.mounted) yieldTo(b.x, b.z, 1)
+      if (!game.state.inside && !game.seated) yieldTo(p.x, p.z, ride.mounted ? 1 : playerRadius)
+      const room = Math.max(0, clear)
+      const limit = Math.min(v.cruise, Math.sqrt(6 * room), room / Math.max(dt, 0.001), speedLimit(stop, dt))
+      v.speed = limit < 1e-7 ? 0 : Math.min(v.speed + dt * 1.65, limit)
+      v.waitTime = v.speed < 0.08 ? (v.waitTime || 0) + dt : 0
       const old = v.d
-      v.d = (v.d + dt * v.speed) % (2 * half)
+      v.d = (v.d + dt * v.speed) % span
       place(v)
       if (
         ride.mounted
@@ -173,7 +205,8 @@ export function roadFleet(scene, ride, game, life) {
   }
   function collision(x, z, yaw, speed) {
     return bikeHit(ride.drive.spec?.name, x, z, yaw, ride.drive.steer, (X, Z, r) => {
-      if (vehicles.some((v) => touches(v, X, Z, r))) {
+      // At push speed the drive solver compares each section with its previous pose.
+      if (Math.abs(speed) > 1.1 && vehicles.some((v) => touches(v, X, Z, r))) {
         if (Math.abs(speed) > 1.1) impact(true)
         return true
       }
@@ -200,5 +233,10 @@ export function roadFleet(scene, ride, game, life) {
       return false
     })
   }
-  return { vehicles, update, collision, clear: (x, z, r) => !vehicles.some((v) => touches(v, x, z, r)) }
+  return {
+    vehicles,
+    update,
+    collision,
+    clear: (x, z, r, oldX, oldZ) => !vehicles.some((v) => touches(v, x, z, r, oldX, oldZ)),
+  }
 }

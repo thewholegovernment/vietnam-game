@@ -115,3 +115,38 @@ assert.deepEqual([84, 135, 216].map(onDuty), [true, true, false])
 patrolState.unwatched = 84
 patrol.tick(0)
 assert.deepEqual([84, 135, 216].map(onDuty), [false, true, true])
+
+// Three minutes through multiple red phases, including recycling both ways.
+rider.drive.x = 0
+rider.drive.z = 0
+const distances = fleet.vehicles.map(() => 0)
+for (let frame = 0; frame < 4500; frame++) {
+  advanceLights(0.04)
+  fleet.update(0.04)
+  for (const [i, v] of fleet.vehicles.entries()) {
+    distances[i] += v.speed * 0.04
+    assert(v.direction * v.fx > 0.99 && (v.z + 41) * v.direction > 2.7)
+    const lead = fleet.vehicles[v.leader]
+    assert(lead.direction === v.direction)
+    assert(Math.abs(lead.x - v.x) > (v.length + lead.length) / 2)
+  }
+}
+assert(
+  distances.every((d) => d > 500),
+  JSON.stringify(distances),
+)
+
+// A stopped scooter in the lane must start a queue, then release it.
+const road = roadFleet(new Scene(), rider, trafficGame, testLife)
+const lead = road.vehicles.find((v) => v.x > 12 && v.x < 55 && v.direction === 1)
+testLife.pool.push({ p: { x: lead.x + 9, z: lead.z }, band: 0 })
+for (let i = 0; i < 100; i++) road.update(0.04)
+assert(lead.waitTime > 1 && lead.speed === 0)
+const halt = lead.x
+testLife.pool.length = 0
+for (let i = 0; i < 50; i++) road.update(0.04)
+assert(lead.x > halt + 2)
+const X = lead.x + lead.length / 2
+assert(!road.clear(X, lead.z, 0.15))
+assert(road.clear(X + 0.03, lead.z, 0.15, X, lead.z))
+assert(!road.clear(X - 0.03, lead.z, 0.15, X, lead.z))

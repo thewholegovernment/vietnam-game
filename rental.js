@@ -4,7 +4,7 @@ import { gesture, ease } from './motion.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { centre, origin, floor } from './building.mjs'
+import { centre, origin, floor, mattress } from './building.mjs'
 export function rental(world, camera, grid) {
   const scene = new T.Group()
   scene.position.set(origin, floor, centre)
@@ -150,10 +150,14 @@ export function rental(world, camera, grid) {
     box(steel, -0.668, 0.244, z, 0.027, 0.026, 0.176, 0.01)
   }
   for (const y of [0.368, 0.456]) box(cream, -0.69, y, 0.48, 0.009, 0.008, 1.95, 0.003)
-  box(0x708c94, -1.32, 0.41, 0.48, 1.26, 0.15, 2.06, 0.05)
+  box(0x708c94, mattress.x, mattress.top - 0.075, mattress.z, mattress.width, 0.15, mattress.length, 0.05)
+  // Mattress piping, headboard and a rolled blanket at the foot.
+  box(wood, -1.32, 0.455, 1.54, 1.27, 0.84, 0.061, 0.026)
+  for (const y of [0.38, 0.45]) box(0xaac9c2, -0.687, y, 0.48, 0.011, 0.009, 1.97, 0.004)
+  for (let i = 0; i < 6; i++) box(0x925934, -1.85 + i * 0.21, 0.699, 1.502, 0.176, 0.263, 0.019, 0.009)
   box(white, -1.3, 0.54, 1.21, 0.78, 0.18, 0.41, 0.08)
-  box(0x9b5143, -1.29, 0.56, -0.13, 1.26, 0.16, 0.66, 0.05)
-  for (let i = 0; i < 7; i++) box(0xe5b499, -1.29, 0.642, -0.36 + i * 0.075, 1.18, 0.006, 0.013)
+  box(0x9b5143, -1.32, 0.531, -0.36, 1.24, 0.092, 0.35, 0.043)
+  for (let i = 0; i < 7; i++) box(0xe5b499, -1.32, 0.578, -0.484 + i * 0.039, 1.18, 0.006, 0.013)
   box(steel, 1.62, 0.58, -1.8, 0.65, 1.16, 0.65, 0.04)
   box(dark, 1.62, 0.8, -1.8, 0.66, 0.022, 0.66)
   for (const [y, h] of [
@@ -169,7 +173,24 @@ export function rental(world, camera, grid) {
   }
   box(wood, 1.68, 0.72, -0.64, 0.6, 0.05, 1.48)
   for (const x of [1.45, 1.9]) for (const z of [-1.29, -0.04]) box(steel, x, 0.35, z, 0.035, 0.7, 0.035)
+  // Enamel cooker, latch, insulated handles, steam vent and indicator.
   can(white, 1.65, 0.9, -1, 0.194, 0.3)
+  for (const side of [-1, 1]) box(dark, 1.65, 0.983, -1 + side * 0.214, 0.117, 0.043, 0.074, 0.018)
+  box(blue, 1.457, 0.87, -1, 0.035, 0.109, 0.12, 0.015)
+  box(cream, 1.431, 0.847, -1, 0.03, 0.022, 0.066, 0.007)
+  box(0xbd3018, 1.437, 0.897, -1, 0.013, 0.013, 0.027, 0.005)
+  can(steel, 1.73, 1.086, -1.08, 0.026, 0.024)
+  for (let i = 0; i < 4; i++)
+    box(
+      [blue, white, wood, cream][i],
+      1.29,
+      0.986 - i * 0.09,
+      -1.84 + 0.04 * (i % 2),
+      0.021,
+      0.054,
+      0.061,
+      0.008,
+    )
   can(blue, 1.65, 1.055, -1, 0.2, 0.05)
   can(dark, 1.65, 1.1, -1, 0.05, 0.05)
   box(dark, 1.68, 0.78, -0.32, 0.45, 0.055, 0.44)

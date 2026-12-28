@@ -67,6 +67,12 @@ export function assetInspector(scene, camera, ride, refresh) {
       selected = target
       if (target?.skeleton) {
         const bones = new T.SkeletonHelper(target)
+        for (const bone of target.skeleton.bones) {
+          if (!/^hand_[lr]$/.test(bone.name)) continue
+          const axis = new T.AxesHelper(0.13 / Math.max(0.001, bone.getWorldScale(delta).x))
+          bone.add(axis)
+          helpers.push(axis)
+        }
         helpers.push(bones)
         scene.add(bones)
       }
@@ -122,7 +128,20 @@ export function assetInspector(scene, camera, ride, refresh) {
         if (o.name) details.push(o.name)
         if (o.userData.source) details.push(o.userData.source)
         if (o.userData.level) details.push('LOD ' + o.userData.level)
-        if (o.userData.activity) details.push(o.userData.activity)
+        if (o.userData.activity) {
+          details.push(o.userData.activity)
+          for (const prop of o.children)
+            if (prop.isMesh && prop.name && prop.visible)
+              details.push(
+                prop.name +
+                  ' · ' +
+                  prop.position
+                    .toArray()
+                    .map((x) => x.toFixed(2))
+                    .join(' ') +
+                  ' m',
+              )
+        }
       }
       details.push(target.skeleton.bones.map((b) => b.name + '←' + (b.parent?.name || '•')).join(' '))
     }
