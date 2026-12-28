@@ -37,3 +37,20 @@ Mở /?dev=1 rồi nhấn F8. F7 chuyển chế độ nhìn xuyên khi đang b�
 ## Kiểm tra
 
 Chạy `node check-collision.mjs` cho cột, khe hẹp, tường xoay, vị trí chồng lấn, cửa động, cao độ, sáu xe và 10/30/60/144 FPS. Với Vite ở cổng 5173, chạy `node check-collision-play.mjs` cho đường, ngưỡng cửa, cầu thang, phòng 201, Dream và F8/F7. Chạy thêm check-first-run.mjs với --shots và --touch, check-bike-keys.mjs, check-embodiment.mjs và check-city-play.mjs để thử chuyển trạng thái thực.
+
+## Đo truy vấn tĩnh
+
+Đo trên Cloud với Node 24.22.3, cùng bản đồ Mobile. Dùng Playwright lấy lại các tham số lane.add bằng bộ lọc gốc ở 4fddc6c trên chính các ma trận trước khi gộp, đồng thời lấy danh sách hình tĩnh mới. Nạp hai danh sách vào phiên bản Lane tương ứng trong cùng tiến trình Node. Loại thời gian dựng lưới, tải dữ liệu và kết xuất. Đo CPU tiến trình bằng process.cpuUsage, đổi thứ tự mỗi lượt, bỏ ba lượt đầu và lấy trung vị 11 lượt tiếp theo.
+
+| Phiên bản | Hình tĩnh trong solids | CPU cho 20.000 lần Lane.clear | Số truy vấn bị chặn |
+| --- | ---: | ---: | ---: |
+| 4fddc6c | 1.063 | 238,747 ms | 634 |
+| Bản mới | 12.093 | 41,584 ms | 455 |
+
+Với i từ 0 đến 19.999, dùng x = ((i % 31) − 15) / 11, z = 29 − (i % 700) / 10, r = 0,205. Chi phí CPU trung vị giảm 82,6% trên tuyến này. Bản cũ có thêm danh sách vỉa hè tách riêng. Số lần chặn khác nhau do thay đổi biên hình học. Đây là phép đo truy vấn tĩnh trên một tuyến, không thể suy ra FPS hoặc mức tiết kiệm cho toàn trò chơi. Bộ kiểm tra trình duyệt cũng in thời gian thực từng lượt, có thể dao động mạnh khi chạy SwiftShader đồng thời.
+
+## Giới hạn và hướng tiếp theo
+
+Hình va chạm là xấp xỉ theo mặt bằng, không mô phỏng từng tam giác, độ nghiêng thân xe hay từng chi tiết tay nắm cửa. Hộp nghiêng dùng hình chiếu bảo thủ. Bộ lọc kích thước có thể bỏ sót đạo cụ nhỏ hoặc nhận nhầm đồ trang trí. Khi thêm mẫu mới, ưu tiên đánh dấu vai trò vật lý tại hàm tạo. Kiểm tra riêng lối vào và điểm nhận món. Lưới không tự phát hiện mesh được thêm sau khi gộp. Các bề mặt nhiều tầng ngoài cầu thang hiện tại cần khai báo độ cao riêng.
+
+Trình kiểm tra chọn biên va chạm trong bán kính hiển thị gần người chơi. Các phần xe và vùng tương tác minh họa có độ cao quy ước. Pháp tuyến đỏ hiện cho bước đi bộ gần nhất. Vẫn cần thử cảm giác điều khiển, hiệu năng GPU và các trường hợp kẹt giữa nhiều xe trên thiết bị thật.
