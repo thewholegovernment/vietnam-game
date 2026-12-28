@@ -18,7 +18,7 @@ try {
     if (m.type() === 'error') errors.push(m.text().slice(0, 1200))
   })
   const mode = process.argv[2] || 'Laptop'
-  await p.goto('http://localhost:5173/?quality=' + mode + '&time=19&weather=downpour')
+  await p.goto('http://localhost:5173/?dev=1&quality=' + mode + '&time=19&weather=downpour')
   await p.evaluate(async () => {
     window.game = await import(document.querySelector('script[src*="main.js"]').src)
   })
@@ -110,7 +110,8 @@ try {
     )
     writeFileSync('captures/' + mode + 'door' + id + '.jpg', Buffer.from(url.split(',')[1], 'base64'))
   }
-  await p.locator('summary').click()
+  await p.keyboard.press('Escape')
+  await p.locator('[data-do=developer]').click()
   for (const weather of ['shower', 'after', 'clear', 'downpour']) {
     await p.selectOption('#weather', weather)
     assert.equal(new URL(p.url()).searchParams.get('weather'), weather)
