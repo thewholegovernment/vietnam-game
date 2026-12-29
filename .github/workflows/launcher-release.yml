@@ -1,0 +1,54 @@
+name: Package H47 launcher
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm ci --prefix desktop
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run desktop:site
+      - run: npm --prefix desktop run portable
+      - shell: pwsh
+        run: |
+          mkdir output
+          Move-Item desktop/dist/Hem47-portable-1.0.0.exe output/Hem47-Launcher-1.0.0.exe
+          Compress-Archive desktop/site/* output/Hem47-web.zip
+          Copy-Item LAUNCHER.md output/
+          cd output
+          Get-FileHash *.exe,*.zip | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher
+          path: output/
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: launcher
+          path: output
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd output
+          sha256sum -c SHA256SUMS.txt
+          test "$(gh release view launcher-v1.0.0 --json isDraft -q .isDraft)" = true
+          gh release upload launcher-v1.0.0 ./*
+          gh release edit launcher-v1.0.0 --draft=false
