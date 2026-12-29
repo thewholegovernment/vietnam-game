@@ -1,3 +1,6 @@
+import { prefs } from './platform.js'
+import { settings } from './graphics.js'
+import { roofMap, pooling } from './rain.js'
 import { rainfall, wetness, rainTime, waterShader, runoff } from './rain.js'
 import * as T from 'three'
 
@@ -17,12 +20,17 @@ export function lens(renderer, scene, camera, mode) {
     eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   const material = new T.ShaderMaterial({
     defines: {
-      STEPS: high ? 13 : mode === 'Mobile' ? 6 : 9,
+      STEPS: settings.level === 4 ? 20 : high ? 13 : mode === 'Mobile' ? 6 : 9,
       KERNEL: kernel,
       LAPTOP: +(mode === 'Laptop'),
-      EDGE_AA: +(mode === 'Balanced' || mode === 'Laptop'),
+      EDGE_AA: 1,
     },
     uniforms: {
+      roofMap: { value: roofMap },
+      poolLevel: pooling,
+      reflectRoad: { value: true },
+      effects: { value: new T.Vector4() },
+      qualityBudget: { value: 1 },
       wet: wetness,
       rain: rainfall,
       seconds: rainTime,
@@ -50,7 +58,7 @@ export function lens(renderer, scene, camera, mode) {
  }`,
     fragmentShader: `varying vec2 v;
  varying float exposureScale;
- uniform sampler2D source,depth;
+ uniform sampler2D source,depth; uniform vec4 effects; uniform float qualityBudget;
  uniform vec2 size;
  uniform mat4 inv;
  vec3 point(vec2 q){
@@ -86,14 +94,14 @@ export function lens(renderer, scene, camera, mode) {
  float luminance=dot(col,vec3(.2126,.7152,.0722));
  vec2 slope=vec2(dFdx(luminance),dFdy(luminance));
  float contrast=length(slope);
- if(contrast>.075){
+ if(effects.w>.5&&contrast>.075){
    vec2 offset=.38*slope/(contrast*size);
    vec3 pair=.5*(textureLod(source,v+offset,0.).rgb+textureLod(source,v-offset,0.).rgb);
    col=mix(col,pair,.65*smoothstep(.075,.32,contrast));
  }
  #endif
  float radius=clamp(.38*size.y/(-p.z),6.,100.);
- if(p.z > -149.) for(int i=0;i<KERNEL;i++){
+ if(effects.x>.5&&p.z > -149.) for(int i=0;i<KERNEL;i++){
  float t=(float(i)+jitter)/float(KERNEL);
  vec2 q=v+dir*(1.6+t*t*radius)/size;
  vec3 delta=point(q)-p;
@@ -105,10 +113,21 @@ export function lens(renderer, scene, camera, mode) {
  if(i%3==0)spill+=min(vec3(.94),textureLod(source,q,1.5).rgb)*weight;
  dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
  }
- col*=exp(-occ*5.15/float(KERNEL));
+ col*=exp(-occ*4.35/float(KERNEL));
  col+=spill*(.044/float(KERNEL));
  if(wet>0.)col=wetRoad(col,p,n);
+ if(effects.y>0.&&qualityBudget>.78){
+ vec3 blur=.65*textureLod(source,v,2.4).rgb+.35*textureLod(source,v,4.1).rgb;
+ col+=max(blur-.74,vec3(0.))*(.072+.088*rain);
+ }
+ if(effects.z>0.&&rain>0.&&p.z> -120.){
+ float mist=rain*smoothstep(3.,34.,-p.z)*.14;
+ col=mix(col,skyTint*.62,mist);
+ }
  col*=exposureScale;
+ float luma=dot(col,vec3(.2126,.7152,.0722));
+ col=mix(vec3(luma),col,.962);
+ col*=mix(vec3(.967,.993,1.04),vec3(1.035,1.,.957),smoothstep(.08,.74,luma));
  col=col*(2.2*col+.28)/(col*(2.12*col+.82)+.18);
  col*=1.-.18*dot(v-.5,v-.5);
  gl_FragColor=vec4(col,1.);
@@ -118,6 +137,10 @@ export function lens(renderer, scene, camera, mode) {
   })
   pass.add(new T.Mesh(new T.PlaneGeometry(2, 2), material))
   return () => {
+    const u = material.uniforms
+    u.effects.value.set(+prefs.ao, +prefs.bloom, +prefs.haze, +prefs.edges)
+    u.qualityBudget.value = settings.budget
+    u.reflectRoad.value = prefs.reflection
     renderer.getDrawingBufferSize(size)
     buffer.setSize(size.x, size.y)
     renderer.setRenderTarget(buffer)

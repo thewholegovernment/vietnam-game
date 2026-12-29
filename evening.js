@@ -205,11 +205,11 @@ export function daylight(scene, sun, updateShadow, redraw) {
       .copy(c(0x08142d))
       .lerp(c(morning ? 0x83b6e3 : 0x716ca6), light)
       .lerp(c(0x508ecb), day)
-    scene.fog.density = 0.0098 + 0.006 * dusk.value
+    scene.fog.density = 0.0087 + 0.005 * dusk.value + (morning ? .006 : .002) * edge
     hemi.color.setHex(0x94b8ff).lerp(c(0xe1eeff), light)
     hemi.groundColor.setHex(0x82788e).lerp(c(0xead0af), light)
-    hemi.color.lerp(c(morning ? 0xffe3c1 : 0xffaa6a), edge * 0.87)
-    hemi.intensity = 0.19 + light * 0.66 + day * 0.73
+    hemi.color.lerp(c(morning ? 0xffe3c1 : 0xffaa6a), edge * 0.48)
+    hemi.intensity = 0.205 + light * 0.595 + day * 0.63
     sun.color.setHex(morning ? 0xffce94 : 0xff9139).lerp(c(0xffebcc), day)
     sun.intensity = 5.1 * smooth(alt, -0.15, 1.55)
     dome.set(t, light)

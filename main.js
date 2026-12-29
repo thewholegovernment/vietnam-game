@@ -1,3 +1,6 @@
+import { stamp } from './hydrology.mjs'
+import { profiles, settings, initGPU, diagnostics } from './graphics.js'
+import { roofMap, weatherMaterial, rainfall, wetness, pooling } from './rain.js'
 import { procession } from './procession.js'
 import { launcher, mapped } from './launcher.js'
 import { prefs } from './platform.js'
@@ -55,15 +58,16 @@ const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(63, 1, 0.045, 150)
 const params = new URLSearchParams(location.search)
 const requested = params.get('quality') || (session.enabled ? prefs.quality : null)
-const mode = ['Mobile', 'Laptop', 'Balanced', 'High'].includes(requested)
+const profile = profiles.includes(requested)
   ? requested
   : matchMedia('(pointer:coarse)').matches
     ? 'Mobile'
     : 'Balanced'
+const mode = profile === 'Cinematic' ? 'High' : profile
 const mobile = mode === 'Mobile'
 const economy = mobile || mode === 'Laptop'
 const castReady = prepareCast(mode, characterStyle(mode, params))
-const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+const renderer = initGPU(profile)
 document.body.append(renderer.domElement)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -76,7 +80,10 @@ const sun = new T.DirectionalLight(0xffebcc, 5.1)
 sun.position.set(-10, 48, -34)
 sun.castShadow = true
 Object.assign(sun.shadow.camera, { left: -54, right: 54, top: 39, bottom: -55, near: 0.1, far: 115 })
-sun.shadow.mapSize.setScalar(economy ? 2048 : mode === 'High' ? 4096 : 3072)
+sun.shadow.mapSize.setScalar(
+  Math.min(settings.limit, Number(prefs.shadowSize) || (economy ? 2048 : mode === 'High' ? 4096 : 3072)),
+)
+settings.shadow = sun.shadow.mapSize.x
 sun.shadow.normalBias = 0.018
 sun.shadow.bias = -0.00013
 scene.add(sun)
@@ -163,6 +170,7 @@ metal.onBeforeCompile = (s) => {
  float gate=1.-smoothstep(2.2,3.54,worldPos.y);
  diffuseColor.rgb*=1.-.53*gate*smoothstep(1.66,2.58,min(abs(worldPos.x),abs(worldPos.z)*1.25));`,
     )
+  weatherMaterial(s, 'worldPos', 0.53, 0.095)
 }
 // Approximate the sky slot and facing façades in polished surfaces.
 const enamel = new T.MeshStandardMaterial({ roughness: 0.252, metalness: 0.21 })
@@ -1487,6 +1495,7 @@ for (const { geo, list } of batches.values()) {
       bounds.copy(geo.boundingBox).applyMatrix4(m)
       footprints.push([bounds.min.x, bounds.min.z, bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z])
     }
+    if (geo === cube) stamp(roofMap.image.data, e)
     register(lane, geo, m)
   }
 }
@@ -1513,7 +1522,9 @@ renderer.info.autoReset = false
 export const shadowStats = cells.shadows(renderer, camera)
 let debugView
 const draw = lens(renderer, scene, camera, mode)
+let report
 export function render() {
+  const start = report ? performance.now() : 0
   const east = camera.position.x > 31
   const tx = east ? Math.round(camera.position.x / 32) * 32 : 0,
     tz = east ? Math.round(camera.position.z / 32) * 32 : 0
@@ -1542,6 +1553,7 @@ export function render() {
   )
   debugView?.()
   draw()
+  report?.(start)
 }
 const keys = {},
   touches = new Map()
@@ -1585,14 +1597,32 @@ const tickClock = daylight(
     dirty = true
   },
 )
-const rainTick = showers(scene, camera, mode)
+const rainTick = showers(scene, camera, mode, ride)
 function reset() {
   camera.position.set(0.09, 1.5, 11.72)
   camera.rotation.set(0.084, 0.014, 0)
   dirty = true
 }
 reset()
+// A recommendation only. Do not silently change the selected preset.
+let lastActive = 0
+const timings = []
+function assess(now) {
+  if (timings.length >= 60) return
+  const ms = now - lastActive
+  lastActive = now
+  if (ms > 0 && ms < 500) timings.push(ms)
+  if (timings.length === 60) {
+    const median = timings.sort((a, b) => a - b)[30]
+    settings.suggested = Math.min(
+      settings.limit < 4096 ? 1 : 3,
+      Math.max(0, profiles.indexOf(mode) + (median > 38 ? -1 : median < 15 ? 1 : 0)),
+    )
+    settings.median = median
+  }
+}
 const sample = graphics(mode, params, renderer, camera)
+if (profile === 'Cinematic') document.querySelector('#quality').value = profile
 let resolution = 1,
   turning = false
 addEventListener('bike-ready', () => {
@@ -1607,9 +1637,17 @@ onresize = () => {
 function applySize() {
   const width = Math.max(1, innerWidth)
   const height = Math.max(1, innerHeight)
-  const budget = { Mobile: 720000, Laptop: 740000, Balanced: 1480000, High: 3200000 }[mode]
+  const budget =
+    profile === 'Cinematic'
+      ? 5600000
+      : { Mobile: 720000, Laptop: 740000, Balanced: 1480000, High: 3200000 }[mode]
   const ratio =
-    Math.min(1.5, devicePixelRatio, Math.sqrt(budget / (width * height))) *
+    Math.min(
+      settings.limit / Math.max(width, height),
+      1.5,
+      devicePixelRatio,
+      Math.sqrt(budget / (width * height)),
+    ) *
     resolution *
     (session.enabled ? prefs.scale / 100 : 1)
   const canvas = renderer.domElement
@@ -1739,6 +1777,10 @@ let lastWind = 0,
 const velocity = new V(),
   up = new V(0, 1, 0)
 const dev = params.has('dev')
+if (dev)
+  report = diagnostics(renderer, profile, wetness, rainfall, pooling, () => {
+    dirty = true
+  })
 if (dev) {
   const link = document.createElement('a')
   link.href = './residents.html'
@@ -1764,6 +1806,7 @@ export const game = courier({
     mx = mz = 0
   },
 })
+if (!dev) rainTick.bindWorld(game.state)
 export const locals = districtLife({ scene, camera, ride, game, life, shade, restaurants, mobile, ok, lane })
 export const fleetTraffic = roadFleet(scene, ride, game, life)
 const lightsSystem = signals(scene, game, ride, camera, shade)
@@ -1803,6 +1846,7 @@ function frameLoop(now) {
       camera.position.set(-0.31 + 0.27 * pan, 1.53, 6.7 + 0.65 * pan)
       camera.rotation.set(0.078, -0.13 + 0.055 * pan, 0)
       wind.value = now * 0.001
+      rainTick(dt)
       shipper(dt)
       life.update(dt, camera.position, 420, locals.roster)
       fleetTraffic.update(dt)
@@ -1843,7 +1887,7 @@ function frameLoop(now) {
   const dt = Math.min(0.1, step)
   last = now
   if (!document.hidden) {
-    if (!inside && rainTick(dt) && animate) moving = dirty = true
+    if (rainTick(dt) && !inside && animate) moving = dirty = true
     tickClock(dt)
     const observer = game.seated ? game.seatPosition : game.player
     lightsSystem.tick(step)
@@ -1943,7 +1987,11 @@ function frameLoop(now) {
   // Input integration stays at display refresh even when a render is skipped.
   if (dirty && !document.hidden && due(now, limit.checked)) {
     if (animate) wind.value = now * 0.001
-    const next = sample(now, turning || moving || camera.position.z < -24)
+    const active = turning || moving || camera.position.z < -24 || !!ride.mounted
+    const sampled = sample(now, active)
+    if (active) assess(now)
+    const next = prefs.adaptive ? sampled : 1
+    settings.budget = next
     moving = false
     turning = false
     if (next !== resolution) {

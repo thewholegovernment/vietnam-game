@@ -27,3 +27,7 @@ ownership.mjs prepares a single paid replacement for riding.js. save.mjs
 normalizes older profiles. assets.js owns shared geometry, clip and texture
 lifetimes for preview instances and optional glTF assets. cast.js keeps the
 existing binary character pipeline. companion.js skins local dogs and cats.
+
+## GPU and surface water
+
+`graphics.js` owns device checks and diagnostics. `main.js` stamps horizontal slabs before batching. `hydrology.mjs` updates the water balance independent of the renderer. `rain.js` exposes shared uniforms, particle geometry and per-world binding. `light.js` resolves HDR and wet-road reflections in one post pass. The shelter texture does not participate in physics.

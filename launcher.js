@@ -1,3 +1,4 @@
+import { names, profiles, settings as gpuSettings } from './graphics.js'
 import { prefs, defaults, configure, volume, fullscreen, desktop, quit, cue, border } from './platform.js'
 import { session, openWorlds, all, makeWorld, store, remove, imported, compatible, valid } from './worlds.mjs'
 import { save } from './save.mjs'
@@ -141,7 +142,7 @@ function settings() {
     t('Ngôn ngữ', 'Language'),
   ]
   const field = (k, label, options) =>
-    `<label>${label} ${options ? '<select data-field="' + k + '">' + options.map((o) => '<option ' + (draft[k] === o ? 'selected' : '') + '>' + o + '</option>').join('') + '</select>' : typeof draft[k] === 'boolean' ? '<input data-field="' + k + '" type="checkbox" ' + (draft[k] ? 'checked' : '') + '>' : '<input data-field="' + k + '" type="range" ' + (k === 'scale' ? 'min="50" max="100"' : k === 'fov' ? 'min="48" max="90"' : k === 'mouse' ? 'min=".2" max="3" step=".1"' : 'min="0" max="100"') + ' value="' + draft[k] + '">'}</label>`
+    `<label>${label} ${options ? '<select data-field="' + k + '">' + options.map((o) => '<option value="' + o + '" ' + (draft[k] === o ? 'selected' : '') + '>' + (k === 'quality' && prefs.vi ? names[profiles.indexOf(o)] : o === 'Auto' && prefs.vi ? 'Tự động' : o) + '</option>').join('') + '</select>' : typeof draft[k] === 'boolean' ? '<input data-field="' + k + '" type="checkbox" ' + (draft[k] ? 'checked' : '') + '>' : '<input data-field="' + k + '" type="range" ' + (k === 'scale' ? 'min="50" max="100"' : k === 'fov' ? 'min="48" max="90"' : k === 'mouse' ? 'min=".2" max="3" step=".1"' : 'min="0" max="100"') + ' value="' + draft[k] + '">'}</label>`
   const body = [
     field('volume', t('Tổng', 'Master')) +
       field('mute', t('Tắt tiếng', 'Mute all')) +
@@ -149,12 +150,23 @@ function settings() {
       field('vehicle', t('Động cơ', 'Vehicle')) +
       field('street', t('Đường phố', 'Environment')) +
       field('effects', t('Hiệu ứng', 'Effects')),
-    field('quality', t('Chất lượng · lần vào sau', 'Quality · next launch'), [
-      'Mobile',
-      'Laptop',
-      'Balanced',
-      'High',
-    ]) +
+    field('quality', t('Chất lượng · lần vào sau', 'Quality · next launch'), profiles) +
+      field('adaptive', t('Độ phân giải tự động', 'Adaptive resolution')) +
+      field('ao', t('Bóng tiếp xúc', 'Contact shadows')) +
+      field('reflection', t('Phản chiếu mặt đường', 'Road reflections')) +
+      field('puddles', t('Vũng nước', 'Puddles')) +
+      field('haze', t('Sương mưa', 'Rain mist')) +
+      field('spray', t('Nước bắn từ bánh xe', 'Tyre spray')) +
+      field('edges', t('Làm mịn cạnh bổ sung', 'Edge filter')) +
+      field('bloom', t('Quầng sáng', 'Bloom')) +
+      field('density', t('Mật độ mưa (%)', 'Rain density (%)')) +
+      field('shadowSize', t('Bản đồ bóng · lần vào sau', 'Shadow map · next launch'), [
+        'Auto',
+        '1024',
+        '2048',
+        '3072',
+        '4096',
+      ]) +
       field('scale', t('Tỉ lệ hiển thị (%)', 'Render scale (%)')) +
       field('fov', t('Góc nhìn khi đi bộ', 'Walking FOV')) +
       field('motion', t('Chuyển động menu', 'Menu motion')) +
@@ -164,6 +176,19 @@ function settings() {
       (desktop ? button('border', 'Borderless') : '') +
       '<p>' +
       esc(api?.gpu || 'WebGL 2') +
+      ' · ' +
+      t('Giới hạn', 'Limit') +
+      ' ' +
+      (gpuSettings.limit || '—') +
+      ' px · WebGPU ' +
+      (gpuSettings.adapter || '—') +
+      (gpuSettings.median
+        ? t(' · Đề xuất ', ' · Suggested ') +
+          (prefs.vi ? names : profiles)[gpuSettings.suggested] +
+          ' (' +
+          gpuSettings.median.toFixed(1) +
+          ' ms)'
+        : '') +
       '</p>',
     field('mouse', t('Độ nhạy chuột', 'Mouse sensitivity')) +
       field('invert', t('Đảo trục Y', 'Invert Y')) +

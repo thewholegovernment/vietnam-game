@@ -173,3 +173,7 @@ See [COLLISION.md](COLLISION.md) for dimensions and coverage. Run `node check-co
 ## World interactions
 
 See [WORLD-REALISM.md](WORLD-REALISM.md) for room 201 sightlines, through traffic, held reverse recovery, grips and resting poses.
+
+## Đồ họa và thời tiết
+
+Xem [GRAPHICS.md](GRAPHICS.md) để chọn cấu hình, kiểm tra mưa và dùng F9 trong chế độ phát triển. Nước đọng được lưu riêng cho từng thế giới.
