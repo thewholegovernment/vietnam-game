@@ -1,0 +1,13 @@
+const cacheName='hem47-BUILD_ID'
+self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(ASSETS))))
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('hem47-')&&k!==cacheName).map(k=>caches.delete(k))))))
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return
+ e.respondWith((async()=>{
+ const cache=await caches.open(cacheName)
+ if(e.request.mode==='navigate'){
+ try{return await fetch(e.request)}catch{return (await cache.match('./index.html'))||Response.error()}
+ }
+ return (await cache.match(e.request))||fetch(e.request)
+ })())
+})

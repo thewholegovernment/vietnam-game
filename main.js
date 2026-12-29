@@ -1,3 +1,7 @@
+import { procession } from './procession.js'
+import { launcher, mapped } from './launcher.js'
+import { prefs } from './platform.js'
+import { session } from './worlds.mjs'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { showroom } from './motor-shop.js'
 import { parkedSections } from './bike-body.mjs'
@@ -46,10 +50,11 @@ import { homes, cloth } from './homes.js'
 import { motorcycles } from './bikes.js'
 import { lens } from './light.js'
 import * as T from 'three'
+await launcher.boot()
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(63, 1, 0.045, 150)
 const params = new URLSearchParams(location.search)
-const requested = params.get('quality')
+const requested = params.get('quality') || (session.enabled ? prefs.quality : null)
 const mode = ['Mobile', 'Laptop', 'Balanced', 'High'].includes(requested)
   ? requested
   : matchMedia('(pointer:coarse)').matches
@@ -1603,7 +1608,10 @@ function applySize() {
   const width = Math.max(1, innerWidth)
   const height = Math.max(1, innerHeight)
   const budget = { Mobile: 720000, Laptop: 740000, Balanced: 1480000, High: 3200000 }[mode]
-  const ratio = Math.min(1.5, devicePixelRatio, Math.sqrt(budget / (width * height))) * resolution
+  const ratio =
+    Math.min(1.5, devicePixelRatio, Math.sqrt(budget / (width * height))) *
+    resolution *
+    (session.enabled ? prefs.scale / 100 : 1)
   const canvas = renderer.domElement
   if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio)) {
     renderer.setDrawingBufferSize(width, height, ratio)
@@ -1611,15 +1619,16 @@ function applySize() {
   canvas.style.width = width + 'px'
   canvas.style.height = height + 'px'
   camera.aspect = width / height
-  camera.fov = ride.mounted ? Math.min(100, tune.fov + (camera.aspect < 0.75 ? 14 : 0)) : 63
+  camera.fov = ride.mounted ? Math.min(100, tune.fov + (camera.aspect < 0.75 ? 14 : 0)) : prefs.fov
   camera.updateProjectionMatrix()
   resizePending = false
 }
 onkeydown = (e) => {
+  const code = mapped(e)
+  if (!code || launcher.blocked || e.target.closest?.('input,select,textarea,[contenteditable]')) return
   const walkingKey =
     !ride.mounted &&
-    (e.code === 'ControlLeft' ||
-      (keys.ControlLeft && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].includes(e.code)))
+    (code === 'ControlLeft' || (keys.ControlLeft && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].includes(code)))
   if (
     game.paused ||
     game.seated ||
@@ -1629,30 +1638,39 @@ onkeydown = (e) => {
     e.target.closest?.('details')
   )
     return
-  if (walkingKey || e.code === 'Space') e.preventDefault()
-  if (!ride.mounted && e.code === 'Space') {
+  if (walkingKey || code === 'Space' || code === 'KeyE' || code === 'KeyP') e.preventDefault()
+  if (!ride.mounted && code === 'Space') {
     if (!e.repeat) keys.jump = 1
     return
   }
-  keys[e.code] = 1
-  if (dev && !ride.mounted && !game.state.inside && e.code === 'KeyR') {
+  if (code === 'ControlLeft' && prefs.toggle) {
+    if (!e.repeat) keys[code] = !keys[code]
+    return
+  }
+  keys[code] = 1
+  if (dev && !ride.mounted && !game.state.inside && code === 'KeyR') {
     reset()
     ride.reset()
     Object.assign(game.player, { x: camera.position.x, z: camera.position.z })
   }
-  if (e.code === 'KeyE' && !e.repeat) game.act('primary')
+  if (code === 'KeyE' && !e.repeat) game.act('primary')
 }
-onkeyup = (e) => delete keys[e.code]
+onkeyup = (e) => {
+  const code = mapped(e)
+  if (code !== 'ControlLeft' || !prefs.toggle) delete keys[code]
+}
 function look(dx, dy) {
-  if (game.paused || game.seated) return
+  if (launcher.blocked || game.paused || game.seated) return
   turning = dirty = true
-  if (tune.invertY) dy = -dy
+  dx *= prefs.mouse
+  dy *= prefs.mouse
+  if (session.enabled ? prefs.invert : tune.invertY) dy = -dy
   if (ride.mounted) return ride.look(dx, dy)
   camera.rotation.y -= dx * 0.004
   camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * 0.004, -1.42, 1.42)
 }
 const view = renderer.domElement
-let freeLook = !view.requestPointerLock
+let freeLook = !prefs.capture || !view.requestPointerLock
 document.addEventListener('pointerlockerror', () => {
   freeLook = true
 })
@@ -1665,9 +1683,17 @@ document.addEventListener('mousemove', (e) => {
   }
 })
 onpointerdown = (e) => {
+  if (launcher.blocked || game.paused) return
   if (e.target.closest?.('details,#mount,#ride,#shift')) return
   if (e.pointerType === 'mouse') {
-    if (e.target === view && e.button === 0 && !document.pointerLockElement) {
+    if (
+      e.target === view &&
+      localStorage.getItem('hem47.fullscreen') === '1' &&
+      !document.fullscreenElement &&
+      !window.hem47
+    )
+      document.documentElement.requestFullscreen?.()?.catch(() => {})
+    if (prefs.capture && e.target === view && e.button === 0 && !document.pointerLockElement) {
       view.requestPointerLock?.()?.catch(() => {
         freeLook = true
       })
@@ -1766,9 +1792,36 @@ const body = embodiment(scene, camera),
 let phase = 0,
   gait = 0,
   glance = 0
+const shipper = launcher.preview ? procession(scene, life, locals) : null
 function frameLoop(now) {
+  if (launcher.blocked) {
+    if (!document.hidden) game.poll(0, launcher.menu)
+    if (launcher.preview && !document.hidden && (resizePending || (prefs.motion && now - last > 66))) {
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      const pan = Math.sin(now * 0.00012)
+      camera.position.set(-0.31 + 0.27 * pan, 1.53, 6.7 + 0.65 * pan)
+      camera.rotation.set(0.078, -0.13 + 0.055 * pan, 0)
+      wind.value = now * 0.001
+      shipper(dt)
+      life.update(dt, camera.position, 420, locals.roster)
+      fleetTraffic.update(dt)
+      locals.update(dt, camera.position)
+      tickClock(dt)
+      if (resizePending) applySize()
+      render()
+    } else if (!launcher.preview) {
+      last = now
+      if (resizePending) {
+        applySize()
+        render()
+      }
+    }
+    requestAnimationFrame(frameLoop)
+    return
+  }
   const [gx, gz] = game.poll(Math.max(0, Math.min(0.1, (now - last) / 1000)))
-  if (game.paused || document.hidden) {
+  if (launcher.blocked || game.paused || document.hidden) {
     last = now
     requestAnimationFrame(frameLoop)
     return
@@ -1779,6 +1832,7 @@ function frameLoop(now) {
   }
   const step = Math.max(0, Math.min(1, (now - last) / 1000))
   const inside = (game.state.inside = !ride.mounted && indoors(game.player))
+  launcher.tick(step)
   game.tick(step, !!(gx || gz || mx || mz || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD))
   if (!inside && animate && now - lastWind >= 65 && !document.hidden) {
     lastWind = now
@@ -1902,6 +1956,27 @@ function frameLoop(now) {
   }
   requestAnimationFrame(frameLoop)
 }
+view.tabIndex = -1
+launcher.ready({
+  game,
+  ride,
+  canvas: view,
+  render,
+  gpu: renderer.getContext().getParameter(renderer.getContext().VERSION),
+  clear() {
+    window.onblur()
+    stride.set(0, 0, 0)
+    last = performance.now()
+    dirty = true
+  },
+  apply() {
+    game.state.vi = prefs.vi
+    game.localize()
+    limit.checked = prefs.fps
+    freeLook = !prefs.capture || !view.requestPointerLock
+    dirty = resizePending = true
+  },
+})
 frameLoop(last)
 setTimeout(() => (document.querySelector('aside').style.opacity = 0), 6500)
 export { camera, renderer, scene }
