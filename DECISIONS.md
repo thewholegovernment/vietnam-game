@@ -87,3 +87,7 @@ Reserve the cross-alley setback before baking geometry. Compare penetration per 
 The title screen uses a disposable neighborhood. A one-use sessionStorage selection recreates the game from a specific IndexedDB record, keeping the existing simulation and ownership code shared. Browser and desktop profiles are independent. Transfer worlds explicitly with JSON. The purchase path requires a synchronous durable write, so retain a short-lived per-world journal until the IndexedDB transaction commits. See [LAUNCHER.md](LAUNCHER.md).
 
 Crouch defaults to C on foot. Left Ctrl remains optional because browsers may reserve Ctrl combinations even during pointer lock. Keep clutch and brake bindings while riding.
+
+## Keep the GLSL renderer and separate rain from surface water
+
+Retain WebGL 2 while custom shader hooks depend on its depth, instancing and lighting chunks. Adapter discovery does not select a WebGPU renderer. Share one static height texture across rain, wet materials and road reflections. Persist film and puddle levels per world. See [GRAPHICS.md](GRAPHICS.md).

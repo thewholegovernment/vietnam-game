@@ -1,3 +1,4 @@
+import { weatherMaterial } from './rain.js'
 import * as T from 'three'
 
 // Height and albedo share a sample so aggregate flecks and pits catch
@@ -178,5 +179,6 @@ export function finishConcrete(material, canvas, grit, erosion, r) {
  vec3 grad=sign(det)*(dFdx(relief)*ax+dFdy(relief)*ay);
  normal=normalize(normal-min(.0013/max(1e-8,abs(det)),2500.)*grad);`,
         )
+    weatherMaterial(s, 'wp', 0.52, 0.16)
   }
 }

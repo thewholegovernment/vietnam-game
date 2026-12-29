@@ -1,3 +1,4 @@
+import { weatherMaterial } from './rain.js'
 import * as T from 'three'
 import { packedMaterial } from './fleet.js'
 
@@ -120,6 +121,7 @@ export function roadFinish() {
    roughnessFactor=clamp(roughnessFactor+dirt*.42,.09,1.);
    #include <lights_physical_fragment>`,
       )
+    weatherMaterial(s, '(vec4(-vViewPosition,1.)*viewMatrix).xyz + cameraPosition', 0.59, 0.06)
   }
   return m
 }

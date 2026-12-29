@@ -4,7 +4,7 @@ import * as T from 'three'
 
 // Material coordinates are in metres, so tile sizes survive changes in lot width.
 function cladding(brick) {
-  const m = new T.MeshStandardMaterial({ roughness: brick ? 0.89 : 0.199, metalness: brick ? 0 : 0.09 })
+  const m = new T.MeshStandardMaterial({ roughness: brick ? 0.89 : 0.199, metalness: 0 })
   m.customProgramCacheKey = () => (brick ? 'exposedBrick' : 'patternedTile')
   m.onBeforeCompile = (s) => {
     s.vertexShader =
@@ -43,7 +43,7 @@ function cladding(brick) {
     s.fragmentShader = s.fragmentShader.replace(
       '#include <roughnessmap_fragment>',
       `#include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor+.032*h,.91,grout);`,
+    roughnessFactor=mix(roughnessFactor+.064*h,.91,grout);`,
     )
   }
   return m
@@ -132,6 +132,9 @@ export function homes({
   }
   function balcony(id, k, Y, w, bal, color) {
     const e = w / 2
+    // Folded drip cap with a dark reveal below the slab.
+    bar(0x596562, 0, Y + 0.175, bal + 0.013, w, 0.028, 0.053)
+    bar(0xb7b9ac, 0, Y + 0.193, bal + 0.019, w, 0.014, 0.067)
     if (id % 4 === 1) {
       for (let x = -e + 0.21; x < e - 0.12; x += 0.31) {
         bar(color, x, Y + 0.732, bal, 0.021, 0.9, 0.026)
