@@ -1,0 +1,11 @@
+# Kiến trúc HẺM 47
+
+Dự án một người chơi ở Unreal/Hem47. Không có JavaScript trong runtime. Đầu vào hiện tại là bản đồ Entry trống và AH47Mode đặt Khải ở điểm thức dậy. AH47Character dựng cảnh trong BeginPlay cho lần thử đầu. Không respawn nhiều pawn cho đến khi đưa tạo cảnh vào WorldSubsystem, tránh nhân đôi actor. Tách quản lý slot sang GameInstance khi chuyển level. Không cần World Partition cho đoạn đường 28 m. Đánh giá ISM và Level Instances theo cụm nhà trước khi bật HLOD hoặc World Partition.
+
+Shift.h là luật không phụ thuộc UE. Catalog.inl sinh theo thứ tự catalog.mjs, chỉ số đã dùng trong save v1 nên phải di trú nếu đổi thứ tự. Giá VND nguyên, xe cá nhân ID 2, biển thuộc hồ sơ. Buy thử thay đổi trên bản sao, chỉ đổi hình sau khi ghi thành công. Không tự động bán xe cũ. Available loại xe cá nhân và xe trưng bày, AI tương lai phải gọi nó. Phiên bản này chưa có AI. Không có cơ chế giao dịch nguyên tử cấp hệ thống tệp.
+
+Khải nhìn theo -Z của Three.js ở yaw 0. Tọa độ UE cm là (-100z,100x,100y), yaw âm theo độ. Xe nhìn +Z nên lưới xe cục bộ dùng (100z,-100x,100y), góc thế giới 180 trừ yaw theo độ. Không nhân 100 lần hai khi nhập. Thân xe và cụm Steering tách tại nửa chiều dài cơ sở tính bằng cm. Ba xe AirBlade, SH160 và SH350 đặt đèn trên thân. Camera không chứa lưới đèn. Xe đỗ có năm capsule. Khi lên xe, tắt va chạm đỗ và dùng sweep, chỉ cho thoát xuyên lấn theo pháp tuyến hướng ra. Đây là mô hình động học giới hạn cho đoạn đường phẳng.
+
+Mỗi tệp h47 chứa các tam giác không chỉ mục, 108 byte mỗi tam giác. Đỉnh là 9 float32 little endian gồm vị trí cm, pháp tuyến, RGB tuyến tính. Kênh đỏ âm đánh dấu sơn với giá trị -1-R. Mesh giải mã sang màu catalog, Blender khôi phục màu ban đầu. Không có UV, rig, kính trong suốt hoặc vật liệu gốc. Room và Street dùng các tam giác cố định để thử hình dáng. Đổi sang collision đơn giản riêng khi nhập tài sản thật. Cửa không gộp với Room. Tránh đặt thêm tường xuyên khung cửa.
+
+WeatherChanged và ShowOrder là sự kiện Blueprint. M_Asphalt nhận Wet, thay đổi màu và độ nhám. Chưa có che mưa, vũng nước hoặc Niagara. DX12 và TSR là cấu hình mục tiêu. Chưa bật ray tracing. Đo GPU trước khi chọn Lumen, VSM và Nanite. Dùng Git LFS cho tài sản lớn sau khi xác nhận quota và quyền phân phối. Chưa đổi cấu hình Git toàn kho.

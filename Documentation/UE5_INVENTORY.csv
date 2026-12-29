@@ -1,0 +1,469 @@
+path,bytes,sha256,static imports,exports or sections
+.github/ISSUE_TEMPLATE/task.md,402,99a26673d4955088f13f0d3ceda3117d56e6c43bbf188e770ae828c25665f82e,,Player outcome or reproduction / Coordination / Scope and acceptance
+.github/pull_request_template.md,552,e196f04610ad0a854db4b627611f20f4c554851a460e189d174615831c03458b,,Purpose / Coordination / Evidence / Review
+.github/workflows/collaboration.yml,1114,6c73f4358acfc5801eccf021cd55184bae21f48f159ecc4344565876486512aa,,
+.github/workflows/launcher-release.yml,1660,94c131e0af55526a21933934e33107e590b422214beae26e519cb174b5797a75,,
+.github/workflows/publish-game.yml,2829,607f5dac0ebe9cf87d2a70c7eb12240d848059ad15d750b454ed12d9505988e0,,
+.gitignore,58,e5f6d9e34a369fd12e407b6ac1d639142a4a36538e79b2bdf0df05a44648f4c7,,
+AGENTS.md,1713,f06864c34eae509fe8f9fcb19d138b4fd9c9772a1ab06adcbd3e0e914df78a74,,Hẻm 47 agent instructions
+ARCHITECTURE.md,2823,0f493e6f76a9e28dc9fccb776732a1da9949d45788a1d6be3ddb54833905632f,,Where changes belong / Model resources and motorcycle ownership / GPU and surface water
+ASSET_LICENSES.md,2153,a49ddcb03c4452defbc2f22f1d0f9a19eb9825269aeebb22cc74e65d72df1991,,Hẻm 47 · Nguồn mô hình và quyền sử dụng
+BIKES.md,4335,1e668d4996d80af22aa46e94427beaf6a9afe15b082d9b9ce54e3fa0e6694822,,Hẻm 47 motorbikes / Geometry and rendering / Riding the Dream
+CHARACTERS.md,10127,a30a8a1bad2367f827c8a34c51b302bb833f114bc8a63abb2298d29e153753a4,,Character studio and population / Geometry and motion / Limits / Checks / Studio captures / Clothing in Gò Vấp / Reviewing a stride
+COLLISION.md,7376,779d48ff9d587c2c797a20edb63ff441b6c16f0d7a4e24e93242617538034035,,Va chạm trong Hẻm 47 / Đơn vị và nguyên nhân / Cách tích hợp / Xe máy và xe lớn / Gỡ lỗi / Kiểm tra / Đo truy vấn tĩnh / Giới hạn và hướng tiếp theo
+CONTRIBUTING.md,3062,77316b1e9e4ba66e3e3f0a2b780ce774cd4f0017e01ddabf44339b86c763e424,,Working together / Claim a task / Start clean / Complete a routine change / Recovery
+DECISIONS.md,7185,0d9ab7e28a96d73ad7af392c5a464c0d2b340c72958c18101f0be72179b6c945,,"Decisions / One integration branch / Keep shared behavior under one implementation / Character pipeline remains open / Share stride timing across character rigs / Temporary keys and cold starts / Numbered pickup tickets / City services and work progression / Collision units and ownership / H47 MOTOR / On-foot movement / Traffic officers / Shared lot boundaries, contact recovery and through lanes / Share the HẺM 47 launcher across web, PWA and desktop / Keep the GLSL renderer and separate rain from surface water"
+GRAPHICS.md,6801,fd010eb27d85dcc982ff74be0c66e3f27b9089c19ea28b00da44b2b5a5806794,,HẺM 47 · Đồ họa và nước mưa / Cách thử / Kiến trúc / Kiểm thử lặp lại
+H47-MOTOR.md,8163,f1597a742d1e493ce7ce6fc55cd05a63955267fb5db0b853cf257448d947d924,,H47 MOTOR · Hướng dẫn kỹ thuật / Danh mục và ưu tiên / Vòng đời / Đèn và kiểm tra / Giới hạn / Số đo trong môi trường phát triển / Phạm vi kiểm thử đã chạy
+KNOWN_ISSUES.md,830,8b11be6039b0dad0347a4d8ba24a68f862779cf25a08444c2e3a97e6d921c51c,,Regression watchlist
+LAUNCHER.md,7080,e85d6307ff7b6f8fcf07b4bfac954e2e67d8d1638e122459b2f7c97f357b98f1,,HẺM 47 · Trình khởi động / Chạy và đóng gói / Chơi và lưu / Điều khiển và hình ảnh / Kiểm tra
+NEIGHBORS.md,17047,a288ee5634b5b863690060972dfbc607f1cfc5d4c5b0f6498a0ebab836d7b2eb,,A day in Hẻm 47 / Implementation and limits / Checks / Residents of Hẻm 47 / How it works / Reproducing the checks / Reference and scope / Measurements / Familiar faces and sound / Watching street behavior / Courier relationships and deliveries / Watch the first week / Trúc’s sewing window / Street and landing captures / Life through the open doors
+PERFORMANCE.md,8270,593372548f2e5d1b6bfbf12fc6f94e95a03a494e9a380a6a4320ec63e85c7173,,Hẻm 47 rendering and diagnostics / Laptop and frame pacing / Older laptop checks / Measurement / Where the savings come from / Timing and visual checks
+README.md,23011,c69ff35a402ff0bf4b808c98083cb7f92b21c9805519b5861277d07ca9eed871,,"HẺM 47 · Gò Vấp / H47 MOTOR / Jobs, health and traffic / Nguyễn Kiệm and Hẻm 182 / Southern Vietnam photo studies / Rendering and verification / Close-range inspection / Residents / Courier day / World interactions / Đồ họa và thời tiết"
+ROADMAP.md,957,0c6ce5c4274b4190b39a9b6b939139dd8d88e0d4cf29b22145572c7a49d070dc,,Planning
+VISION.md,975,52f1e2661c54092755301c46619f56a769f15519bffee8e3a5887f51035bceda,,A playable day in Gò Vấp
+WORLD-REALISM.md,4580,c53ac69934094123f6d85dd9c25cf4110963d852bf3fde6145a6db335c95ed78,,"Hẻm 47 – cửa phòng, giao thông và sinh hoạt / Phòng 201 / Đường Nguyễn Kiệm / Gỡ xe / Nhân vật và nội thất / Thử lại"
+alley-animals.js,6661,d7d083aa3c1bd6d0e1b49cbec968116fc9cf912714698a77d4abcfa29e125961,./companion.js / ./street-props.js / three,pets
+alley-life.js,10943,9dbc2eac36034433436e37386cea6166e12b4eb1e68cef4721531c6ffbf77483,./alley-animals.js / ./cast.js / ./daily.mjs / ./evening.js / ./garage.mjs / ./street-props.js / three,alleyLife
+anatomy.js,9839,44f8ef2a9cbc1907cb942195f6c914ae6f0bd0a221717b1f01b083550fc105e2,three,loft / dressLimb / handMesh / footwear / footTravel / footLift / skeleton
+asset-inspector.js,5340,ffe8c170750b8d2d367e0cd91e4ecf4b75310d36309ea3e3801a5dc618bd545f,./catalog.mjs / three,assetInspector
+assets.js,2272,a5add028b4bd6fc104b123d1fd38598ab46ef82239223080caef9c7e652f20ef,three / three/addons/loaders/GLTFLoader.js / three/addons/utils/SkeletonUtils.js,disposeAsset / Assets
+avenue.js,14872,7275df3c44fcf8b73cd527652c9077c5f39996e619a10ffc203df9334207981c,./network.mjs / three,avenue
+bike-body.mjs,2674,19cdc41ec35d8b3690f64e7bb12abed40f76d8d2c52e8e9151c6cbd40c2807a5,./catalog.mjs / ./collision.mjs,trafficNames / bikeHit / clearOf / parkedSections
+bike-keys.mjs,2784,a8cbc72b6fa0741313e0a9a472ac709b13a5173e85f17db314bf339afd7188a1,./ownership.mjs,tag / unlocked / returnBikes / scatter / assignOwners / keyTarget
+bike-worker.js,546,f6f1d54c3dca99ab84d25177e34a4352bc74633361bc449486a0d083de8231a1,./fleet.js,
+bikes.js,5788,82732ff6d70a739105f637833b8c77c0b41c7f8b579b26491c530cc9e9ca90c8,./fleet.js / ./patina.js / ./plate.js / ./street-lod.js / three,motorcycles
+block-life.js,8451,c51ca10d68bc4eede4f3ff8ac5970c00e7ed31ad4e5325ba658d3a152f2c824a,./alley-life.js / ./bike-keys.mjs / ./cast.js / ./population.mjs / ./rain.js / ./routines.mjs / ./surface.mjs / ./ties.mjs / three,districtLife
+botany.js,5025,3481e1a57511a1b29d2802eca01ad7abe91f461868aa18ea1385825e92396e12,three,leafAtlas / bladeMesh
+boulevard.js,22408,16c61d43a25e1a88ed0758cce7c627e543da458961607dcec30562227a501895,./drive.mjs / ./services.mjs / three,boulevard
+bounce.js,8981,5b42135acb7d6d085b918e4604fb2be3669c288181e612fd7c6614fe6f3aaf0c,./evening.js / three,bake
+building.mjs,1167,814f1b19e175ad6e09a02e991c227019483b5e1c5ad7412882e8da18d87243ca,,centre / wake / indoors / height / passage / mattress / restAnchors
+career.mjs,599,f85a2a79bde5db9cc777d7d6f4bedbe9c583870f87f816835435f7d09bfc5ff6,,trades / level / switchWork / assignTrade
+cargo.js,1411,1f21bf068939324dead729f437ad4af86d53d11e01fc5ab4fa72c27b41487132,./fleet.js / ./tailoring.js / three,cargo
+cast.js,7979,0527f30395deaaf5a12cab2c66d51bd0e98e495a840a4f126ae4ffb9f7451eda,./evening.js / ./lab/actor.js / ./lab/motion.js / ./local-model.js / ./wardrobe.mjs / three,modern / prepareCast / releaseCloseups / movingPerson / staffedPerson / trafficCrew
+catalog.mjs,4300,c60fdd048cfa741c526000dc76cba5d784090251ce7a83d6e87f44150c21a92f,,fleet / specs / profiles / registration / catalog
+check-alley-life.mjs,4791,350164a877a151db8c45fd2855afc220040864a60af7499fd09b5d89ed16eedf,./alley-life.js / ./daily.mjs / ./evening.js / three,
+check-alterations.mjs,2458,c4cd104fc12558c4f07ca91d6f2ee6bd781f7e17b4459e8f8036a75e21ffc185,./day.mjs / ./routines.mjs / ./tenant.mjs / ./ties.mjs,
+check-anatomy.mjs,3481,1b4dc5bbca86fc0c9d2f79cea58066fbd330efebfa65ac030c5afc295d75dd1f,./anatomy.js / ./local-model.js / ./routines.mjs / three,
+check-articulation.mjs,3283,4e4533dd93b935e6301ef0227ebe5fe0c57b1f62e29762e42c07635a21735d7b,/catalog.mjs / /dream.js / /evening.js / /fleet.js / playwright-core,
+check-bike-keys.mjs,4769,60b1ed73af85422cb7fb153ca24b4c4a6f6a2c8979dd74c0585da704e32e1c15,./bike-keys.mjs / playwright-core,
+check-bikes.mjs,1739,1fc9dc3a99df5edb7e70180f77b0cbbac8b71ffd1e341da4f34fbed388d4dd5b,./fleet.js / three,
+check-break.mjs,1011,5f2ade8be234fd80117973c91e409afc24f0ff9c1e352c404c3130747e496643,./day.mjs / ./seated.mjs,
+check-cast-ui.mjs,1737,b24e55bb478e1293ee1953cb179cf95793d131175f69ec583f14cdd30830481e,playwright-core,
+check-cast.mjs,2250,82ac4e725fab6b128a0ac69909b2cd3ceef774967d7a96d36bbefdde956ffc9a,./cast.js / ./quality.js / ./routines.mjs / three,
+check-city-play.mjs,5786,cddd523f41fc04d408ea304bb0d0b207caf5dca9c390188178973a3879c2411d,/missions.mjs / playwright-core,
+check-city.mjs,5962,64bb17db23b5ee67503e60c55e952e6a6d42edcc4b148cfc76611157499c801f,./career.mjs / ./day.mjs / ./health.mjs / ./missions.mjs / ./network.mjs / ./rest.mjs / ./road-fleet.js / ./road-signals.js / ./services.mjs / ./signals.mjs / three,
+check-clearance.mjs,4003,49f0575a1bc5b84ff021c58dc0fce6e6da5061d281ea0c82ca1e8388043c9917,/building.mjs / playwright-core,
+check-clock.mjs,3309,6bbe6c1838576dc8c09f2f71869971e88eca8747a0fa67247d901d5033739f70,playwright-core,
+check-collision-play.mjs,5311,41370509e5e85cb279a00ccd24f01294bf52febe7d5f3153a55839ed7b2c028d,/bike-body.mjs / /building.mjs / /collision-view.js / /collision.mjs / /network.mjs / playwright-core,
+check-collision.mjs,4553,11cbb4926179709b98f4487a5e0c3144067ed139a0cecb61e9b20b3e2ca51fc4,./bike-body.mjs / ./collision.mjs / ./drive.mjs / ./fleet.js / ./solid-geometry.mjs / three,
+check-courier-trust.mjs,1692,27239bf53820942ca3af775f6c559fcddbee5b8e6e472b69a711d6b029c834d1,./building.mjs / ./courier-trust.mjs / ./day.mjs / ./missions.mjs / ./ties.mjs,
+check-curbs.mjs,3044,aa973de89ae783b389e62a3a4f517b875839db1e51ab2cee48e769e17646ae8d,./drive.mjs / ./surface.mjs / playwright-core,
+check-day.mjs,5310,8016650649026aca4a1e0e9c09fe4d2fe796a59f523e6ea1690e99f9ef069d5a,./missions.mjs / /garage.mjs / /tickets.mjs / playwright-core,
+check-daylife.mjs,3813,7670af7b5e9467debecd7fbf13be21c109f04d8a10f9c1c3f160d5c0a8598dd3,playwright-core,
+check-dining.mjs,3919,044a69a888028709ca801edfae6efd584d7730951ba363679da7ad6a42d962c5,playwright-core,
+check-dispatch.mjs,1680,e62c57a060e92716349f922803b79ca5cc7d56993cce9706fa107d562871bb33,./day.mjs / ./missions.mjs,
+check-dress-street.mjs,3526,dad3142302ec2a3ca939cebbd12d9e1402902d9c441ae98ccef05b905ad2e412,playwright-core,
+check-drive.mjs,2743,ed25f7efde24ecfec5d57fb3d1bda4b765c7c7306568033cc2d05f6fb4ec3be8,./bike-body.mjs / ./drive.mjs,
+check-east.mjs,1875,ed47e09a494ba7cd1c13c3329e085818a769c772a5cf8819f021096be2a7889b,playwright-core,
+check-embodiment.mjs,3336,7d2fe3773858b6b547402d7cae6ff0a0149ddc361e0dedb5d89b0e89f371ff12,./building.mjs / /missions.mjs / /tickets.mjs / playwright-core,
+check-first-run.mjs,15092,587ff32db79727b83a73b76fec5a08b78ae0950a0d303e2fb5801b54c66eda47,playwright-core,
+check-flow.mjs,4167,1dd546a0c819a306c445a58d0ae4f1e64b5ddaddc76748e7a2b8572a30f9a2b7,/node_modules/three/build/three.module.js / /population.mjs / /rain.js / /traffic.js / playwright-core,
+check-food.mjs,2960,90467a0656178841faa33ff63cfa5dc91a0c3ff987bb8b911e77acce0cf7ba5b,playwright-core,
+check-gpu.mjs,2588,cb1b20d57a4634c6a54d1c6e938b6e30daa419ee9c942dc4688c06bdd1fa7d0c,/graphics.js / /light.js / /node_modules/three/build/three.module.js / /rain.js / playwright-core,
+check-handling.mjs,2315,70a1a13d16d1b8a0a52bfe4d9440dd3c6aaaf7606e2a428e06fed53976c7172c,./course.mjs / ./handling.mjs,
+check-homes.mjs,2993,173252f7dbd2e549722ff4608aba94810d5e08dfd9bec21edc4ee83ead723db0,/domestic.mjs / playwright-core,
+check-households.mjs,2269,ed0c7d71002779e3a58729d3bb3e3b1ef88936cc019db453d377daade19ca315,./day.mjs / ./domestic.mjs / ./routines.mjs / ./ties.mjs,
+check-hydrology.mjs,1082,76952e5c469fc93b1795469a9d5645a1eac3591e9ee9968bbd4d903ae358f88d,./hydrology.mjs / three,
+check-journey.mjs,4917,9a467762d6b40d328396b8a7d603cdd6fa3424a035a3adc0c926f585d00ac5bd,playwright-core,
+check-lab.mjs,1139,dc37d69ce150f5f251d8d9278ee358dc29fe027e67d849553a746daa6d5748a3,playwright-core,
+check-landing.mjs,2630,9df233d157724af60cb59b383ebb11f7c1883c30ae9cc4cd3618199b888371b2,/missions.mjs / /tickets.mjs / playwright-core,
+check-launcher.mjs,2816,8c34dbd5ae8bc865ad97f06ca54a8b789ed4b9f0743b8d6103365dd1668c139e,playwright-core,
+check-life.mjs,4366,e053e32701e0b447595b4fa11804125fdf7e280e3683b101061fa98986929bf9,playwright-core,
+check-market.mjs,4210,c64d49b00b796fbfd038aa60ed81ce3db6b28db5f5da890acae93a5089cd56d5,playwright-core,
+check-masonry.mjs,1410,5b928a8b1ed1d3d8f86e5e557a5b81fa24cfc4e8e32a76d593409029e0d39f2c,./renovation.js / three,
+check-motor-play.mjs,5420,30206383c5950522c92addec67f8cf79bd3990211ea2ab865243bb6ded896036,playwright-core,
+check-motor.mjs,3885,92d0b7438256c760e7a22723ad5bd6fdeaea6867fee67d00c4c96eef772c0857,./assets.js / ./bike-keys.mjs / ./catalog.mjs / ./companion.js / ./day.mjs / ./dream.js / ./fleet.js / ./ownership.mjs / ./plate.js / ./save.mjs / three,
+check-neighbors.mjs,5552,08614fd73a48700817c0b256641c6f31de4fe8d0a0daf5d11ab132d40262af3c,playwright-core,
+check-network.mjs,2124,5c0d2531cf1323b5cb3aa75306819bf96f17b1e2ca48e7e0f616fefcdc5adb27,./day.mjs / ./drive.mjs / ./missions.mjs / ./network.mjs,
+check-outfits.mjs,2096,957f8f6d76d72cf12c18aee645a9580edf29a1e53e79e050f97a07e79b83255b,./local-model.js / ./people.js / ./road-users.mjs / ./routines.mjs / ./wardrobe.mjs / three,
+check-pacing.mjs,1433,9d3fffe1586143a1297dc6ed07e780abfd51c47ee9452e234258687995050d9e,./pacing.mjs,
+check-population.mjs,2051,745a3e8895c665997b945b2b6ad28ade623bee29d4e19e0e6b10e93496f97664,./population.mjs / ./routines.mjs / three,
+check-quality.mjs,1659,c325b5d29793960c1124948ada29f14b4cdfccbb53055b142d664cfcb9a61051,playwright-core,
+check-rain.mjs,4750,75c059ce330ba5976a96ee0b78f2e05f8110a2781a4527a06d03e65b61d3340f,/building.mjs / playwright-core,
+check-renovation.mjs,6074,701e5ef03d24fc0ae8ee87991f64cc65aaa856165ea830be62214926d2a06f12,playwright-core,
+check-residents.mjs,2211,d00958eeb062d579265c1635b5ea3bbd86c13b700e4bdbcb7f481d96f7cc31b5,playwright-core,
+check-resize.mjs,2050,890b51537e6980e3c6db29d60f31e19ed90cfdb9c79d4db420a25173fa9b4dd6,playwright-core,
+check-rest-poses.mjs,1598,83344e046b06b7149d282b83913f054dfedd79a6df9b9d33fa35fbf94fddfdaf,./building.mjs / ./reclining.js / three,
+check-ride.mjs,3137,1c86e94dd57ff177395667f0fb479d83ffefcfdb54838a7d8aa26a9bdf5b3531,playwright-core,
+check-routines.mjs,2436,0cd337112b03b4ee3ec5ed04a7b70cf9725351d89174c4a556dab30a22301dd0,./routines.mjs / ./world-time.mjs,
+check-shell.mjs,2546,a72a4129d10e31ff32ccc9ba8c1270606457ebdf93568afdbd5ed0e09ea2a34a,/launcher.js / /worlds.mjs / playwright-core,
+check-shift-perf.mjs,1424,898caa4314f152c9b733ed4ea83b8a9668bf88581675b65e8568c150908382ce,playwright-core,
+check-shift.mjs,3150,7d71fc8b41a009dbb67bc3d8ee27b5b6a0566698d303a337fbe3508c362cd350,playwright-core,
+check-simulation.mjs,1851,e30630baad914c087aea2f7479bd5f046f313051e9de9b5c86a2f493c6726041,./day.mjs / ./drive.mjs / ./garage.mjs / ./missions.mjs,
+check-sky.mjs,2741,c63533144cb044d6d90590689548fbaa3b82a0acc1670acea73eca307711b869,playwright-core,
+check-speed.mjs,1686,50d0015aa5d5ac03bc138d08e5479057f56e5f613b14cfdddc1fdaf10b1b4633,./drive.mjs / ./garage.mjs,
+check-stance.mjs,2429,260a641a1ea0a0ce2c7518c2a14fb211d1f50bb471c1a379e9c185cce826e98d,playwright-core,
+check-street-audio.mjs,2016,c4d818dec0049c51dc3bc13a0f16de516632755d806743064df233451e14bf72,/street-audio.js / playwright-core,
+check-street-cost.mjs,3620,c70de0ad466c0ea61f78f3839cd6c69e2ca5ed770340e06e1db4a1addb4fdc85,playwright-core,
+check-street-life.mjs,3284,0b8a572f988efdb2cea68eb22d0e4466a30bbe74e021a92dd116479e55b4abe6,playwright-core,
+check-street.mjs,2531,222eec6b555a2fbbccec902268ec7b8f115d0d69085a1360762d0dc0e2769b15,playwright-core,
+check-tenant.mjs,2532,599b7d4e39eeef4e57956e3bf8835741565091477e76a46c98b6763ff68e6bf6,./day.mjs / ./routines.mjs / ./tenant.mjs / ./ties.mjs,
+check-tickets.mjs,938,dd7a8f8abf0534b2cb997e4ea6251d328875d17d39718ff0610014b89d5a44bd,./tickets.mjs,
+check-ties.mjs,1727,1b2d60cb8f7abb52ac6dc5db491308241e6b952b0fba2a07e959a98aa34ae0fd,./day.mjs / ./missions.mjs / ./routines.mjs / ./seated.mjs / ./ties.mjs,
+check-traffic-models.mjs,2609,7b90e941f16ec3fdf9086bd687248303010211dc3cbb01802c8784d7e64cb4a4,/node_modules/three/build/three.module.js / /people.js / /street-lod.js / playwright-core,
+check-tropical.mjs,2667,da0e4600e283affaf419d542cb7fadec196435cef63ae01daac0333233892513,playwright-core,
+check-wardrobe.mjs,2052,d14279460e477ae609daeb3bae0e9493af2387077e269224212ed63344726c89,playwright-core,
+check-wear.mjs,1118,7bbbddb1addecb94b6f805224f17428b059453e9172dd816af1272ef19ade944,playwright-core,
+check-worlds.mjs,2735,a193b4ddb424292788a9f6f4bd9db707e60e9fe418ba64cd298ac724daa5772a,/procession.js / /worlds.mjs / playwright-core,
+check.mjs,1645,862bb8cc7bc2ee7768fa60f8397bff05d4bad1bf8f4e740d90eab82ff45f6e58,playwright-core,
+cockpit.js,2555,94e57071e19c75d53703a292d2e65a200c9f05bd68cc254ab8b218a084a6cf70,./anatomy.js / ./fleet.js / ./tailoring.js / three,cockpit
+collision-view.js,7186,88a995200a597369176e3a9f7cf30870eb21159c496a05280c109ea5ff5d5f2e,./asset-inspector.js / ./bike-body.mjs / ./building.mjs / ./collision.mjs / ./services.mjs / ./surface.mjs / three,collisionView / doorwayHit
+collision.mjs,5514,f6e4148046b9a584f5fa8d4378f6a4faf846d9a440aa9a030d964e291f36a5d3,,playerBody / radius / shape / contact / Grid / walk / Stance
+companion.js,9157,ad319eafb445866d3e0c82a1a3920769dbb810689a9bb6177fa18b51a78cfad4,three,companion
+courier-trust.mjs,2386,b1435758ba7e1880ef73fc41488b6b894f638109824daa32b0673af5059445c4,./economy.mjs / ./ties.mjs,quote / settle / standing / instructions
+courier.css,18650,1da5a46063a17300e62e4407d3932f8739c23f049567bae5eea40f7de14390df,,
+courier.js,51793,2a501e92de455e15e97ac5f5457242aabc5f18ea6dc1c36c432854582e6545a1,./bike-keys.mjs / ./building.mjs / ./career.mjs / ./cargo.js / ./courier-trust.mjs / ./day.mjs / ./dining.js / ./feedback.js / ./garage.mjs / ./health.mjs / ./hud.js / ./input.js / ./inventory.mjs / ./language.mjs / ./launcher.js / ./missions.mjs / ./motion.js / ./motor-shop.js / ./neighborhood.js / ./network.mjs / ./platform.js / ./reclining.js / ./rental.js / ./rest.mjs / ./ride-settings.js / ./save.mjs / ./seated.mjs / ./services.mjs / ./tickets.mjs / ./ties.mjs / ./worlds.mjs,courier
+course.html,3632,a36524e221fd11208dcb999f82de2c38c6eb63805904bfe615787a2ca861ea2e,./course.mjs / ./handling.mjs / ./ride-settings.js,
+course.mjs,2090,7e34b656fdf9cb22036772d1f16b75e527f29f5d993d07bb76a98d282f237444,./drive.mjs / ./garage.mjs,courses / course
+cover.jpg,221557,c042a31b379d635d45de5fe672c114b62abc731b9d9d1e043281bf2e549ac84f,,
+crowd.html,3184,65674e19bab2d7d99b5c5352a126220406de5e47b957e2bf20bf022c74760cf7,,
+daily.mjs,5942,9a3f62733347269e19dfe14438709f1442420dd11a6fcb46bc353d768cb775ff,,diary / occasion / curb / dismissal / schoolDay / stalls / schoolTrip
+day.mjs,942,91506833f8fe61f51cd92a2141ee51edc20cf23d57efafccaef8ef53b901d8b6,./economy.mjs / ./inventory.mjs / ./needs.mjs / ./world-time.mjs,fresh / sleep
+desktop/icon.ico,100577,5604d89681acb2f64d47a984a5e2589e6d8d62433eb3ac3599775fd69f87c64b,,
+desktop/main.cjs,3715,37aedcca8d10a2e0d72528b42bb8e7d5864701f57eace35ce88e0d72029e6ffd,,
+desktop/package-lock.json,127543,0840829ed109595bd59dd0d4dd590a5026fdccab8e8fcaa34b0c589c40b6d607,,
+desktop/package.json,735,68f1bc733938567709914060f9b948c01d66e7869eddcbfb6a5b26774a3b41fc,,
+desktop/preload.cjs,358,55ff88dde6a65e27a8d5ed396973479a396b69bcf2e134d0c669e265ba76e310,,
+diner.js,6649,f711eea0f8c14090b3bbfb11e8dff22e5a1c1f401000df6592b40c48aa1d153b,./anatomy.js / ./evening.js / ./fleet.js / ./held-food.js / ./motion.js / ./portrait.js / ./tailoring.js / three,diner
+dining.js,3242,bfbb27624cab87a7a45c569928e921e0832e09824333813d01b4e7eb77adac8f,./diner.js / ./feedback.js / ./motion.js / ./seated-camera.js / ./seated.mjs,dining
+docs/.nojekyll,0,e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855,,
+docs/assets/0-CYTzp0am.bin,805060,19283432db45d80280f50decec58edcf791768a71cbbbfa6ba1e8fbf366e8d03,,
+docs/assets/1-BQVBNW1L.bin,801856,ca59e3480d34ccf5d4b7dbe899b743243ca4bdcf263c993e0442dd8e1ee58538,,
+docs/assets/2-D3g2L6bz.bin,814476,dadd4a077b712f7d6a246e52c70fc0385561c4848d93b3bdcfd9ad4a0ad32d18,,
+docs/assets/3-C19i8yuc.bin,810508,96f5b9ffc9d5362b8ae6ad42b04cb0b601300258ad8f9c8ffeb18bee46af0454,,
+docs/assets/4-CAOeeE7b.bin,814356,5ceeaf83d5e6e4c96ce3ef4365478cc36ae242cf2909ac3313b0ea27d64eb87a,,
+docs/assets/5-C-IPLGR5.bin,807820,9582d5c790ec9820c7f3b9cfb08b20a26506d74d17b00dc477baa2e750ef7a65,,
+docs/assets/BufferGeometryUtils-DMNtjXQb.js,212059,293e5081b75176c4addaada09821b1bbb1cb7ba7a86c5df856b0bd53b5fcc72a,,
+docs/assets/actor-CgAoDnb8.js,15998,01e669d0bda284c5bc022d7d9b6ecb0d5f82299b7462f297f8ab85c12fe8112a,,
+docs/assets/bike-worker-liqQb6Qa.js,168540,5780dd8b1a60e2ed8835dd7c78a3f8f2c74e18499957a7077642f64c7f7ab640,,
+docs/assets/far0-BP5KN4Fw.bin,85916,b553facc851ba092ec02aeabe9f59a4dbd7e2de840d259db077b6ef317e05297,,
+docs/assets/far1-Dx_26GXL.bin,78936,a2331481f281d807de4d3c444b38cad294107b69a2532147b879cb8593cb73bd,,
+docs/assets/far2-D8ga3XIt.bin,83876,b84fd10dd07b611dc1b7480062d035552a79ad03217d2d7035c1accb8c70529f,,
+docs/assets/far3-L_cV58pN.bin,88870,b26b66c21a3cf88fda5b76c37df18455ec063ba052dcbf0ecdb463f64d3cdb6d,,
+docs/assets/far4-BX_ENmjO.bin,78900,8dc180cfbcaa353cdd1b75ce930c84290be1baca2dba320a27bdb2dd1ffa9ff1,,
+docs/assets/far5-x6wEwqEH.bin,84140,d72481b2ee09a25253700ac714f97f46afadebde7dbbce17030a3616a9ea420e,,
+docs/assets/fleet-BzQMAwsS.js,16900,aa6cd9ea503500553e8eb4a5b3044da4b49481be6a17d7f135aa68e19d6e33bb,,
+docs/assets/inspection-B3rP-Wrz.js,3343,d420d0f1aaf6c9ce5bfa9ccfb2d37b1af8dfb7d04b7229231f38857569893d44,,
+docs/assets/light-DU-5HiNb.js,57938,df2a642e8590bf11e44aaa3959cbd755a0024e8f3dfd4c1559de1d3c6a331ed3,,
+docs/assets/local-model-BgRLrg74.js,67995,97e7c96a80ed97b4eb316fe810e1a2cd0086114d42c81e96fd1c09dbb0b15679,,
+docs/assets/main-DW_bSKLi.js,256402,ca6a8684625e7cca9744e3699bbf341b2378f1bf14901a92ef8891dc764d75a4,,
+docs/assets/main-DhGJDE4c.css,13817,d651bbcb4a53f1e747950b0f45d2306bf647caedc0ddfc4a5e664f9d3cb1bbb5,,
+docs/assets/motion-ClP-INao.js,4828,483346af05978190c46659aacfee62d4ad2b44d4b9ec41889e19f2e0a0040693,,
+docs/assets/patina-BMY3h6Us.js,3659,3d9b3bbd49eb6e620aef23fbd91c87645cc6d38ee14257173913dc00f574d062,,
+docs/assets/residents-3aoBpUuW.js,4356,92d9fffa4997e75935e9789fdc73471ebd3c0a891a142fa457ca86eabdbd0734,,
+docs/assets/rider-worker-0sNo0AU1.js,194935,7e7e8a10935876f84f986f630306b86fe066386d7a29a80a5d4b9b6e4a4eb50e,,
+docs/assets/street-kK70xON1.mp3,170283,3e31dc59b8656d0c4e5a68a642034fac8f707868bf67f38bc45617b05ecd164a,,
+docs/assets/street0-Ce1rYuRb.bin,198146,4212b5fabf8c193cfb830cc073c5b33f3aa5fc3992f3b9f4372a9495f027a6a8,,
+docs/assets/street1-B5QrM-WL.bin,182088,e96bf197f229ab1ada95967a46d570873632ef402a4e80073653bc14fb3972b0,,
+docs/assets/street2-CnD5z5pE.bin,192968,ea9f19d9eb26041f356cd95a731e968d1b25ed3649d1b73144780cd583e69fe8,,
+docs/assets/street3-DPYk1BSh.bin,203218,aec155748a367e9e82c994a6f46804d792be52f7ab7f9bffb63832745ca6eda6,,
+docs/assets/street4-CHCgHLrg.bin,183126,917fba696d38a36ed0fd93281c13c8737f5179a88a0e85c207cc332eaf8e6899,,
+docs/assets/street5-CkjTMJl0.bin,194420,711a8e7d4629e622a81059e46590ee68d43ce2c7362edd55c39ab9d29b0d7fcc,,
+docs/assets/three.module-DLz5zpmN.js,318456,476f680d03dcaa762c00739a0decfac2d65401ca1f3b484996223d650373b235,,
+docs/index.html,3238,94785dacbb18f7c675937217b012ffa95ba7091475e69b0196dd968dfb95d890,,
+docs/inspection.html,863,06c8c36a0a85c40a825d2a41f2bc7bcd96fc814d4cd3eaf93d0d0dfcadcf1c29,,
+docs/residents.html,1644,74d3a442f0bc500f0fa063bc5e7bb2df2b87c79de6afa33b5f7d1b41b1442bd6,,
+docs/study/assets/0-CYTzp0am.bin,805060,19283432db45d80280f50decec58edcf791768a71cbbbfa6ba1e8fbf366e8d03,,
+docs/study/assets/1-BQVBNW1L.bin,801856,ca59e3480d34ccf5d4b7dbe899b743243ca4bdcf263c993e0442dd8e1ee58538,,
+docs/study/assets/2-D3g2L6bz.bin,814476,dadd4a077b712f7d6a246e52c70fc0385561c4848d93b3bdcfd9ad4a0ad32d18,,
+docs/study/assets/3-C19i8yuc.bin,810508,96f5b9ffc9d5362b8ae6ad42b04cb0b601300258ad8f9c8ffeb18bee46af0454,,
+docs/study/assets/4-CAOeeE7b.bin,814356,5ceeaf83d5e6e4c96ce3ef4365478cc36ae242cf2909ac3313b0ea27d64eb87a,,
+docs/study/assets/5-C-IPLGR5.bin,807820,9582d5c790ec9820c7f3b9cfb08b20a26506d74d17b00dc477baa2e750ef7a65,,
+docs/study/assets/crowd-pETxlS5c.js,4407,0d7f50585834d02d0ae138d8cab5a588561023076239fa05a765feabebef5dd5,,
+docs/study/assets/far0-BP5KN4Fw.bin,85916,b553facc851ba092ec02aeabe9f59a4dbd7e2de840d259db077b6ef317e05297,,
+docs/study/assets/far1-Dx_26GXL.bin,78936,a2331481f281d807de4d3c444b38cad294107b69a2532147b879cb8593cb73bd,,
+docs/study/assets/far2-D8ga3XIt.bin,83876,b84fd10dd07b611dc1b7480062d035552a79ad03217d2d7035c1accb8c70529f,,
+docs/study/assets/far3-L_cV58pN.bin,88870,b26b66c21a3cf88fda5b76c37df18455ec063ba052dcbf0ecdb463f64d3cdb6d,,
+docs/study/assets/far4-BX_ENmjO.bin,78900,8dc180cfbcaa353cdd1b75ce930c84290be1baca2dba320a27bdb2dd1ffa9ff1,,
+docs/study/assets/far5-x6wEwqEH.bin,84140,d72481b2ee09a25253700ac714f97f46afadebde7dbbce17030a3616a9ea420e,,
+docs/study/assets/lab-DBBufGAu.js,5902,06a447899ec2847d1e19b5a6f74f55afc61b5e93d78b993440f81dd854b0ce4f,,
+docs/study/assets/light-BjgfAtNC.js,611374,88bf05c5971c6e2060ce8550bab0cc5312478b35ac7a86a1a942c456483a7129,,
+docs/study/assets/street0-Ce1rYuRb.bin,198146,4212b5fabf8c193cfb830cc073c5b33f3aa5fc3992f3b9f4372a9495f027a6a8,,
+docs/study/assets/street1-B5QrM-WL.bin,182088,e96bf197f229ab1ada95967a46d570873632ef402a4e80073653bc14fb3972b0,,
+docs/study/assets/street2-CnD5z5pE.bin,192968,ea9f19d9eb26041f356cd95a731e968d1b25ed3649d1b73144780cd583e69fe8,,
+docs/study/assets/street3-DPYk1BSh.bin,203218,aec155748a367e9e82c994a6f46804d792be52f7ab7f9bffb63832745ca6eda6,,
+docs/study/assets/street4-CHCgHLrg.bin,183126,917fba696d38a36ed0fd93281c13c8737f5179a88a0e85c207cc332eaf8e6899,,
+docs/study/assets/street5-CkjTMJl0.bin,194420,711a8e7d4629e622a81059e46590ee68d43ce2c7362edd55c39ab9d29b0d7fcc,,
+docs/study/crowd.html,2744,02846195b1d7c57e1a4fdb4474e46b536ae66e76e7f76d8a0ee10efee2b44543,,
+docs/study/lab.html,3198,99f741a54fb959e8d1fc5688ff9c1f3245e6d1579f26f868aaf2784c9e28e996,,
+docs/workshop/assets/index-CpLFIWhN.js,550282,58944bbcaeb4765cc3c24475d77a98c2f276ccadba286129a880a4bad45f70fe,,
+docs/workshop/assets/minh-CnZSlzUi.bin,3161128,f1d0944e9dd8514b5fe8c03f176e38a895c50bf87307fd9c2375cdbbefdc8381,,
+docs/workshop/index.html,3004,076169984799f7f64b7ddc6acf19ddbfc542be01ac270d6235566674e3d30f42,,
+domestic.mjs,3175,716ef4addfae9c1ecca4aef17e71f5ef789813b34c421942c1d890ead9737793,,inhabited / rooms / locateRoom / inhabitedResident / domesticAgenda / roomPath
+dream.js,7016,e6a1798ce2a59906ba4d39232b36ffa5e78b539205b03127488c7d98358e0af9,./catalog.mjs / ./cockpit.js / ./fleet.js / ./plate.js / three,vehicleModel / lampAnchors
+drive.mjs,12106,f623dc4e93d5af86459657866c400f3bf49cefecf52a0085dcfc7eb9876b326e,./bike-body.mjs / ./collision.mjs / ./handling.mjs / ./lanes.mjs / ./network.mjs / ./surface.mjs,streetZ / onStreet / Lane / Drive
+economy.mjs,616,ab382fe8cc0b66d79f39e22b371594f2cff911efb3b1a0a0161f380ef95171c9,,balance / ledger / pay
+evening.js,14242,d252f774b0304233b7b2927f759d9b4edb2191eab3810076e78eeb777919da56,./rain.js / ./sky.js / three,dusk / blackout / late / luminaires / spill / litMaterial / daylight / bikeLights
+feedback.js,3858,e0e1d59f6c9ffee3925072aaedeacc0729f55cce1e5694fae042165a5338f140,./platform.js,sound / receipt / flash / meters / clink
+fixtures.js,7048,a504f5642875fcccc4edd7b1fb766deeddbbd952dce0a663c126424af8d66281,three / three/addons/geometries/RoundedBoxGeometry.js,fixtures
+fleet.js,32069,f323fdbb95c3237df98e97c610eb22243231fe54dbe898b76a2deee76012194e,./catalog.mjs / three / three/addons/geometries/RoundedBoxGeometry.js / three/addons/utils/BufferGeometryUtils.js,motorcycle / packedMaterial / pack
+garage.mjs,1436,9daaf98f698d24b6c1ef12a2c839a61b86967f5d20d5fb4c42dc97aad3231bc8,./bike-body.mjs / ./catalog.mjs,permission / consume / clearance
+garden.js,6101,4f764a85bd94b9532c920c676a5f43f73fa83fd65195460c109ea8bfa0dcf9cd,./botany.js / three,wind / grow
+graphics.js,3950,7c4f591173e4dbb60d3a30e1b9a29438cfe7db2add8be2a867d466b15314b1d7,./platform.js / three,profiles / names / settings / initGPU / diagnostics
+grips.mjs,936,fbda3f52c311b31e98397bd3488c34a71e429b1901128836fc587c3777b6880d,,followPalm / trayGrip
+handling.mjs,539,ac9a84d3c6d19bfb37afa6b0d773ca95f07d17a3de2dc956a92707165d250fdd,,tune / defaults / analog
+health.mjs,360,68ee328e6a757796c493256d96e43e4e1bd482e96815ec47ce13bd1e75b7677c,,heal / crash / complaints
+held-food.js,4322,31a84fdc903a929a87c458c9bf069e3b36f49f339af91662489e31d9f386e628,./fleet.js / ./tailoring.js / three,serving / foodModel
+homes.js,16460,ea6829eb89c9428786ef65de7d1519dbd67c8937b620c0c25bcde201ff633396,./domestic.mjs / ./garden.js / three,cloth / homes
+hud.js,5622,2b9a70cba8b024563b20fcb09d2233dc4fa9ac140a7b0a576f4ce9f21e73bd5d,./missions.mjs / ./neighborhood.js / ./network.mjs / ./services.mjs,icon / footprints / radar
+hydrology.mjs,1483,575c1bbe977fe994c349e1f76359b42899af539350ec7b47083d91bf8aa1c2fd,,stamp / dimensions / advanceWater
+index.html,3046,68c53fbb7ae4918ad890a5ce2cb379fdf186e1872c4cb9ae9c18b748930e12da,,
+ingredients.js,5316,210d6dd2e029fe43353491a15543048dabd8fe5bf54cf6c37ccc4bbf54a9da15,three,displayCase
+input.js,6108,200d04c59c9babd715c836fb79895932e5433cfeaf5f0d3a8cf3f22ab056dc70,./handling.mjs,inputs
+inspect.mjs,1165,245fbec27125e5b696ecb90b0103c8f1d9e4e572dbf25365f7d5e89b21093beb,playwright-core,
+inspection.html,562,5b5a55c042603a6754dda7c8f25186fb5c595c09b95b03d251b2ab0f5f310443,,
+inspection.js,2000,5fd85bbb9d1e480dd0ca93a57f4e685960cfa22433258d53f4fd01d5273bd7bf,./fleet.js / ./patina.js / three / three/addons/environments/RoomEnvironment.js,
+inventory.mjs,194,543c7b0995c1bf0221497877275e5253e5fa216d587a3d14d44918952e655364,,equipment / unpack / carry
+kitchen.js,16706,ebf121cb900c01b32da7b5b0134ea311853181dce86cd4ac2b3f5dd7d4530f2f,./ingredients.js / ./tickets.mjs / three,kitchen
+lab.html,4576,bb8dd62167801a987f419ac0d8939994ab63f5d6cf8ea38c16a922838ea26c45,,
+lab.vite.mjs,248,6cff7ef54b46bbcff68b412c84b35d7eeabb38f9f97661fb7a8da0661436f91c,vite,
+lab/0.bin,805060,19283432db45d80280f50decec58edcf791768a71cbbbfa6ba1e8fbf366e8d03,,
+lab/1.bin,801856,ca59e3480d34ccf5d4b7dbe899b743243ca4bdcf263c993e0442dd8e1ee58538,,
+lab/2.bin,814476,dadd4a077b712f7d6a246e52c70fc0385561c4848d93b3bdcfd9ad4a0ad32d18,,
+lab/3.bin,810508,96f5b9ffc9d5362b8ae6ad42b04cb0b601300258ad8f9c8ffeb18bee46af0454,,
+lab/4.bin,814356,5ceeaf83d5e6e4c96ce3ef4365478cc36ae242cf2909ac3313b0ea27d64eb87a,,
+lab/5.bin,807820,9582d5c790ec9820c7f3b9cfb08b20a26506d74d17b00dc477baa2e750ef7a65,,
+lab/PHASE2.md,3752,ead807e2df1fd6c7544317f0894130f078f28098095f15f2bf42ad64013a7fe9,,Phase 2 · Motion and crowds / Isolated crowd measurements / Reproduce
+lab/README.md,3960,6c302fce7b3e16a0e841bdb5284771dbf21a262009ddaadfea0319f3f59cf1d4,,Hẻm 47 character study / Scope / Phase 3 · Neighborhood integration / Reproduction / Provenance
+lab/actor.js,20356,693347a6fab19d48388ee6164cff4c1358eca6350023e4d603514d9750943403,./face.js / ./shoes.js / three / three/addons/utils/BufferGeometryUtils.js,load / actor / buildActor
+lab/bake.py,8622,2b50e4b42e9b9822f72559babe11da3cc0267c6c0ab3ed215e5d820d1f92c5a3,,
+lab/bench.mjs,1516,935f2523cb22e904ec18e539526bad9dc07f3be42c73daf0b99d6ea2f0269148,playwright-core,
+lab/capture-motion.mjs,1337,c175c85fee75cca9511d4a59337c52e113b47a5834c6c4aa8852bd324add5a30,playwright-core,
+lab/courtyard.js,2356,93bfda29344ad5f3edc436af885358b7b0096b7cff79ca53d85f6995239255ff,three,courtyard
+lab/crowd.js,7904,d6b0832e22871ac12f6e10c87569fc1ea6645e670b0bc20cc7bfe12c6ded7310,../evening.js / ../light.js / ./actor.js / ./motion.js / three,
+lab/face.js,2982,34d56d81070fca5181f4e131d1a5cfc0c8f05200a6a7a207a88f6fd4bccee795,three,expressions / eyes
+lab/far0.bin,85916,b553facc851ba092ec02aeabe9f59a4dbd7e2de840d259db077b6ef317e05297,,
+lab/far1.bin,78936,a2331481f281d807de4d3c444b38cad294107b69a2532147b879cb8593cb73bd,,
+lab/far2.bin,83876,b84fd10dd07b611dc1b7480062d035552a79ad03217d2d7035c1accb8c70529f,,
+lab/far3.bin,88870,b26b66c21a3cf88fda5b76c37df18455ec063ba052dcbf0ecdb463f64d3cdb6d,,
+lab/far4.bin,78900,8dc180cfbcaa353cdd1b75ce930c84290be1baca2dba320a27bdb2dd1ffa9ff1,,
+lab/far5.bin,84140,d72481b2ee09a25253700ac714f97f46afadebde7dbbce17030a3616a9ea420e,,
+lab/motion.js,8406,57a7294dee4b0847bfb3798fa4d56f66c7ba7cd51cde433b3daac2c761dbc837,../anatomy.js / ../grips.mjs / ../local-model.js / three,actions / signals / retarget
+lab/reduce.mjs,3504,3222a5c338f2a3d0fdbfe62bde822dcbe7ba0add74ff3a5a5b127faf49efb32d,./actor.js / three,
+lab/shoes.js,3437,9b898d9ba489ca2361998534a88af043e65e6dcb2eb4b4545fb703103a9d743c,three,shoe
+lab/show.js,6931,39aa2e8dfef89844687b46de719962e21a35ba0c2672555a89bde6e6bbd324a0,../evening.js / ../light.js / ./actor.js / ./courtyard.js / ./motion.js / three,
+lab/sources.csv,11420,ce8f335fe76c786fd194c59ae6b20ea5d985608a3f2f08c3d4d9468436fae36d,,
+lab/street0.bin,198146,4212b5fabf8c193cfb830cc073c5b33f3aa5fc3992f3b9f4372a9495f027a6a8,,
+lab/street1.bin,182088,e96bf197f229ab1ada95967a46d570873632ef402a4e80073653bc14fb3972b0,,
+lab/street2.bin,192968,ea9f19d9eb26041f356cd95a731e968d1b25ed3649d1b73144780cd583e69fe8,,
+lab/street3.bin,203218,aec155748a367e9e82c994a6f46804d792be52f7ab7f9bffb63832745ca6eda6,,
+lab/street4.bin,183126,917fba696d38a36ed0fd93281c13c8737f5179a88a0e85c207cc332eaf8e6899,,
+lab/street5.bin,194420,711a8e7d4629e622a81059e46590ee68d43ce2c7362edd55c39ab9d29b0d7fcc,,
+lab/test-fit.mjs,1226,72107bf23af7c0b2d5a5ea4b3a13cbb556b85b903378720133a45f4bd9a44032,./actor.js / three,
+lab/test-motion.mjs,869,d4e05da670df10e9158fddf33fb2c8682b00f4451e39f210ffc4c432a002c2d3,./actor.js / ./motion.js,
+lab/test-ui.mjs,1941,8687d8286fde770909abf1ff58d6f5244984544459db11c5f7d6d5c224a3276f,playwright-core,
+lanes.mjs,530,f749685933c02ae84ac02d26d2c2c92e9d8ad66d06410039f05ee1bd399a6567,,laneX / district
+language.mjs,6466,2ab0c085c649768d40123aa7f0eb99fa3e2d30383be784620a663d6881a51596,,translate
+launcher.css,3639,b21158b567966c85a0278ac0b35816093a69815567d61fae79d97178003af076,,
+launcher.js,23291,1eaf627638504a44c3ac485f1ebfd50c889786d7dbf58ca046994eb43250364b,./graphics.js / ./platform.js / ./save.mjs / ./worlds.mjs,mapped / launcher
+lettering.js,5846,dfcfecaafa0c7e0360f11adcb6f5ccb0feec33c731364a48e3e95bb1a4da488b,,lettering
+light.js,5710,5a23a42087413f23ffff1271902587f48c4575ed2ceb5170975ca7ba1727db77,./graphics.js / ./platform.js / ./rain.js / three,lens
+local-model.js,32125,47ad9f6dab2c18eefd0f7728bdb46b04e5e12465cc95b6a8daa2ecef5b965c8e,./anatomy.js / ./evening.js / ./fleet.js / ./grips.mjs / ./portrait.js / ./tailoring.js / ./wardrobe.mjs / three,localModel
+main.js,71638,cd2901817960808d3dcc1f33a5e27987164b62cb11b01d3dbcaa385448a05ff5,./avenue.js / ./bike-body.mjs / ./bikes.js / ./block-life.js / ./botany.js / ./boulevard.js / ./bounce.js / ./building.mjs / ./cast.js / ./collision-view.js / ./collision.mjs / ./courier.js / ./domestic.mjs / ./drive.mjs / ./evening.js / ./feedback.js / ./fixtures.js / ./garage.mjs / ./garden.js / ./graphics.js / ./handling.mjs / ./homes.js / ./hud.js / ./hydrology.mjs / ./kitchen.js / ./lanes.mjs / ./launcher.js / ./lettering.js / ./light.js / ./market.js / ./motion.js / ./motor-shop.js / ./neighborhood.js / ./pacing.mjs / ./platform.js / ./procession.js / ./quality.js / ./rain.js / ./renovation.js / ./riding.js / ./road-fleet.js / ./road-signals.js / ./signage.js / ./signals.mjs / ./solid-geometry.mjs / ./stalls.js / ./streaming.js / ./surface.js / ./surface.mjs / ./traffic.js / ./visibility.js / ./worlds.mjs / three / three/addons/geometries/RoundedBoxGeometry.js,restaurants / entries / stream / shadowStats / render / ok / ride / life / game / locals / fleetTraffic
+market.js,21429,499f9d61bbccae2f83e66d80ec974236f9651f6d546f58f1cc76d53d66e56b26,./lanes.mjs / three,expand
+missions.mjs,6279,38ec42df2b1efd50a5d4b2e132e918f816c1097817567e1f676b5f1b9f243578,./career.mjs / ./courier-trust.mjs / ./day.mjs / ./drive.mjs / ./inventory.mjs / ./lanes.mjs / ./network.mjs,streets / distance / locations / customers / atDoor / open / offer / accept / deliver / rush / waitForDispatch / dispatch
+mobile.mjs,3047,83480949a796ff355877850dfcdbde603146d9bdcb1ae3eb47711ff695b60562,/worlds.mjs / playwright-core,
+motion.js,13566,e9fa5dc31cc4997d762547fddac5dfd416cf86e5423c61258607787426295bc1,./anatomy.js / ./catalog.mjs / ./feedback.js / ./fleet.js / ./held-food.js / ./tailoring.js / three,ease / clip / gesture / interact / updateGesture / embodiment
+motor-shop.css,2341,aa65e6f14bbbf7e690c9595bfe34f17e945467c050ce360e91d7fd87cb0eb14d,,
+motor-shop.js,12516,e769d35214825c4ee9869f4ee44dafc3a6296f2423fd4cfe3821bacb119e5417,./assets.js / ./bike-body.mjs / ./cast.js / ./catalog.mjs / ./fleet.js / ./ownership.mjs / ./patina.js / ./people.js / ./save.mjs / ./surface.mjs / three,dealershipTarget / showroom / handover / sales
+needs.mjs,132,cab878a061911d202859f2dbbe16f2dde8a81b08b7b2d680652cabfd7ce96dc3,,restore
+neighborhood.js,2151,5026baa75e6a152fb57b0cbc526f94d0cdd240fbb007b43e576daf07703290fc,./building.mjs / ./cast.js / ./evening.js / ./missions.mjs / ./people.js / ./portrait.js / ./services.mjs,pump / home / seller / neighbors
+network.mjs,4855,4f439124e0614e88323930174522b5253c46c94d16bf6075f279bca8e82af8e8,,mouths / hem / lanes / eastBound / eastStreets / pathTo / lengthOf / waypoint
+ownership.mjs,1926,60c94a453323fc7981792c882116038bd21e96780c7e139a7c8740569d618b5b,./catalog.mjs / ./economy.mjs,privateBike / available / vehicleProfile / purchase
+pacing.mjs,1756,88a405b6d6bf2f123b3e8adc85d42ea7f09ca0baa982e2691bcf187082423b96,,cadence / controller
+package-lock.json,26452,0482efc028f64832c83247d162a22780fc08dd1c5ebb79da65d5a6275930c2fc,,
+package.json,487,cac402c85823763fe011c1f54dfee27db5861ba3e0692e34640ee2e15312d42c,,
+patina.js,4832,d9140bd77db64466756fe64677c4ce7396dc2d5baa620e7ef35caecf7f59252f,./fleet.js / ./rain.js / three,roadFinish
+people.js,6945,58b65f57098f6a13e65c335e521e229b76c7caefd7b7c69cd197485a190f563c,./bike-body.mjs / ./fleet.js / ./street-lod.js / ./tailoring.js / three,resident / vehicle / trafficModels
+plate.js,856,a0b21655aaca4faa3c29deac3dd54bf3f46be0b5c1b6874dfcc6b73ad06e5810,./catalog.mjs,plateText / paintPlate
+platform.js,2970,1ff92fe82707f9acbffd39addfe109414668e156540ac3fcb761463288fb2f35,,desktop / fullscreen / quit / defaults / prefs / mix / volume / configure / cue / border
+population.mjs,7279,3d02a407b1287c541a6e73f937ed5aca685dd5b983a015696e5db2767f160132,,shifts / separate
+portrait.js,16277,73105cef3c4a0799d9196cfe883ca3ce604cf34f6a0bfab5b938890ad136f822,./fleet.js / ./textiles.js / three,characterMaterial / visage
+procession.js,1328,d7d5abdaf73d5f2a09779d80fc4ac29c363b59e90a08722248980bffe487d8f3,./cast.js / ./fleet.js / three,procession
+profile.mjs,6173,f0fa1b0c2edf10aa7ff9529c7a742d6d78127aa8a5db5f2a4beb245a34afbfb7,playwright-core,
+public/icon-192.png,22606,a5ef7e5cacf844ddce5e5bb2cdfebb3b6df3e6615a793e31c81d28bba2ec5237,,
+public/icon-512.png,24926,db93a7d642e1c101b3bc24cbcee867659e8f6dee9a2925cef041ce38d994b4b1,,
+public/manifest.webmanifest,292,7b641066830645f0e4e3f6f320c5a2d93a458445ca0176508b0a3daf2e039c98,,
+qa/bike-wear.jpg,209333,b025a154a77be6d88d96a8fac9c8dbb758fb8d1a446f452b2f19f0fbc3038088,,
+qa/clearance.jpg,836066,bd4c78754bc3ab77707e75cbfa1f920735750c1e33a745b3a324022c8be2c444,,
+qa/clock.jpg,883341,d9039f13f1605a1dbe47b92fecdbea4909bd2ac25953ead78ae38ffc3c61bb07,,
+qa/comparison.jpg,2517896,1ca3b2058ece7f20a6133d2f9881a0ea5530663456d4b69c9f6fbdccf16130db,,
+qa/courier.jpg,376755,f9e5242e3bfe91695e803f5707599f017b808a9c07b37e2053230cd0090e2460,,
+qa/dispatch.jpg,197328,427e1394516eaa02942306e06649070b5d7b4a53e32f736c1382a976887f209b,,
+qa/east-alley.jpg,210998,757d01271520cc3c422056ee8141ac67cb6ae66ae4d822844f6c14f0c4f8db28,,
+qa/east-avenue.jpg,183144,ba07d1c319ee49e0c345e3b5b9071b8bf7886296d7bc3dd047294583d63a7864,,
+qa/east-branch.jpg,217120,7d1ab2a1ba1c25b5b6251ee35b99a97f146768f7db6241b202b15e80a13e27f4,,
+qa/east-gate.jpg,236320,7d0982fd5a28e1081607023f66f67da1eb094efc898979d164ea8df43dedaded,,
+qa/east-junction.jpg,191100,7dd07e5f111810357f305f2a2cb761b5f92aa2e6cae5e54c68e4a2194696ebe0,,
+qa/east-shops.jpg,196912,bce255b2524621bf0f2a2820ecea0a7cf4bd6ca55053258b6608ad66dbcee6eb,,
+qa/embodiment.jpg,339577,361149f31e28f2828ebd160e3d71491a218b2367284f2c2496f5ed127ca795fb,,
+qa/first-phone.jpg,39041,9f81e8e9e9c1ffc5401a9df66cfdb8353ca6b676459527e6133bfa60385b3142,,
+qa/first-run.md,3470,d9305f368cffb96ccc1446cd3ffb2ddf835e6b23e4faecb97f3d648f71cf087b,,First delivery review / Repeat the checks
+qa/interface-touch.jpg,260423,f4603f7cb97fa2849e5913a2915283ebbf8dc0772eed0bcc7c1d8fc7f53222b4,,
+qa/interface.jpg,856224,44f48174dea76e3eca659fc279d603f7e7cca8a1105d5fd4d23c6e2d56fd93ba,,
+qa/life.jpg,751667,6b3def9575f2b1b1aa992c61e187df9f6218f9a2773932f9711a79557576527b,,
+qa/main-street.jpg,759106,a9b9dbb1c97ffca15eeaf650a8369293c93159c41da85bb1dad097931cff7ca7,,
+qa/market.jpg,979963,b4f373f0f6f9447f995041c0b298993e8998156e98d627f15e48d9ee8ddeab13,,
+qa/market.md,1770,e57896c3037e251dc0707417f611d662c28ceb66f623f9c6d80058a9d604322c,,Chợ Nhỏ and Đường Số 8 / Repeatable checks
+qa/motorbikes.jpg,580337,cdf9b43d213d732bae2927cf5bc29a20b09edd50116c9e4421d105724eb4ff6b,,
+qa/people.jpg,857520,b1e0c1a4ea9c1affb177952644c1df0108a782da08bec20a90d9df48fe40d9ea,,
+qa/performance.jpg,802208,139064b530b380b88e5276c7b86892ad089c0b721ec89589e03300f5e68193c4,,
+qa/rain.jpg,801521,0eacea618e870389123af57f4abd4aa0c163aad5f70570b8a8e295c13437e3c8,,
+qa/residents-street.jpg,396615,f0b29ffc986645082d5399a5043d68a482f8e654542d0d9399261ef7df62a223,,
+qa/residents.jpg,433460,81e2347f692cc127e2dacca113d2cd28fe8ebe2d9ee942fa43d060716c782137,,
+qa/restaurants.jpg,1016986,a9aaef20647e2c50e251f2ac499f0cb5b84f869800290a4adc85864ad278d4c3,,
+qa/restaurants.md,2025,d8169753adaef7022395364e3018d5db2de10b69b38671fb6305331d02357708,,Eating in Hẻm 47 / Photographic references
+qa/riding.jpg,107311,dd45a63e4cdc6bc5b084cb3d9c0d0939c97f8bbd64018fb07e47b15164a88654,,
+qa/signs.jpg,905346,813368886ca2bc38ad5ab8c59028aef854567729a7cea757e419e48370df1214,,
+qa/sky.jpg,930706,dacb258b8e601c3ca165277d4a05e6c143ed4ac95dd50da5f81fd94e1399a8a9,,
+quality.js,3785,6a07ecaa14c06c0d87eb7ef8a7c5a1d4e5e1bbedb4f9ed2efb11444b6f53af33,./pacing.mjs,graphics / characterStyle
+rain.js,10077,6a4ed22221c7490af5f33802e38555eb503f4f928144f6dc7a68ee0544166cf7,./graphics.js / ./hydrology.mjs / ./platform.js / three,pooling / roofMap / roofGLSL / weatherMaterial / shelter / rainfall / cloudCover / runoff / waterShader / showers
+reclining.js,4989,15b2ac917ecc800788cc1586d6e9187c30679b14372fd31f395fe5784e6a2d7d,./building.mjs / ./evening.js / ./fleet.js / ./motion.js / ./portrait.js / ./tailoring.js / three,reclining
+renovation.js,9012,829e19d25e07db3f202802e452dc7d6536cfb0ff66d95b12a98b286e5c2c9178,./street-props.js / ./tenant-room.js / three,phase / renovation
+rental.js,15940,3c71f08ab04241dde3cb968c0eadab9bba87575b542d3871579c23e0d27669c2,./building.mjs / ./collision.mjs / ./motion.js / ./solid-geometry.mjs / three / three/addons/geometries/RoundedBoxGeometry.js / three/addons/utils/BufferGeometryUtils.js,rental
+residents.html,1414,2401602fec9e3ae3cdfd3a6a40151a7430e1ec39b9eb6eb971a6c4e9ad925abd,,
+residents.js,7380,efd3bc74664fe2fb399ce7a513229d338421f9f2742a4895d1714470e2691b2f,./diner.js / ./evening.js / ./light.js / ./local-model.js / ./people.js / ./portrait.js / ./road-users.mjs / ./routines.mjs / ./sky.js / ./tailoring.js / three,
+rest.mjs,507,d9c82a41993b8411fc2b7e858f06dcd3b5bc175720d6c6b8d97cfdf6b3bef383,./bike-keys.mjs / ./day.mjs / ./surface.mjs,hammockPrice / sidewalkBike / rest
+review/day-barrier.jpg,81010,ba25eb9826a82a64b00040a6f08a01d9d73eda828fbf1acea5d1c9370d493ff9,,
+review/day-beer.jpg,94656,60a3dea7f29c658444c1cf225585ec0c9e29e094e0459bb53049d6c3da36bf9e,,
+review/day-birthday.jpg,99617,96dd63828db714c743fc36b5ee59d16e5e59aecc722860e22c688bb06ce96f80,,
+review/day-dog.jpg,90605,9a5acbcecf0babe8d623feb45d7bd9c8cbfc8bf5be6a9fee4f50a6bb5da0c6e0,,
+review/day-notice.jpg,87602,be5aa07c7eb8b5858c47c68a056c2eecad38f93d9c6e78a62a954e28656352a9,,
+review/day-rain.jpg,92247,4ccfd70abc02232991d2cb36c941f77c9e3143f02ff0a998ddd97447e22f2ba5,,
+review/day-rally.jpg,93323,d97903600d34cfe3cc435f5f9357e258977de2b100aa97cbb1f6018a53ef5d6f,,
+review/day-successor.jpg,95891,f35e5850a25444b4cb72b729c0cc651c1abf6e6eb80d0eafcf9a8a24cb3e4b40,,
+review/day-tea.jpg,94903,e0b6592e2aea8d1e1f81db595783942648c75d81cc0b76722bd9ef88d4948406,,
+review/day-truck.jpg,65159,aa54b49597ac8bb28af74449483edf5aab24d501c87cdb19444f6689e2e55122,,
+review/day-wedding.jpg,100336,0f74cf39436108533e79905dfc5ce8f2c23e9ce25cdc272706aea371735af5dd,,
+review/dress-chess.jpg,153974,67a1880fa9a00b116bd5608b3b2bc0a64327933862246818d18d71af7959610a,,
+review/dress-coffee.jpg,164195,d40c1a84ff5824409635f95ab76915d686be8020d742dd71c35435cf5e6f39cc,,
+review/dress-evening.jpg,165060,533e950eb744867fcb00794ca6e59eaa2ed629938fdf47862ad21d7453e62a67,,
+review/dress-fan.jpg,177238,c7de13df77c3ed299140e6b7dc885b336a3263d0766732c27bc9b8063303f91e,,
+review/dress-junction.jpg,165524,0f5831e56dcaaf4ad087242b7b4e662d312ea5d1427665c7e85ce18cb70a71b1,,
+review/dress-market.jpg,173156,7b00e8ac43f5766fda2b712fb7b74fc5b98975ba37ee147846cc6eb8cebe7ef1,,
+review/dress-rain.jpg,138194,016799efed964cb69a6f9be6a49058f78d5e1aa9561a274c053af0e8c2b7f764,,
+review/dress-sun.jpg,184190,3e9afc7b32f2a8ddbd726bcdc66291f89b231746f4156010c50a74c2ee95c2d0,,
+review/fit0fan.jpg,64108,f888fda5f48b56481c5849378569ffae03df24d68f45c18b3098ae8a3f174116,,
+review/fit0sweep.jpg,63255,c46341a94d1c5f278c3ee29a894f61ef7122ba7c855029494c5e3b3e067a64f1,,
+review/fit11standing.jpg,67091,9ba18e25446ea03ab0fdcb767094aaf8496c8aab4c224d0dc241562257b192be,,
+review/fit12sweep.jpg,66105,a3f2220796012ed169cf96ce7067bab52a58e4c259f17f95d2d8bcea21481100,,
+review/fit14chess.jpg,60702,23e54cdebace416c723fdd48ba74319f22ae85d681cfc7f07b0d0dc79ae73222,,
+review/fit1laundry.jpg,68781,ba7aa9d5d85a21a7bcacdff5c5a9d47f46feee0ca12fe5534258d96fd507c090,,
+review/fit1ride.jpg,88736,f54c08f17bfd54d33101fb14be7f8694b3dcbacd874ce105f03b00cd561f10f2,,
+review/fit1walk.jpg,64827,dca5dee3e7ea407fe3ab60447c8f876eff23e5774430069124c9c6c619edf569,,
+review/fit20walk.jpg,60452,b0304e328c47d7511cef15cb28baade88cc676c60d6470194c47556f01985c63,,
+review/fit21walk.jpg,58233,ae06dff3acb8650081f223a355697b11dab10895b429ecacccd32f8222a64d9b,,
+review/fit25walk.jpg,61255,c772bf82ec4cd1096cece0fd7afa6ccb4b92827c658e2ded55b57a012bd4bd98,,
+review/fit3travel.jpg,89198,76d1d167b716fae6dc59e7dea69ea7706bb435cbaebe3dacc8223d9fbe820dad,,
+review/fit5walk.jpg,54303,00f9229ffc297402f37ab45f2a8b8f2567281da9019e2885a9ca64336356ae10,,
+review/fit6repair.jpg,81322,6fa626ad17ce1e2f263c1acf443324b5960ce62eebcec2020d30c17843a5247c,,
+review/fit7ride.jpg,80964,5d6394b854160dce550931b1678485575c8ba5a080a942793417f3b9051d3285,,
+review/fit8walk.jpg,68352,b9a19aa9286894a7a4829ed495447c0f7c35576c058062f63c2f46fae03078f6,,
+review/flow-cross.jpg,69321,2d5e00e5d632d9fc2d8b1811315352df37db19929c428e683bd93e410c683c10,,
+review/flow-east.jpg,61308,4cf397bc5a64ac1ad245bc1761e7db05323a01afc47e5228543a450cae1cb746,,
+review/flow-exit.jpg,65964,153c011762d526d8289521d59d322fdf3530e043b108b5af589f92f7be886c30,,
+review/flow-filter.jpg,71584,617e2e41cc509ad7778134ea50bc37ded16c454977985aafa394936658d26abc,,
+review/flow-park.jpg,65016,0de14962c21bff29b26283c5f76fa3498f9cce4a6b9602e159bf64f4cee37818,,
+review/households.jpg,710055,7d073790e8abc806166fdd4c85d91ad3920895b8a677f365d52d24a09e14c7fd,,
+review/lab/motion.jpg,651995,23974c9a31903155c057ebbd724a5d5da7a851ae026169fb35b86b92398a2175,,
+review/lab/portraits.jpg,902151,d9b1a4918e357f0cadd16c78ef00885b4d5fb1ad5276995af95bcdc4c49a1b87,,
+review/lab/seated.jpg,729735,89a534e3516c644997c0f98a9c3cd6e3609d4deba98fca45772921191b542a2f,,
+review/lab/shoes.jpg,629190,0e4bfa6b2a4325f664a525c79610f124ed7c88dd7dc0042b34cd38400c979740,,
+review/lab/standing.jpg,819227,386fcad97dd1e6d6b38697da27fc5ab2e2653aba591586c1b2a46c9a8e0e4528,,
+review/landing.jpg,55163,1b06bf4473de17c811d45457402fe2f3cf759710edea597130645c047971aaa0,,
+review/npc0fan.jpg,62256,fd54b8c1b4ddf907b1234e0ddfede6d5c316f6d7161c2ec74f98e6cb68aa29b7,,
+review/npc0hammock.jpg,69780,9879b60c5b9a3d95fbb0264c2a83836e745b3fde1359c7a5f19483b8933ff5cc,,
+review/npc10nap.jpg,63070,170fd54974eb7a3d603d6307c692a4a986df56e949afa898e0e45571bf7ae287,,
+review/npc11face.jpg,75409,2000d14296ac81372da14b32fa860cf5c9c588a80bc71329704d956a71510113,,
+review/npc11front.jpg,59767,a9c56838fcdc03def932162929988f360657ea04af0eaea29c3fb0ab8d666289,,
+review/npc11rear.jpg,56015,58160a10b9c903e632445df1930935471255ecd08b35b0097227e5383b78c425,,
+review/npc11side.jpg,57206,d7f9cd6da16811a6532400917d98bb73c237c714e00c1af1f96d2948050b43d9,,
+review/npc13carry.jpg,60071,b145d4d979cb7542286afe70bfbb4d1173bb6e4d4e622944a0dc63e3f162c800,,
+review/npc13coffee.jpg,61459,518226531b75951fdedb0f9368c8192af35d89efad8a1bd7ae7ebd46c1a79a4e,,
+review/npc14face.jpg,78390,3034c27433f82a452e831bdaf63bfb6ec282428e3863d3f9fe78bf0e5e14a197,,
+review/npc17standing.jpg,61303,d2704dd2df280bc4165f320d3ca24d6b0b06abab746c3b7f237a62bca22a0ecc,,
+review/npc1feed.jpg,63390,8f2918ded0f364a59f9e2254c5f5dddafa9a1d1a3574e1270c41168fd7f95d42,,
+review/npc1ride.jpg,75328,5890bfeaab39a04ebedb0bb65261c298b0c4a0c7d42d69685299a82fec08d70d,,
+review/npc1walk.jpg,55827,67e42fcdb130c9fc8e89ea9f7b541fcdeac97b6fb3206abd02687c970d48f8b9,,
+review/npc2cloth.jpg,90749,b786ae8b314738ee59494ad7dc57f26afea12bcd51fd1e5804d2846ed4323d0d,,
+review/npc2face.jpg,81110,6c8e5a8a3623bc4197509879831d3ab036ce31a284173d9bd13f954d0d40c18c,,
+review/npc2feet.jpg,79085,69d9f2596fd0eba830ad6e7138ddb57ea4b5deef8ab30168f0c6f5025a7fa626,,
+review/npc2front.jpg,59294,afdcaae9f52ec587a5c56f86ef9df7f158f8b2c07bfa0a5727217668b470359b,,
+review/npc2hands.jpg,88202,a44ef2ec9a3fce58a74fe8a37db92e63c5a507d8652394aeaec960e2df7ae0b3,,
+review/npc2phone.jpg,57478,f1052c87d7f81b05abde6c90a84c70ba1ccf90606d5cb3390e0a96a98275579d,,
+review/npc2rear.jpg,57135,750b68425c0285e3c1fd6a98dca06cf5b1a41c2e2a159c24fd77f991a2f4b8ba,,
+review/npc2seated.jpg,74222,658ba32069ee818661170da8148d5c01107a312a2b2bab5bf5f6c24acb30c8f2,,
+review/npc2side.jpg,56972,fda3b86d68c5ca4830e7b6fe9c7ce6d8d82b7798faf9158be0f57679120f0cd8,,
+review/npc3travel.jpg,88099,f61f4951085b468e7d47d3ce576d61a23b85726b59cdefb7f46e4c95b5db1f2f,,
+review/npc4player.jpg,60016,0c8f3916c8213f63369e8fb8b7119598f6574451b1c17232288dd6c1acadc00a,,
+review/npc5seated.jpg,73546,dfbda3a6c756caa6c4c8ecad7b1df2a1bd7dd759c26a21d15213f55256d3c08c,,
+review/npc6repair.jpg,80470,eca59ac0e9ad4b79219625d36dbc488cd4e43aeca8f938575468e6f19c73d703,,
+review/npc6smoke.jpg,57118,03d32d221d5b08428d75043d61f28d3602f91311311d9bb263581b5aa224b451,,
+review/npc7cover.jpg,58787,8e4119ba94452f8e11d6b4176b140301f474a9601919e81f54dc5e81a588bb26,,
+review/npc9move.jpg,61624,64b7ecf8b13954224ea1b61b3cf8047be408a191a5e394232b690cd7e75b78ef,,
+review/npc9standing.jpg,63057,ce2a24124b7a369cf637fd538f0f8b90efd0ef876b8471a922e0892ce85aeeef,,
+review/renovation.jpg,727316,e4c4d7f6ff4e60aa8f18ed64f8dbf3df2f09fb666d4ee137d271a739aa8610ba,,
+review/sewing.jpg,641755,5538dc2a8c43edadc341bd6fb04f06ea52fe3dcf31eb63280a4a6b5e83bfa5e0,,
+review/tenant.jpg,562873,0366d3c51b269885fbc962c5088c05169a0e8cb4baa9b603c97c3877a4df4752,,
+ride-settings.js,3141,df96c1ec1400d28bc245f81a6fb6e139e7dd634f9983b24fa8ce84c567c85166,./handling.mjs,sliders / bindTuning
+rider-worker.js,762,d30064cd8bb0bceeb5ec1b5f6148c1dbaf00a875318a448b7e1bb201db69434b,./people.js,
+riding.js,19551,8f414cf0829bb92470b23e82cdf5312083d0e7de7f3a1c0139801ccffbaff3b9,./bike-keys.mjs / ./catalog.mjs / ./collision.mjs / ./dream.js / ./drive.mjs / ./feedback.js / ./fleet.js / ./garage.mjs / ./handling.mjs / ./motion.js / ./rain.js / ./sound.js / ./surface.mjs,riding
+road-fleet.js,9352,e2b0f2af99ec4828d4fe34c43e6812703bcbb1ffc29c8d9eba44f5e77c644b08,./bike-body.mjs / ./collision.mjs / ./garage.mjs / ./health.mjs / ./signals.mjs / three / three/addons/utils/BufferGeometryUtils.js,roadFleet
+road-signals.js,5721,8e94c6f2fcb3b4e1b946033c03136ed364ab887aac48a4242fc779ca36e70d91,./cast.js / ./signals.mjs / ./solid-geometry.mjs / three,signals
+road-users.mjs,9885,a96bafe8b419b902f6e33ef3c8e6473e4535f769166e42239b4cc3e03bd6ce9f,./drive.mjs / ./signals.mjs / ./surface.mjs / three,errand / errandSpeed / passLine / walkers / cross / shopper
+routines.mjs,19576,634386051ccf968d4695e5690f716778cd453a5f4aa961db111bb71f7814d014,./domestic.mjs / ./economy.mjs / ./garage.mjs / ./network.mjs / ./signals.mjs / ./tenant.mjs / ./ties.mjs,locals / community
+save.mjs,2567,a82faeb24b307fba2cee77d3f95fc8b6d791febfe612253e940c62c649a06e25,./bike-keys.mjs / ./day.mjs / ./garage.mjs / ./ownership.mjs / ./worlds.mjs,load / save / snapshot
+seated-camera.js,3099,86b460eee27567c50e3dca1eb457691278bc1a039ed3329739b2fc9f080cb23e,./motion.js / three,seatedCamera
+seated.mjs,1192,ad584b913e2b7e98423c5786883a56123e5f226f3a9986c7f38ef17443b94022,./economy.mjs / ./health.mjs / ./needs.mjs / ./world-time.mjs,portions / duration / order / spendTime
+services.mjs,392,fec62cca32cbf95595dee36942547d7cd04c65f8a16b4890b380ef8ad9012494,./network.mjs,pharmacies / pumps / nearestPump
+signage.js,2241,98fb2e125fc3252421a666148b78dfd61135d98d8d8778234721f3e52ebb283f,./evening.js / three,signage
+signals.mjs,1683,42667179df425a742deaf658717896b2a819fe93f5100c3c3de6532ee6477217,./economy.mjs / ./inventory.mjs,junctions / advanceLights / phase / approach / speedLimit / crossing / fine
+sky.js,5871,32b9cc5ca2a7cf1279548b047d195dc5c0056b68f044ea4fffe2633c3c9b3c23,./rain.js / three,solar / atmosphere
+solid-geometry.mjs,1930,7bb3be3ac9adff5ba00087c0a2cae8563be4d36a9febded7e9908c438dac39ed,./collision.mjs / three,register
+sound.js,12144,0e8cbebac1da9639aaeb84567c8dc120884c2fb62bd9726eb32cd7d86a103cde,./evening.js / ./platform.js / ./rain.js / ./street-audio.js,bikeAudio / neighborhoodAudio
+stalls.js,5711,cad27e7172adca2360e68f2670501cffbd5834798b97093e1154157d180bebaf,three,business / supply
+streaming.js,2421,35409370dfe98f11a4e93f05b1568b083448a480579113c2d39669f82ff088c7,three,streaming
+street-audio.js,12965,b5d897dbddc33c627a255d0cfdf2c7734d74e54287eea686c334b4c35f6b1d4d,./daily.mjs / ./evening.js / ./voices/lines.json,soundscape
+street-lod.js,1578,ba708f1948eb7bdec95c35d37cdc99547379fb975881965d17c1a954a91c6ea3,three,distantMesh
+street-props.js,10915,0dbcb8c150bab58bbce5dcea8abc8306f3eae23533741bc951c66f7787ed585f,./evening.js / ./fleet.js / ./tailoring.js / three,sculpture / occasions / curbProp / label
+surface.js,7268,5693e4d5cdf317cc11395776892dbe9b81539ff83aa30c2fbcdd141e131e1222,./rain.js / three,finishConcrete
+surface.mjs,1013,ff317f5f313edee087427211701ee85c8d85351c5ce1fb40728d96c47f6ae4c9,./network.mjs,pavement / groundPose
+sw.template,698,06bb5e1172c4931856043e2f7e3de559ca66d2782733230ebfa5cab69d335111,,
+tailoring.js,29028,3b697ad941ea6e0b8b8fd65ab070fd35c6c8b211901a00ec5947efd0a121243b,./anatomy.js / ./portrait.js / ./wardrobe.mjs / three,tools / tailor / idleMotion / rainCape
+tenant-room.js,4510,de64d38497488efb8a2c8ab488b400b403281af7f960f798875df6b88a3bfd7f,./street-props.js / ./tenant.mjs / three,furnish
+tenant.mjs,4909,ed9f5f008d8e72d21d83dfa533e4920764c786a573fc5d64cd151d906df74f5d,,tenant / tailor / moveDay / household / newTenant / visit / tenantDay / client / outsideFitting / fittings / alterations
+textiles.js,3841,7bcdcc880c5edf1bf2c07ec63d1d534c8b26a5cb7c7a8d207d8f5add50d9ef55,three,textiles
+tickets.mjs,1273,6a62a706a732ad7026f3485534d6998e78c72a0651955b9bba1016330249f4f5,,menus / ticket / counterTickets
+ties.mjs,13203,c650015e211cd4e62705ab4d3f9bcf170c56fbd11d0f1245bdd928a2a614ef9f,./economy.mjs / ./tenant.mjs / ./world-time.mjs,shopId / doorId / recall / remember / price / bought / welcome / exchange / chessFriends / meeting / friend / canChat / conversation
+traffic.js,21997,09ca826767d577c54b5dc228082405cdf575c8f660bbfad2c4541d6f9598011f,./bike-body.mjs / ./cast.js / ./collision.mjs / ./drive.mjs / ./evening.js / ./people.js / ./portrait.js / ./rain.js / ./road-users.mjs / ./signals.mjs / ./sound.js / ./street-lod.js / ./surface.mjs / ./tailoring.js / three,traffic
+visibility.js,10029,f04e77ec0c3847e096b4804ce228d07ca9594e8342b330077ab97e258ef83c89,./botany.js / three,visibility
+vite.config.mjs,819,76afb33e6fb157ca620bfe01f0ef8a25dead4cc597467339cbed53b3746df13d,vite,
+voices/lines.json,1346,9ce583c106ee616043b62f70f6bed81d5f18e9b208e17eafa719717c10b60e8b,,
+voices/render.py,1486,17f1bff76b9766263f14b798fae8f3529c26046d481791e4390f70927ecd6e31,,
+voices/street.mp3,170283,3e31dc59b8656d0c4e5a68a642034fac8f707868bf67f38bc45617b05ecd164a,,
+wardrobe.mjs,4732,6fe7ec5cbfa20335bb1d3c35844c33ddd01c0406310127e225367e951412a3cd,,looks / staticLook / look
+workshop/README.md,2828,04748cca5bf44aade303bd45a9450377410d65dd76af6b78acdd118e58ca02bd,,Minh · independent motion study / Authoring / Reproduction
+workshop/build.mjs,161,a5959a98cb9759956f7d51361af1d115facd968f9afa355c997d6b9be9483a30,vite,
+workshop/controls.mjs,1629,44c0b79fb17f3a80cd4b975b8c74b7c977ec20b521f4bef6ec7aa2be70f89e3e,playwright-core,
+workshop/fit.py,5935,de9f0f444c271a92675ce8b744f82e12c2a1b8c803939b8b7c343cf880344fb2,,
+workshop/index.html,4553,1be193a50761d77a2fc745849c98fac73e74fb3ffba819e0bd224abef3988783,,
+workshop/minh.bin,3161128,f1d0944e9dd8514b5fe8c03f176e38a895c50bf87307fd9c2375cdbbefdc8381,,
+workshop/model.js,12064,6bb2d1ca718e7fd4aa696a906b856d28e0a3514bc790905586bd7ec532497b79,three,V / material / add / oval / tube / createMan
+workshop/movement.js,8567,55bef05e08adfd9abd533396852d8a349cb130b7a6c5e376cb12d60a9c53c940,./model.js / three,clips / choreograph
+workshop/review.mjs,1499,82cd118dc638fc326aeeefce8d19604b573ebca9c6523540dc5312ae3ba66d49,playwright-core,
+workshop/stage.js,3561,bd92e06af44bd3f2727c0d979ed9700aac4ffea325d3de9ecc5e7a515f5dfad2,../fleet.js / ./model.js / three / three/addons/environments/RoomEnvironment.js / three/addons/geometries/RoundedBoxGeometry.js,stage
+workshop/verify.mjs,2286,b99f66391a0e3e355e2607b11b1a9726b56097bb42897146ad5dcea1f75c5bb0,../fleet.js / ./model.js / ./movement.js / three,
+workshop/viewer.js,4439,0be99593850596a855e83d9e4341155dba8379e319d61d4c28d392317634d85e,./model.js / ./movement.js / ./stage.js / three,
+world-time.mjs,652,8854b7561f6adf78db5f462d2c7c51526ed422cd8bedcb7255d6a92fc5288cde,./needs.mjs,advance / weather
+worlds.mjs,4557,d2ecf8e14d0446306564a31c9152a3c45c6b3035503c0b241b05ce218ec84d53,./day.mjs / ./ownership.mjs,valid / makeWorld / openWorlds / compatible / all / store / remove / imported / session

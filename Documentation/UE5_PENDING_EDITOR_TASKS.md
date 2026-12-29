@@ -1,0 +1,10 @@
+# Danh sách nghiệm thu tại máy cục bộ
+
+- [ ] Build sạch, sửa hết lỗi UHT/UBT, chạy Setup rồi Test. Kiểm tra phong cách sRGB với vertex color tuyến tính, hướng mặt, pháp tuyến và va chạm đóng gói. Chọn Hem47Slice và kiểm đường dẫn cook như hướng dẫn.
+- [ ] Trong Standalone, dùng chuột, WASD, Shift, C hoặc Ctrl trái, Space. Nhấn E ở phòng 201, xuống thang 47/24 rồi quay nhìn vào trong. Thử lại cả hai hướng, cửa đóng mở khi đang đứng ở ngưỡng, thử bước 19 cm và khe 40,5/41,2 cm. Dùng show collision và Player Collision. Kiểm mái và điểm tiếp giáp nền.
+- [ ] P nhận đơn, E gần quán cô Liên (X -400, Y 50), E gần Thảo (X 400, Y 0). Kiểm 150.000 thành 164.000, 25 XP, giao trễ sau 11 phút game, E lần hai không trả thêm. Esc dừng đồng hồ. Thay thông báo debug bằng UMG qua ShowOrder.
+- [ ] E lên Dream gần X -754, Y -173. W tiến, S giảm tốc và lùi, A/D lái, Space dừng, E xuống khi đứng yên. Thử hai bên sát tường, quay gần cột, soi đèn từng mẫu từ camera ngoài và người lái, chỉnh trục, chân, bánh và biển. Dùng bản đồ thử riêng khi cần đường dài.
+- [ ] F5 lưu khi đứng bộ, F9 tải. Nếu slot 0 đã có dữ liệu, tải trước khi lưu. Qua Blueprint gọi NewWorld với slot trống rồi SaveWorld, LoadWorld. Kiểm tra bản sao _bak và hai GUID độc lập. Thử mua bằng Buy trong fixture đủ tiền. Không thử phá save thật.
+- [ ] Tạo BP con của AH47Character và gán Default Pawn trong GameMode con. Kết nối WeatherChanged với Niagara, vùng mái, MPC và mặt đường. Soi Wet ở 850, 900, 940, 1030 phút. Thử đèn ban đêm, trời mưa và khô trong nhà.
+- [ ] Thay lưới tĩnh bằng Skeletal Mesh đã kiểm quyền. Xác nhận 1 m bằng 100 cm, root, hướng X, UV, normal, sRGB chỉ cho màu, LOD và PhysAsset. Thiết lập AnimBP, IK cho tay lái, đũa, khay, giường, võng và NavMesh. Không nhập trùng mesh runtime.
+- [ ] Đo stat unit, stat gpu, stat fps, stat scenerendering, memreport -full và Unreal Insights ở 1080p trong phòng, ngoài hẻm, trời mưa, ban đêm, khi lái. Ghi GPU, driver, preset và phân vị thời gian khung. Chưa có số đo mục tiêu nào được xác nhận.

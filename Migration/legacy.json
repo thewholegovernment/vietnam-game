@@ -1,0 +1,2727 @@
+{
+  "dialogue": {
+    "lockedBike": {
+      "vi": "Xe khóa · Tìm chìa gần quán ăn hoặc cà phê",
+      "en": "Locked · Look for keys near diners or cafés"
+    },
+    "emptyBike": {
+      "vi": "Xe hết xăng",
+      "en": "Out of fuel"
+    },
+    "orders": {
+      "vi": "Đơn hàng",
+      "en": "Orders"
+    },
+    "left": {
+      "vi": "Xi nhan trái",
+      "en": "Left indicator"
+    },
+    "right": {
+      "vi": "Xi nhan phải",
+      "en": "Right indicator"
+    },
+    "lights": {
+      "vi": "Đèn xe",
+      "en": "Headlight"
+    },
+    "up": {
+      "vi": "Tăng số",
+      "en": "Shift up"
+    },
+    "down": {
+      "vi": "Giảm số",
+      "en": "Shift down"
+    },
+    "delivery": {
+      "vi": "Giao cho",
+      "en": "Deliver to"
+    },
+    "slow": {
+      "vi": "Phanh để đỗ xe",
+      "en": "Brake to park"
+    },
+    "moveBike": {
+      "vi": "Nhích xe ra chỗ trống",
+      "en": "Move to a clear spot"
+    },
+    "clutchFirst": {
+      "vi": "Bóp côn trước",
+      "en": "Engage clutch first"
+    },
+    "look": {
+      "vi": "Nhấp để nhìn",
+      "en": "Click to look"
+    },
+    "walkHint": {
+      "vi": "Vuốt nửa trái để đi",
+      "en": "Slide left side to walk"
+    },
+    "approach": {
+      "vi": "Đến cửa 201",
+      "en": "Walk to door 201"
+    },
+    "cooked": {
+      "vi": "Cơm · mỗi ngày một phần",
+      "en": "Rice · one serving per day"
+    },
+    "awake": {
+      "vi": "Đã nghỉ",
+      "en": "Rested"
+    },
+    "room": {
+      "vi": "Nhà · 201",
+      "en": "Home · 201"
+    },
+    "out": {
+      "vi": "Đi qua cửa",
+      "en": "Walk through the door"
+    },
+    "stopRoute": {
+      "vi": "Dừng chỉ đường",
+      "en": "End route"
+    },
+    "parkNear": {
+      "vi": "Đỗ xe cạnh trụ xăng",
+      "en": "Park beside the pump"
+    },
+    "refuel": {
+      "vi": "Đổ xăng",
+      "en": "Buy fuel"
+    },
+    "parkFirst": {
+      "vi": "Đỗ xe để tương tác",
+      "en": "Park to interact"
+    },
+    "jobs": {
+      "vi": "Mở điện thoại nhận đơn",
+      "en": "Open phone for orders"
+    },
+    "tired": {
+      "vi": "Mệt · Về nhà ngủ",
+      "en": "Low energy · Go home to sleep"
+    },
+    "thirsty": {
+      "vi": "Khát · Uống ở nhà hoặc mua nước",
+      "en": "Thirsty · Drink at home or buy water"
+    },
+    "hungry": {
+      "vi": "Đói · Ăn ở nhà hoặc tìm quán trên bản đồ",
+      "en": "Hungry · Eat at home or find food on the map"
+    },
+    "energy": {
+      "vi": "Sức",
+      "en": "Energy"
+    },
+    "hydration": {
+      "vi": "Nước",
+      "en": "Hydration"
+    },
+    "hunger": {
+      "vi": "No",
+      "en": "Hunger"
+    },
+    "rice": {
+      "vi": "Ăn cơm",
+      "en": "Eat rice"
+    },
+    "kitchen": {
+      "vi": "Ăn cơm hoặc uống nước",
+      "en": "Eat rice or drink water"
+    },
+    "bed": {
+      "vi": "Ngủ hoặc nghỉ",
+      "en": "Sleep or rest"
+    },
+    "stairs": {
+      "vi": "Xuống cầu thang ra hẻm",
+      "en": "Downstairs to the alley"
+    },
+    "shut": {
+      "vi": "Đóng cửa",
+      "en": "Close door"
+    },
+    "door": {
+      "vi": "Mở cửa",
+      "en": "Open door"
+    },
+    "ice": {
+      "vi": "Em uống cà phê sữa đá không?",
+      "en": "Would you like an iced milk coffee?"
+    },
+    "fresh": {
+      "vi": "Bánh mì mới ra lò đó em.",
+      "en": "The bread just came out of the oven."
+    },
+    "neighbor": {
+      "vi": "Hôm nay chạy được nhiều đơn không em?",
+      "en": "Busy day on the bike?"
+    },
+    "keys": {
+      "vi": "W ga · A/D lái · Giữ S để phanh rồi lùi · Space phanh · B lùi · H còi",
+      "en": "W gas · A/D steer · Hold S to brake then reverse · Space brake · B reverse · H horn"
+    },
+    "guide": {
+      "vi": "I tra chìa và đề · C côn · Q/X số · Z/V xi nhan · L đèn · T quay xe. Xe tay côn cần bóp côn để đề và sang số. Khi tắt máy, giữ Shift + W để dắt xe.",
+      "en": "I key/start · C clutch · Q/X gears · Z/V signals · L lamp · T turn. Hold Shift + W with engine off to push. Engage clutch to start and shift the Exciter, then release."
+    },
+    "phone": {
+      "vi": "Điện thoại",
+      "en": "Phone"
+    },
+    "home": {
+      "vi": "Phòng trọ",
+      "en": "Rented room"
+    },
+    "enter": {
+      "vi": "Vào nhà",
+      "en": "Go home"
+    },
+    "leave": {
+      "vi": "Ra hẻm",
+      "en": "Leave room"
+    },
+    "sleep": {
+      "vi": "Ngủ",
+      "en": "Sleep"
+    },
+    "light": {
+      "vi": "Đèn",
+      "en": "Light"
+    },
+    "rest": {
+      "vi": "Nghỉ 30 phút",
+      "en": "Rest 30 min"
+    },
+    "drink": {
+      "vi": "Uống nước",
+      "en": "Drink water"
+    },
+    "talk": {
+      "vi": "Nói chuyện",
+      "en": "Talk"
+    },
+    "water": {
+      "vi": "Nước suối",
+      "en": "Water"
+    },
+    "meal": {
+      "vi": "Dùng bữa",
+      "en": "Meal"
+    },
+    "coffee": {
+      "vi": "Cà phê",
+      "en": "Coffee"
+    },
+    "bread": {
+      "vi": "Bánh mì",
+      "en": "Bánh mì"
+    },
+    "pickup": {
+      "vi": "Lấy món",
+      "en": "Collect food"
+    },
+    "paid": {
+      "vi": "Giao thành công",
+      "en": "Delivery completed"
+    },
+    "handoff": {
+      "vi": "Giao món",
+      "en": "Hand over"
+    },
+    "accept": {
+      "vi": "Nhận đơn",
+      "en": "Accept"
+    },
+    "decline": {
+      "vi": "Bỏ qua",
+      "en": "Decline"
+    },
+    "closed": {
+      "vi": "Đã đóng cửa",
+      "en": "Closed"
+    },
+    "empty": {
+      "vi": "Chưa có đơn",
+      "en": "No open kitchens"
+    },
+    "gross": {
+      "vi": "Thu nhập",
+      "en": "Gross"
+    },
+    "food": {
+      "vi": "Ăn uống",
+      "en": "Food"
+    },
+    "fuel": {
+      "vi": "Xăng",
+      "en": "Fuel"
+    },
+    "other": {
+      "vi": "Khác",
+      "en": "Other"
+    },
+    "net": {
+      "vi": "Thực nhận",
+      "en": "Net"
+    },
+    "cash": {
+      "vi": "Tiền mặt",
+      "en": "Cash"
+    },
+    "done": {
+      "vi": "Số đơn",
+      "en": "Deliveries"
+    },
+    "rent": {
+      "vi": "Tiền trọ",
+      "en": "Rent"
+    },
+    "pay": {
+      "vi": "Trả tiền trọ",
+      "en": "Pay rent"
+    },
+    "summary": {
+      "vi": "Tổng kết",
+      "en": "Summary"
+    },
+    "next": {
+      "vi": "Sáng hôm sau",
+      "en": "Next morning"
+    },
+    "day": {
+      "vi": "Ngày",
+      "en": "Day"
+    },
+    "days": {
+      "vi": "ngày nữa",
+      "en": "days left"
+    },
+    "fill": {
+      "vi": "Đổ đầy",
+      "en": "Fill tank"
+    },
+    "start": {
+      "vi": "Đề máy",
+      "en": "Start"
+    },
+    "stop": {
+      "vi": "Tắt máy",
+      "en": "Stop"
+    },
+    "key": {
+      "vi": "Tra chìa",
+      "en": "Insert key"
+    },
+    "clutch": {
+      "vi": "Côn",
+      "en": "Clutch"
+    },
+    "real": {
+      "vi": "Số tay",
+      "en": "Realistic"
+    },
+    "easy": {
+      "vi": "Đơn giản",
+      "en": "Assisted"
+    },
+    "bag": {
+      "vi": "Mũ bảo hiểm · Túi giao hàng",
+      "en": "Helmet · Delivery bag"
+    },
+    "you": {
+      "vi": "Bạn",
+      "en": "You"
+    },
+    "wait": {
+      "vi": "Chờ món",
+      "en": "Preparing"
+    },
+    "low": {
+      "vi": "Không đủ tiền",
+      "en": "Not enough cash"
+    },
+    "cancel": {
+      "vi": "Hủy đơn",
+      "en": "Cancel order"
+    },
+    "map": {
+      "vi": "Bản đồ",
+      "en": "Map"
+    },
+    "push": {
+      "vi": "Dắt xe",
+      "en": "Push"
+    },
+    "lowFuel": {
+      "vi": "Hết xăng · Dắt xe đến trạm",
+      "en": "Empty · Push to fuel"
+    },
+    "fuelStop": {
+      "vi": "Xăng lẻ",
+      "en": "Petrol"
+    },
+    "shop": {
+      "vi": "Quán",
+      "en": "Shop"
+    },
+    "aim": {
+      "vi": "Mục tiêu",
+      "en": "Aim"
+    },
+    "help": {
+      "vi": "Đi bộ WASD · F tương tác · E lên xe · P điện thoại. Chạm trái để đi, phải để nhìn.",
+      "en": "WASD walk · F interact · E ride · P phone. Touch left to move, right to look."
+    },
+    "mystery": {
+      "vi": "Sáng nào cũng có đơn gửi căn 47/0. Hẻm này làm gì có số 0?",
+      "en": "Every morning someone orders for 47/0. There’s no number zero in this alley."
+    },
+    "thanks": {
+      "vi": "Cảm ơn em, chạy xe cẩn thận nha!",
+      "en": "Thanks! Ride safe, nhé."
+    },
+    "hello": {
+      "vi": "Ăn gì chưa em? Ngồi nghỉ chút đi.",
+      "en": "Had breakfast yet? Sit down for a bit."
+    },
+    "ready": {
+      "vi": "Món xong rồi, em lấy giúp chị nha.",
+      "en": "Your order’s packed. Here you go!"
+    },
+    "repair": {
+      "vi": "Để chú châm xăng cho. Tắt máy trước nha.",
+      "en": "I can top you up. Switch off first."
+    },
+    "warn": {
+      "vi": "Ngủ sẽ hủy đơn đang giao.",
+      "en": "Sleeping cancels the current order."
+    },
+    "saved": {
+      "vi": "Đã lưu",
+      "en": "Saved"
+    },
+    "error": {
+      "vi": "Không lưu được",
+      "en": "Save unavailable"
+    },
+    "name": {
+      "vi": "Khách",
+      "en": "Customer"
+    },
+    "medkit": {
+      "vi": "Túi sơ cứu",
+      "en": "Medkit"
+    },
+    "needs": {
+      "vi": "HP · No · Nước · Sức",
+      "en": "HP · Food · Water · Energy"
+    },
+    "bike": {
+      "vi": "Xe",
+      "en": "Bike"
+    },
+    "route": {
+      "vi": "Đến",
+      "en": "Route"
+    },
+    "turn": {
+      "vi": "Quay xe",
+      "en": "Turn around"
+    },
+    "gear": {
+      "vi": "Số",
+      "en": "Gear"
+    },
+    "blocked": {
+      "vi": "Vướng",
+      "en": "Blocked"
+    },
+    "helmet": {
+      "vi": "Mũ bảo hiểm",
+      "en": "Helmet"
+    },
+    "horn": {
+      "vi": "Còi",
+      "en": "Horn"
+    },
+    "gas": {
+      "vi": "Ga",
+      "en": "Gas"
+    },
+    "brake": {
+      "vi": "Phanh",
+      "en": "Brake"
+    },
+    "back": {
+      "vi": "Lùi",
+      "en": "Back"
+    }
+  },
+  "registration": "59-G3 96669",
+  "balance": {
+    "start": 420,
+    "cash": 150000,
+    "fuel": 0.42,
+    "needs": [
+      84,
+      80,
+      96
+    ],
+    "water": 6000,
+    "coffee": 18000,
+    "bread": 18000,
+    "meal": 35000,
+    "petrol": 23000,
+    "small": 10000,
+    "rent": 1200000,
+    "period": 14,
+    "target": 200000,
+    "short": 14000,
+    "long": 24000,
+    "peak": 3000,
+    "upstairs": 4000,
+    "tip": 3000,
+    "loyalTip": 5000,
+    "bonus": 2000,
+    "regular": 2000,
+    "minutesPerSecond": 0.6
+  },
+  "catalog": {
+    "Dream": {
+      "id": "Dream",
+      "manufacturer": "Honda",
+      "label": "Super Dream",
+      "cc": 100,
+      "price": 0,
+      "length": 1890,
+      "h": 974,
+      "base": 1210,
+      "saddle": 750,
+      "front": [
+        63,
+        100,
+        17
+      ],
+      "rear": [
+        70,
+        100,
+        17
+      ],
+      "colors": [
+        5773355,
+        1320254,
+        3414053
+      ],
+      "names": [
+        "Đỏ đô",
+        "Xanh đậm",
+        "Nâu"
+      ],
+      "generation": "Super Dream 100 cc",
+      "category": "Xe số",
+      "transmission": "semi",
+      "handling": {
+        "name": "Dream",
+        "type": "semi",
+        "power": 6,
+        "accel": 3.4,
+        "max": 20,
+        "mass": 98,
+        "turn": 0.69,
+        "brakes": 6,
+        "tank": 3.8,
+        "usage": 1.9,
+        "condition": 0.78,
+        "reliability": 0.91
+      },
+      "collision": [
+        1.006,
+        0.885,
+        0.605
+      ],
+      "steering": 605,
+      "seat": {
+        "height": 750,
+        "back": 0.395,
+        "foot": 0
+      },
+      "headlight": "Steering",
+      "asset": "fleet.js#Dream",
+      "license": "Hẻm 47",
+      "reference": "https://www.honda.com.vn/"
+    },
+    "Wave": {
+      "id": "Wave",
+      "manufacturer": "Honda",
+      "label": "Wave Alpha",
+      "cc": 110,
+      "price": 5000000,
+      "length": 1913,
+      "h": 1009,
+      "base": 1224,
+      "saddle": 770,
+      "front": [
+        70,
+        90,
+        17
+      ],
+      "rear": [
+        80,
+        90,
+        17
+      ],
+      "colors": [
+        1331616,
+        10031902,
+        2565934
+      ],
+      "names": [
+        "Xanh",
+        "Đỏ",
+        "Đen"
+      ],
+      "generation": "Wave Alpha 110 cc",
+      "category": "Xe số",
+      "transmission": "semi",
+      "handling": {
+        "name": "Wave",
+        "type": "semi",
+        "power": 6.1,
+        "accel": 3.65,
+        "max": 22.77777777777778,
+        "mass": 97,
+        "turn": 0.72,
+        "brakes": 6.2,
+        "tank": 3.7,
+        "usage": 1.75,
+        "condition": 0.88,
+        "reliability": 0.95
+      },
+      "collision": [
+        1.022,
+        0.892,
+        0.612
+      ],
+      "steering": 612,
+      "seat": {
+        "height": 770,
+        "back": 0.395,
+        "foot": 0
+      },
+      "headlight": "Steering",
+      "asset": "fleet.js#Wave",
+      "license": "Hẻm 47",
+      "reference": "https://www.honda.com.vn/"
+    },
+    "Future": {
+      "id": "Future",
+      "manufacturer": "Honda",
+      "label": "Future FI",
+      "cc": 125,
+      "price": 7000000,
+      "length": 1931,
+      "h": 1025,
+      "base": 1258,
+      "saddle": 756,
+      "front": [
+        70,
+        90,
+        17
+      ],
+      "rear": [
+        80,
+        90,
+        17
+      ],
+      "colors": [
+        7017254,
+        16118759,
+        2304561
+      ],
+      "names": [
+        "Đỏ đô",
+        "Trắng",
+        "Đen"
+      ],
+      "generation": "Future FI 125 cc",
+      "category": "Xe số",
+      "transmission": "semi",
+      "handling": {
+        "name": "Future",
+        "type": "semi",
+        "power": 7.2,
+        "accel": 4.1,
+        "max": 24.166666666666664,
+        "mass": 104,
+        "turn": 0.69,
+        "brakes": 7,
+        "tank": 4.6,
+        "usage": 1.6,
+        "condition": 0.94,
+        "reliability": 0.97
+      },
+      "collision": [
+        1.023,
+        0.909,
+        0.629
+      ],
+      "steering": 629,
+      "seat": {
+        "height": 756,
+        "back": 0.395,
+        "foot": 0
+      },
+      "headlight": "Steering",
+      "asset": "fleet.js#Future",
+      "license": "Hẻm 47",
+      "reference": "https://www.honda.com.vn/"
+    },
+    "Exciter": {
+      "id": "Exciter",
+      "manufacturer": "Yamaha",
+      "label": "Exciter",
+      "cc": 150,
+      "price": 10000000,
+      "length": 1970,
+      "h": 1033,
+      "base": 1290,
+      "saddle": 780,
+      "front": [
+        90,
+        80,
+        17
+      ],
+      "rear": [
+        120,
+        70,
+        17
+      ],
+      "colors": [
+        1389734,
+        2302763,
+        15592679
+      ],
+      "names": [
+        "Xanh",
+        "Đen",
+        "Trắng"
+      ],
+      "generation": "Exciter 150 cc",
+      "category": "Côn tay",
+      "transmission": "manual",
+      "handling": {
+        "name": "Exciter",
+        "type": "manual",
+        "power": 13,
+        "accel": 5,
+        "max": 31.944444444444443,
+        "mass": 121,
+        "turn": 0.59,
+        "brakes": 7.6,
+        "tank": 5.4,
+        "usage": 2.35,
+        "condition": 0.92,
+        "reliability": 0.96
+      },
+      "collision": [
+        1.037,
+        0.934,
+        0.645
+      ],
+      "steering": 645,
+      "seat": {
+        "height": 780,
+        "back": 0.44,
+        "foot": -0.085
+      },
+      "headlight": "Steering",
+      "asset": "fleet.js#Exciter",
+      "license": "Hẻm 47",
+      "reference": "https://yamaha-motor.com.vn/"
+    },
+    "AirBlade": {
+      "id": "AirBlade",
+      "manufacturer": "Honda",
+      "label": "Air Blade",
+      "cc": 160,
+      "price": 13000000,
+      "length": 1887,
+      "h": 1019,
+      "base": 1286,
+      "saddle": 775,
+      "front": [
+        90,
+        80,
+        14
+      ],
+      "rear": [
+        100,
+        80,
+        14
+      ],
+      "colors": [
+        15658738,
+        2238000,
+        8655138
+      ],
+      "names": [
+        "Trắng",
+        "Đen",
+        "Đỏ"
+      ],
+      "generation": "Air Blade 160 cc",
+      "category": "Tay ga",
+      "transmission": "auto",
+      "handling": {
+        "name": "AirBlade",
+        "type": "auto",
+        "power": 9,
+        "accel": 4.1,
+        "max": 26.666666666666664,
+        "mass": 113,
+        "turn": 0.64,
+        "brakes": 7,
+        "tank": 4.4,
+        "usage": 2.2,
+        "condition": 0.94,
+        "reliability": 0.97
+      },
+      "collision": [
+        0.994,
+        0.894,
+        0.643
+      ],
+      "steering": 643,
+      "seat": {
+        "height": 775,
+        "back": 0.37,
+        "foot": 0.15
+      },
+      "headlight": "Body",
+      "asset": "fleet.js#AirBlade",
+      "license": "Hẻm 47",
+      "reference": "https://www.honda.com.vn/"
+    },
+    "SHMode": {
+      "id": "SHMode",
+      "manufacturer": "Honda",
+      "label": "SH Mode",
+      "cc": 125,
+      "price": 14000000,
+      "length": 1950,
+      "h": 1041,
+      "base": 1304,
+      "saddle": 765,
+      "front": [
+        80,
+        90,
+        16
+      ],
+      "rear": [
+        100,
+        90,
+        14
+      ],
+      "colors": [
+        15392719,
+        8466747,
+        5791589
+      ],
+      "names": [
+        "Kem",
+        "Đỏ",
+        "Xám"
+      ],
+      "generation": "SH Mode 125 cc",
+      "category": "Tay ga",
+      "transmission": "auto",
+      "handling": {
+        "name": "SHMode",
+        "type": "auto",
+        "power": 8.2,
+        "accel": 3.8,
+        "max": 25,
+        "mass": 116,
+        "turn": 0.66,
+        "brakes": 6.8,
+        "tank": 5.6,
+        "usage": 2.15,
+        "condition": 0.96,
+        "reliability": 0.99
+      },
+      "collision": [
+        1.023,
+        0.929,
+        0.652
+      ],
+      "steering": 652,
+      "seat": {
+        "height": 765,
+        "back": 0.37,
+        "foot": 0.15
+      },
+      "headlight": "Steering",
+      "asset": "fleet.js#SHMode",
+      "license": "Hẻm 47",
+      "reference": "https://www.honda.com.vn/"
+    },
+    "SH160": {
+      "id": "SH160",
+      "manufacturer": "Honda",
+      "label": "SH 160i",
+      "cc": 160,
+      "price": 20000000,
+      "length": 2026,
+      "h": 1090,
+      "base": 1353,
+      "saddle": 799,
+      "front": [
+        100,
+        80,
+        16
+      ],
+      "rear": [
+        120,
+        80,
+        16
+      ],
+      "colors": [
+        14276815,
+        2237225,
+        9511729
+      ],
+      "names": [
+        "Bạc",
+        "Đen",
+        "Đỏ"
+      ],
+      "generation": "SH 160i 160 cc",
+      "category": "Tay ga",
+      "transmission": "auto",
+      "handling": {
+        "name": "SH160",
+        "type": "auto",
+        "power": 11,
+        "accel": 4.7,
+        "max": 28.055555555555554,
+        "mass": 133,
+        "turn": 0.64,
+        "brakes": 7.6,
+        "tank": 7.8,
+        "usage": 2.3,
+        "condition": 0.96,
+        "reliability": 0.98
+      },
+      "collision": [
+        1.066,
+        0.961,
+        0.6765
+      ],
+      "steering": 676.5,
+      "seat": {
+        "height": 799,
+        "back": 0.37,
+        "foot": 0.15
+      },
+      "headlight": "Body",
+      "asset": "fleet.js#SH160",
+      "license": "Hẻm 47",
+      "reference": "https://www.honda.com.vn/"
+    },
+    "SH350": {
+      "id": "SH350",
+      "manufacturer": "Honda",
+      "label": "SH 350i",
+      "cc": 350,
+      "price": 30000000,
+      "length": 2160,
+      "h": 1114,
+      "base": 1450,
+      "saddle": 805,
+      "front": [
+        110,
+        70,
+        16
+      ],
+      "rear": [
+        130,
+        70,
+        16
+      ],
+      "colors": [
+        5593441,
+        15000028,
+        2368810
+      ],
+      "names": [
+        "Xám",
+        "Trắng",
+        "Đen"
+      ],
+      "generation": "SH 350i 350 cc",
+      "category": "Tay ga",
+      "transmission": "auto",
+      "handling": {
+        "name": "SH350",
+        "type": "auto",
+        "power": 17,
+        "accel": 5.3,
+        "max": 31.11111111111111,
+        "mass": 172,
+        "turn": 0.57,
+        "brakes": 8,
+        "tank": 9.1,
+        "usage": 3.5,
+        "condition": 0.97,
+        "reliability": 0.98
+      },
+      "collision": [
+        1.155,
+        1.007,
+        0.725
+      ],
+      "steering": 725,
+      "seat": {
+        "height": 805,
+        "back": 0.37,
+        "foot": 0.15
+      },
+      "headlight": "Body",
+      "asset": "fleet.js#SH350",
+      "license": "Hẻm 47",
+      "reference": "https://www.honda.com.vn/"
+    },
+    "Vision": {
+      "id": "Vision",
+      "manufacturer": "Honda",
+      "label": "Vision Sport",
+      "cc": 110,
+      "price": 0,
+      "length": 1925,
+      "h": 1058,
+      "base": 1277,
+      "saddle": 785,
+      "front": [
+        80,
+        90,
+        16
+      ],
+      "rear": [
+        90,
+        90,
+        14
+      ],
+      "colors": [
+        11610161,
+        15592679,
+        3355969
+      ],
+      "names": [
+        "Đỏ",
+        "Trắng",
+        "Đen"
+      ],
+      "generation": "Vision Sport 110 cc",
+      "category": "Tay ga",
+      "transmission": "auto",
+      "handling": {
+        "name": "Vision",
+        "type": "auto",
+        "power": 6.6,
+        "accel": 3.5,
+        "max": 21.666666666666668,
+        "mass": 99,
+        "turn": 0.74,
+        "brakes": 6.4,
+        "tank": 4.9,
+        "usage": 1.85,
+        "condition": 0.92,
+        "reliability": 0.98
+      },
+      "collision": [
+        1.011,
+        0.915,
+        0.6385
+      ],
+      "steering": 638.5,
+      "seat": {
+        "height": 785,
+        "back": 0.37,
+        "foot": 0.15
+      },
+      "headlight": "Steering",
+      "asset": "fleet.js#Vision",
+      "license": "Hẻm 47",
+      "reference": "https://www.honda.com.vn/"
+    }
+  },
+  "locals": [
+    {
+      "name": "Bác Sáu",
+      "age": 64,
+      "occupation": "retired",
+      "address": "47/10",
+      "home": [
+        -0.92,
+        8,
+        -1.57
+      ],
+      "speed": 0.96,
+      "shirt": 7961970,
+      "bike": null,
+      "events": [
+        {
+          "minute": 319,
+          "place": "h",
+          "action": "sweep"
+        },
+        {
+          "minute": 350,
+          "place": "exercise",
+          "action": "stretch"
+        },
+        {
+          "minute": 387,
+          "place": "bread",
+          "action": "buy"
+        },
+        {
+          "minute": 411,
+          "place": "corner",
+          "action": "phone"
+        },
+        {
+          "minute": 429,
+          "place": "lien",
+          "action": "buy"
+        },
+        {
+          "minute": 438,
+          "place": "meet",
+          "action": "chat"
+        },
+        {
+          "minute": 493,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 569,
+          "place": "h",
+          "action": "water"
+        },
+        {
+          "minute": 622,
+          "place": "shop",
+          "action": "buy"
+        },
+        {
+          "minute": 673,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 777,
+          "place": "h",
+          "action": "fan"
+        },
+        {
+          "minute": 810,
+          "place": "h",
+          "action": "hammock"
+        },
+        {
+          "minute": 845,
+          "place": "h",
+          "action": "laundry"
+        },
+        {
+          "minute": 865,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 985,
+          "place": "corner",
+          "action": "chat"
+        },
+        {
+          "minute": 1054,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1140,
+          "place": "h",
+          "action": "chess"
+        },
+        {
+          "minute": 1230,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Cô Vân",
+      "age": 49,
+      "occupation": "tailor",
+      "address": "47/15",
+      "home": [
+        -0.91,
+        -20.36,
+        -1.57
+      ],
+      "speed": 1.12,
+      "shirt": 9848400,
+      "bike": null,
+      "events": [
+        {
+          "minute": 337,
+          "place": "h",
+          "action": "water"
+        },
+        {
+          "minute": 373,
+          "place": "fruit",
+          "action": "buy"
+        },
+        {
+          "minute": 403,
+          "place": "h",
+          "action": "greens"
+        },
+        {
+          "minute": 426,
+          "place": "bread",
+          "action": "buy"
+        },
+        {
+          "minute": 447,
+          "place": "corner",
+          "action": "chat"
+        },
+        {
+          "minute": 487,
+          "place": "shop",
+          "action": "work"
+        },
+        {
+          "minute": 623,
+          "place": "veg",
+          "action": "buy"
+        },
+        {
+          "minute": 651,
+          "place": "h",
+          "action": "greens"
+        },
+        {
+          "minute": 700,
+          "place": "h",
+          "action": "eat"
+        },
+        {
+          "minute": 752,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 784,
+          "place": "h",
+          "action": "feed"
+        },
+        {
+          "minute": 809,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 960,
+          "place": "shop",
+          "action": "work"
+        },
+        {
+          "minute": 1070,
+          "place": "bread",
+          "action": "buy"
+        },
+        {
+          "minute": 1100,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1156,
+          "place": "lien",
+          "action": "buy"
+        },
+        {
+          "minute": 1198,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Huyền",
+      "age": 29,
+      "occupation": "accountant",
+      "address": "47/17",
+      "home": [
+        -0.91,
+        -28,
+        -1.57
+      ],
+      "speed": 1.37,
+      "shirt": 5600923,
+      "bike": null,
+      "events": [
+        {
+          "minute": 385,
+          "place": "h",
+          "action": "laundry"
+        },
+        {
+          "minute": 413,
+          "place": "queue",
+          "action": "phone"
+        },
+        {
+          "minute": 425,
+          "place": "lien",
+          "action": "buy"
+        },
+        {
+          "minute": 432,
+          "place": "marketHome",
+          "action": "work"
+        },
+        {
+          "minute": 677,
+          "place": "customer",
+          "action": "buy"
+        },
+        {
+          "minute": 703,
+          "place": "h",
+          "action": "eat"
+        },
+        {
+          "minute": 755,
+          "place": "marketHome",
+          "action": "work"
+        },
+        {
+          "minute": 840,
+          "place": "queue",
+          "action": "buy"
+        },
+        {
+          "minute": 929,
+          "place": "marketHome",
+          "action": "work"
+        },
+        {
+          "minute": 1024,
+          "place": "fruit",
+          "action": "buy"
+        },
+        {
+          "minute": 1050,
+          "place": "h",
+          "action": "collect"
+        },
+        {
+          "minute": 1111,
+          "place": "breakfast",
+          "action": "eat"
+        },
+        {
+          "minute": 1170,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Anh Phúc",
+      "age": 37,
+      "occupation": "courier",
+      "address": "47/21",
+      "home": [
+        0.93,
+        21,
+        1.57
+      ],
+      "speed": 1.32,
+      "shirt": 1804129,
+      "bike": 0,
+      "events": [
+        {
+          "minute": 371,
+          "place": "h",
+          "action": "wash"
+        },
+        {
+          "minute": 416,
+          "place": "bread",
+          "action": "pickup"
+        },
+        {
+          "minute": 434,
+          "place": "east",
+          "action": "phone"
+        },
+        {
+          "minute": 492,
+          "place": "breakfast",
+          "action": "pickup"
+        },
+        {
+          "minute": 550,
+          "place": "eastWait",
+          "action": "phone"
+        },
+        {
+          "minute": 612,
+          "place": "customer",
+          "action": "pickup"
+        },
+        {
+          "minute": 678,
+          "place": "east",
+          "action": "phone"
+        },
+        {
+          "minute": 724,
+          "place": "counter",
+          "action": "pickup"
+        },
+        {
+          "minute": 770,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 821,
+          "place": "bread",
+          "action": "pickup"
+        },
+        {
+          "minute": 848,
+          "place": "east",
+          "action": "phone"
+        },
+        {
+          "minute": 915,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 953,
+          "place": "bread",
+          "action": "pickup"
+        },
+        {
+          "minute": 1005,
+          "place": "eastWait",
+          "action": "phone"
+        },
+        {
+          "minute": 1080,
+          "place": "customer",
+          "action": "pickup"
+        },
+        {
+          "minute": 1150,
+          "place": "h",
+          "action": "repair"
+        },
+        {
+          "minute": 1202,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1317,
+          "place": "bread",
+          "action": "pickup"
+        },
+        {
+          "minute": 1333,
+          "place": "corner",
+          "action": "phone"
+        },
+        {
+          "minute": 1356,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Chị Hà",
+      "age": 35,
+      "occupation": "teacher",
+      "address": "47/25",
+      "home": [
+        0.91,
+        11.04,
+        1.57
+      ],
+      "speed": 1.15,
+      "shirt": 12748376,
+      "bike": null,
+      "events": [
+        {
+          "minute": 394,
+          "place": "h",
+          "action": "phone"
+        },
+        {
+          "minute": 418,
+          "place": "school",
+          "action": "chat"
+        },
+        {
+          "minute": 470,
+          "place": "school",
+          "action": "work"
+        },
+        {
+          "minute": 672,
+          "place": "bread",
+          "action": "buy"
+        },
+        {
+          "minute": 700,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 772,
+          "place": "school",
+          "action": "work"
+        },
+        {
+          "minute": 999,
+          "place": "h",
+          "action": "phone"
+        },
+        {
+          "minute": 1038,
+          "place": "grocer",
+          "action": "buy"
+        },
+        {
+          "minute": 1072,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1130,
+          "place": "parent",
+          "action": "chat"
+        },
+        {
+          "minute": 1180,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Bé An",
+      "age": 8,
+      "occupation": "pupil",
+      "address": "47/25",
+      "home": [
+        0.9,
+        12.47,
+        1.57
+      ],
+      "speed": 1.15,
+      "shirt": 15853782,
+      "bike": null,
+      "events": [
+        {
+          "minute": 418,
+          "place": "class",
+          "action": "chat"
+        },
+        {
+          "minute": 470,
+          "place": "class",
+          "action": "inside"
+        },
+        {
+          "minute": 672,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 772,
+          "place": "class",
+          "action": "inside"
+        },
+        {
+          "minute": 999,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1130,
+          "place": "child",
+          "action": "chat"
+        },
+        {
+          "minute": 1180,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Chú Lâm",
+      "age": 55,
+      "occupation": "mechanic",
+      "address": "47/6",
+      "home": [
+        -0.92,
+        25.59,
+        -1.57
+      ],
+      "speed": 1.13,
+      "shirt": 4216693,
+      "bike": null,
+      "events": [
+        {
+          "minute": 349,
+          "place": "h",
+          "action": "sweep"
+        },
+        {
+          "minute": 379,
+          "place": "breakfast",
+          "action": "buy"
+        },
+        {
+          "minute": 416,
+          "place": "h",
+          "action": "repair"
+        },
+        {
+          "minute": 536,
+          "place": "queue",
+          "action": "buy"
+        },
+        {
+          "minute": 571,
+          "place": "h",
+          "action": "work"
+        },
+        {
+          "minute": 682,
+          "place": "noodles",
+          "action": "eat"
+        },
+        {
+          "minute": 738,
+          "place": "h",
+          "action": "nap"
+        },
+        {
+          "minute": 940,
+          "place": "h",
+          "action": "smoke"
+        },
+        {
+          "minute": 953,
+          "place": "h",
+          "action": "wash"
+        },
+        {
+          "minute": 1062,
+          "place": "h",
+          "action": "repair"
+        },
+        {
+          "minute": 1140,
+          "place": "corner",
+          "action": "chat"
+        },
+        {
+          "minute": 1210,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Dì Ba",
+      "age": 54,
+      "occupation": "vegetable seller",
+      "address": "Chợ Nhỏ 9",
+      "home": [
+        36.9,
+        -13,
+        1.57
+      ],
+      "speed": 1.04,
+      "shirt": 8210558,
+      "bike": null,
+      "events": [
+        {
+          "minute": 305,
+          "place": "stove",
+          "action": "setup"
+        },
+        {
+          "minute": 348,
+          "place": "stove",
+          "action": "greens"
+        },
+        {
+          "minute": 531,
+          "place": "stove",
+          "action": "work"
+        },
+        {
+          "minute": 673,
+          "place": "stove",
+          "action": "eat"
+        },
+        {
+          "minute": 758,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 813,
+          "place": "stove",
+          "action": "work"
+        },
+        {
+          "minute": 938,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 954,
+          "place": "stove",
+          "action": "setup"
+        },
+        {
+          "minute": 1000,
+          "place": "stove",
+          "action": "work"
+        },
+        {
+          "minute": 1144,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Trinh",
+      "age": 24,
+      "occupation": "florist",
+      "address": "Chợ Nhỏ 7",
+      "home": [
+        35,
+        -6,
+        1.57
+      ],
+      "speed": 1.29,
+      "shirt": 12889737,
+      "bike": null,
+      "events": [
+        {
+          "minute": 369,
+          "place": "grocer",
+          "action": "buy"
+        },
+        {
+          "minute": 401,
+          "place": "stall2",
+          "action": "phone"
+        },
+        {
+          "minute": 453,
+          "place": "shop",
+          "action": "work"
+        },
+        {
+          "minute": 563,
+          "place": "fruit",
+          "action": "buy"
+        },
+        {
+          "minute": 605,
+          "place": "shop",
+          "action": "work"
+        },
+        {
+          "minute": 691,
+          "place": "stall2",
+          "action": "eat"
+        },
+        {
+          "minute": 770,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 957,
+          "place": "veg",
+          "action": "buy"
+        },
+        {
+          "minute": 1004,
+          "place": "shop",
+          "action": "work"
+        },
+        {
+          "minute": 1091,
+          "place": "lien",
+          "action": "buy"
+        },
+        {
+          "minute": 1150,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Tấn",
+      "age": 32,
+      "occupation": "cook",
+      "address": "Chợ Nhỏ 3",
+      "home": [
+        25,
+        -12,
+        1.57
+      ],
+      "speed": 1.2,
+      "shirt": 14729640,
+      "bike": null,
+      "events": [
+        {
+          "minute": 312,
+          "place": "stall",
+          "action": "setup"
+        },
+        {
+          "minute": 368,
+          "place": "stall",
+          "action": "work"
+        },
+        {
+          "minute": 590,
+          "place": "veg",
+          "action": "buy"
+        },
+        {
+          "minute": 620,
+          "place": "stall",
+          "action": "greens"
+        },
+        {
+          "minute": 695,
+          "place": "stall",
+          "action": "eat"
+        },
+        {
+          "minute": 762,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 949,
+          "place": "stall",
+          "action": "move"
+        },
+        {
+          "minute": 969,
+          "place": "stall",
+          "action": "setup"
+        },
+        {
+          "minute": 995,
+          "place": "stall",
+          "action": "work"
+        },
+        {
+          "minute": 1280,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Chú Tư",
+      "age": 59,
+      "occupation": "night guard",
+      "address": "Chợ Nhỏ 12",
+      "home": [
+        35,
+        -14,
+        1.57
+      ],
+      "speed": 1.03,
+      "shirt": 7047592,
+      "bike": null,
+      "events": [
+        {
+          "minute": 0,
+          "place": "guard",
+          "action": "nap"
+        },
+        {
+          "minute": 273,
+          "place": "guard",
+          "action": "phone"
+        },
+        {
+          "minute": 343,
+          "place": "grocer",
+          "action": "buy"
+        },
+        {
+          "minute": 370,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1012,
+          "place": "veg",
+          "action": "buy"
+        },
+        {
+          "minute": 1052,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1130,
+          "place": "guard",
+          "action": "phone"
+        },
+        {
+          "minute": 1240,
+          "place": "guard",
+          "action": "nap"
+        }
+      ]
+    },
+    {
+      "name": "Thành",
+      "age": 28,
+      "occupation": "technician",
+      "address": "182/10",
+      "home": [
+        215,
+        -68,
+        1.57
+      ],
+      "speed": 1.38,
+      "shirt": 8470574,
+      "bike": 2,
+      "events": [
+        {
+          "minute": 373,
+          "place": "eastCafe",
+          "action": "buy"
+        },
+        {
+          "minute": 412,
+          "place": "road",
+          "action": "work"
+        },
+        {
+          "minute": 685,
+          "place": "breakfast",
+          "action": "buy"
+        },
+        {
+          "minute": 742,
+          "place": "road",
+          "action": "work"
+        },
+        {
+          "minute": 1004,
+          "place": "east",
+          "action": "buy"
+        },
+        {
+          "minute": 1087,
+          "place": "h",
+          "action": "wash"
+        },
+        {
+          "minute": 1157,
+          "place": "eastCafe",
+          "action": "chat"
+        },
+        {
+          "minute": 1245,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Chị Mỹ",
+      "age": 39,
+      "occupation": "hairdresser",
+      "address": "182/18",
+      "home": [
+        217,
+        -98,
+        1.57
+      ],
+      "speed": 1.15,
+      "shirt": 10184315,
+      "bike": null,
+      "events": [
+        {
+          "minute": 368,
+          "place": "h",
+          "action": "sweep"
+        },
+        {
+          "minute": 406,
+          "place": "east",
+          "action": "buy"
+        },
+        {
+          "minute": 462,
+          "place": "eastCafe",
+          "action": "work"
+        },
+        {
+          "minute": 681,
+          "place": "h",
+          "action": "eat"
+        },
+        {
+          "minute": 751,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 930,
+          "place": "eastCafe",
+          "action": "work"
+        },
+        {
+          "minute": 1115,
+          "place": "east",
+          "action": "buy"
+        },
+        {
+          "minute": 1162,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Anh Vũ",
+      "age": 33,
+      "occupation": "printer",
+      "address": "47/12",
+      "home": [
+        0.9,
+        10,
+        1.57
+      ],
+      "speed": 1.26,
+      "shirt": 4678496,
+      "bike": null,
+      "events": [
+        {
+          "minute": 380,
+          "place": "h",
+          "action": "stretch"
+        },
+        {
+          "minute": 403,
+          "place": "tea",
+          "action": "coffee"
+        },
+        {
+          "minute": 471,
+          "place": "office",
+          "action": "work"
+        },
+        {
+          "minute": 661,
+          "place": "h",
+          "action": "eat"
+        },
+        {
+          "minute": 734,
+          "place": "office",
+          "action": "work"
+        },
+        {
+          "minute": 1016,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1076,
+          "place": "h",
+          "action": "carry"
+        },
+        {
+          "minute": 1110,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1124,
+          "place": "tea",
+          "action": "coffee"
+        },
+        {
+          "minute": 1250,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Bác Hai",
+      "age": 67,
+      "occupation": "retired",
+      "address": "47/22",
+      "home": [
+        -0.93,
+        20,
+        -1.57
+      ],
+      "speed": 0.93,
+      "shirt": 11773829,
+      "bike": null,
+      "events": [
+        {
+          "minute": 327,
+          "place": "exercise",
+          "action": "stretch"
+        },
+        {
+          "minute": 383,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 503,
+          "place": "tea",
+          "action": "coffee"
+        },
+        {
+          "minute": 584,
+          "place": "bread",
+          "action": "buy"
+        },
+        {
+          "minute": 620,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 989,
+          "place": "meet",
+          "action": "chat"
+        },
+        {
+          "minute": 1054,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1131,
+          "place": "partner",
+          "action": "chess"
+        },
+        {
+          "minute": 1210,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Ngọc",
+      "age": 26,
+      "occupation": "shop assistant",
+      "address": "47/28",
+      "home": [
+        0.89,
+        27,
+        1.57
+      ],
+      "speed": 1.22,
+      "shirt": 9731235,
+      "bike": null,
+      "events": [
+        {
+          "minute": 394,
+          "place": "breakfast",
+          "action": "buy"
+        },
+        {
+          "minute": 448,
+          "place": "grocer",
+          "action": "work"
+        },
+        {
+          "minute": 583,
+          "place": "tea",
+          "action": "coffee"
+        },
+        {
+          "minute": 655,
+          "place": "fruit",
+          "action": "work"
+        },
+        {
+          "minute": 753,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 986,
+          "place": "grocer",
+          "action": "work"
+        },
+        {
+          "minute": 1098,
+          "place": "noodles",
+          "action": "eat"
+        },
+        {
+          "minute": 1160,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    },
+    {
+      "name": "Trúc",
+      "age": 24,
+      "occupation": "seamstress",
+      "address": "47/37",
+      "home": [
+        0.85,
+        -20.65,
+        1.57
+      ],
+      "speed": 1.18,
+      "woman": true,
+      "bike": null,
+      "events": [
+        {
+          "minute": 362,
+          "place": "h",
+          "action": "sweep"
+        },
+        {
+          "minute": 392,
+          "place": "lien",
+          "action": "buy"
+        },
+        {
+          "minute": 429,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 470,
+          "place": "h",
+          "action": "laundry"
+        },
+        {
+          "minute": 504,
+          "place": "h",
+          "action": "chat"
+        },
+        {
+          "minute": 583,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 587,
+          "place": "h",
+          "action": "stitch"
+        },
+        {
+          "minute": 624,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 628,
+          "place": "breakfast",
+          "action": "buy"
+        },
+        {
+          "minute": 670,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 685,
+          "place": "h",
+          "action": "receive"
+        },
+        {
+          "minute": 728,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 732,
+          "place": "h",
+          "action": "stitch"
+        },
+        {
+          "minute": 768,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 772,
+          "place": "h",
+          "action": "collect"
+        },
+        {
+          "minute": 805,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 809,
+          "place": "h",
+          "action": "stitch"
+        },
+        {
+          "minute": 950,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 954,
+          "place": "sewing",
+          "action": "work"
+        },
+        {
+          "minute": 1030,
+          "place": "h",
+          "action": "water"
+        },
+        {
+          "minute": 1048,
+          "place": "h",
+          "action": "returnClothes"
+        },
+        {
+          "minute": 1086,
+          "place": "h",
+          "action": "inside"
+        },
+        {
+          "minute": 1146,
+          "place": "h",
+          "action": "phone"
+        },
+        {
+          "minute": 1193,
+          "place": "h",
+          "action": "inside"
+        }
+      ]
+    }
+  ],
+  "lanes": [
+    [
+      84,
+      -41,
+      84,
+      -68,
+      1.6
+    ],
+    [
+      216,
+      -41,
+      216,
+      -114,
+      1.72
+    ],
+    [
+      252,
+      -41,
+      252,
+      -114,
+      1.6
+    ],
+    [
+      216,
+      -78,
+      270,
+      -78,
+      1.49
+    ],
+    [
+      216,
+      -114,
+      252,
+      -114,
+      1.53
+    ],
+    [
+      234,
+      -78,
+      234,
+      -114,
+      1.34
+    ]
+  ],
+  "streets": [
+    [
+      [
+        84,
+        -41
+      ],
+      [
+        84,
+        -68
+      ]
+    ],
+    [
+      [
+        216,
+        -41
+      ],
+      [
+        216,
+        -114
+      ]
+    ],
+    [
+      [
+        252,
+        -41
+      ],
+      [
+        252,
+        -114
+      ]
+    ],
+    [
+      [
+        216,
+        -78
+      ],
+      [
+        270,
+        -78
+      ]
+    ],
+    [
+      [
+        216,
+        -114
+      ],
+      [
+        252,
+        -114
+      ]
+    ],
+    [
+      [
+        234,
+        -78
+      ],
+      [
+        234,
+        -114
+      ]
+    ],
+    [
+      [
+        0,
+        30
+      ],
+      [
+        0,
+        -41
+      ]
+    ],
+    [
+      [
+        -25,
+        0
+      ],
+      [
+        40,
+        0
+      ]
+    ],
+    [
+      [
+        -35,
+        -41
+      ],
+      [
+        274,
+        -41
+      ]
+    ],
+    [
+      [
+        -24,
+        12
+      ],
+      [
+        -24,
+        -12
+      ],
+      [
+        -26,
+        -20
+      ],
+      [
+        -26,
+        -41
+      ]
+    ],
+    [
+      [
+        24,
+        0
+      ],
+      [
+        24,
+        -12
+      ],
+      [
+        26,
+        -20
+      ],
+      [
+        26,
+        -41
+      ]
+    ],
+    [
+      [
+        26,
+        -18
+      ],
+      [
+        36,
+        -18
+      ],
+      [
+        36,
+        0
+      ]
+    ]
+  ],
+  "customers": [
+    {
+      "person": "Minh",
+      "z": 16,
+      "x": 0,
+      "name": "Minh · Hẻm 47",
+      "counter": {
+        "x": -1.09,
+        "z": 16
+      }
+    },
+    {
+      "person": "Thảo",
+      "z": -4,
+      "x": 0,
+      "name": "Thảo · Hẻm 47",
+      "counter": {
+        "x": 1.09,
+        "z": -4
+      }
+    },
+    {
+      "person": "Bình",
+      "z": 7,
+      "x": 0,
+      "name": "Bình · Hẻm 47",
+      "counter": {
+        "x": -1.09,
+        "z": 7
+      }
+    },
+    {
+      "person": "Lan",
+      "z": 23,
+      "x": 0,
+      "name": "Lan · Hẻm 47",
+      "counter": {
+        "x": 1.09,
+        "z": 23
+      }
+    },
+    {
+      "person": "Phúc",
+      "z": -20,
+      "x": 0,
+      "name": "Phúc · Hẻm 47",
+      "counter": {
+        "x": -1.09,
+        "z": -20
+      }
+    },
+    {
+      "person": "Trang",
+      "z": -28,
+      "x": 0,
+      "name": "Trang · Hẻm 47",
+      "counter": {
+        "x": 1.09,
+        "z": -28
+      }
+    },
+    {
+      "person": "Thư",
+      "x": 216,
+      "z": -71,
+      "name": "Thư · Hẻm 182",
+      "counter": {
+        "x": 214.91,
+        "z": -71
+      }
+    },
+    {
+      "person": "Phương",
+      "x": 252,
+      "z": -87,
+      "name": "Phương · Hẻm 196",
+      "counter": {
+        "x": 253.09,
+        "z": -87
+      }
+    },
+    {
+      "person": "Huy",
+      "x": 234,
+      "z": -94,
+      "name": "Huy · Hẻm 182",
+      "counter": {
+        "x": 232.91,
+        "z": -94
+      }
+    },
+    {
+      "person": "Hà",
+      "x": 216,
+      "z": -106,
+      "name": "Hà · Hẻm 182",
+      "counter": {
+        "x": 217.09,
+        "z": -106
+      }
+    },
+    {
+      "person": "Nga",
+      "x": 252,
+      "z": -107,
+      "name": "Nga · Hẻm 196",
+      "counter": {
+        "x": 250.91,
+        "z": -107
+      }
+    },
+    {
+      "person": "Yến",
+      "name": "Yến · 47/24 · 202",
+      "room": 202,
+      "x": 8.86,
+      "z": 6.45,
+      "counter": {
+        "x": 8.86,
+        "z": 6.02
+      }
+    }
+  ],
+  "restAnchors": {
+    "bed": {
+      "x": 12.33,
+      "y": 3.24,
+      "z": 8.69,
+      "yaw": -1.5707963267948966,
+      "hip": 0.61
+    },
+    "hammock": {
+      "x": 0.89,
+      "y": 0,
+      "z": 1.48,
+      "yaw": 0,
+      "hip": 0.59
+    }
+  },
+  "wake": {
+    "X": -737,
+    "Y": 1093,
+    "Z": 324,
+    "Yaw": -90
+  },
+  "first": {
+    "serial": 0,
+    "p": 0,
+    "c": 1,
+    "d": 9,
+    "regular": false,
+    "familiar": false,
+    "surge": 0,
+    "delay": 0,
+    "price": 14000,
+    "window": 11
+  },
+  "shops": [
+    {
+      "name": "Cà phê • Hẻm 47",
+      "person": "Liên",
+      "seat": {
+        "height": 0.49,
+        "aisle": -1
+      },
+      "counter": {
+        "x": 1.56,
+        "z": 4
+      },
+      "x": 0.5,
+      "z": 4,
+      "type": "coffee",
+      "open": 330,
+      "close": 1320
+    },
+    {
+      "name": "Bánh mì 47/3",
+      "person": "Nga",
+      "counter": {
+        "x": -1.6,
+        "z": 12
+      },
+      "x": -0.6,
+      "z": 12,
+      "type": "bread",
+      "open": 360,
+      "close": 1350
+    }
+  ]
+}
