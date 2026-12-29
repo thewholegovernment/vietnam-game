@@ -1,3 +1,4 @@
+import { session } from './worlds.mjs'
 import { vehicleProfile } from './ownership.mjs'
 import { unlocked } from './bike-keys.mjs'
 import { specs } from './garage.mjs'
@@ -6,7 +7,7 @@ const key = 'hem47.courier.1'
 export function load(ride) {
   let s
   try {
-    s = JSON.parse(localStorage.getItem(key))
+    s = session.enabled ? structuredClone(session.world?.state) : JSON.parse(localStorage.getItem(key))
   } catch {}
   s ??= fresh()
   s.vehicle = vehicleProfile(s.vehicle?.modelId, s.vehicle?.colorId)
@@ -30,7 +31,7 @@ export function load(ride) {
   }
   return s || fresh()
 }
-export function save(s, ride, player) {
+export function save(s, ride, player, image) {
   s.bikes = {}
   for (const b of ride.garage) {
     const { x, z, yaw } = ride.mounted && b === ride.current ? ride.drive : b
@@ -51,6 +52,7 @@ export function save(s, ride, player) {
   s.player = { x, z, yaw }
   s.mounted = ride.mounted && !stranded ? ride.current.id : null
   try {
+    if (session.enabled) return session.save(s, image)
     localStorage.setItem(key, JSON.stringify(s))
     return true
   } catch {
@@ -59,6 +61,7 @@ export function save(s, ride, player) {
 }
 
 export function snapshot(restore = false) {
+  if (session.enabled) return false
   try {
     const from = localStorage.getItem(restore ? key + '.manual' : key)
     if (!from) return false

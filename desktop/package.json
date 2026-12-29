@@ -1,0 +1,35 @@
+{
+  "name": "hem47",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "productName": "Hẻm 47",
+  "description": "Hẻm 47 · Gò Vấp",
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "vn.hem47.game",
+    "files": [
+      "site/**/*",
+      "main.cjs",
+      "preload.cjs"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "icon.ico"
+    },
+    "portable": {
+      "artifactName": "Hem47-portable-${version}.exe"
+    }
+  },
+  "scripts": {
+    "start": "electron .",
+    "win": "electron-builder --win --x64 --publish never",
+    "portable": "electron-builder --win portable --x64 --publish never"
+  }
+}

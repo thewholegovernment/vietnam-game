@@ -1,3 +1,5 @@
+import { mix } from './platform.js'
+let effects
 let audio
 export function sound(kind) {
   try {
@@ -18,7 +20,7 @@ export function sound(kind) {
         g.gain.setValueAtTime(0.0001, start)
         g.gain.exponentialRampToValueAtTime(0.035, start + 0.012)
         g.gain.exponentialRampToValueAtTime(0.0001, start + 0.34)
-        o.connect(g).connect(a.destination)
+        o.connect(g).connect((effects ??= mix(a, 'effects')))
         o.start(start)
         o.stop(start + 0.36)
       }
@@ -37,7 +39,9 @@ export function sound(kind) {
     filter.frequency.value = { step: 300, cloth: 2100, click: 990 }[kind]
     g.gain.setValueAtTime(kind === 'cloth' ? 0.028 : 0.17, t)
     g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'click' ? 0.08 : 0.31))
-    o.connect(filter).connect(g).connect(a.destination)
+    o.connect(filter)
+      .connect(g)
+      .connect((effects ??= mix(a, 'effects')))
     o.start()
   } catch {}
 }
@@ -98,7 +102,7 @@ export function clink(source, camera, metal) {
   const offset = source.clone().sub(camera.position).applyQuaternion(camera.quaternion.clone().invert())
   const p = audio.createStereoPanner()
   p.pan.value = Math.max(-1, Math.min(1, offset.x / Math.max(0.1, offset.length())))
-  p.connect(audio.destination)
+  p.connect((effects ??= mix(audio, 'effects')))
   for (const [i, hz] of (metal ? [1750, 3470] : [1180, 1430, 2420]).entries()) {
     const o = audio.createOscillator(),
       g = audio.createGain(),

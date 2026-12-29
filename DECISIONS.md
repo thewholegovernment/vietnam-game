@@ -81,3 +81,9 @@ Junction officers use the resident animation and detail tiers with a dedicated y
 ## Shared lot boundaries, contact recovery and through lanes
 
 Reserve the cross-alley setback before baking geometry. Compare penetration per section and per obstacle, with a short verified escape path only on held reverse. Keep each direction of heavy traffic in its own ordered lane beyond the playable boundaries. Share grip corrections and rest anchors between presentation and motion. See [WORLD-REALISM.md](WORLD-REALISM.md) for tests and limits.
+
+## Share the HẺM 47 launcher across web, PWA and desktop
+
+The title screen uses a disposable neighborhood. A one-use sessionStorage selection recreates the game from a specific IndexedDB record, keeping the existing simulation and ownership code shared. Browser and desktop profiles are independent. Transfer worlds explicitly with JSON. The purchase path requires a synchronous durable write, so retain a short-lived per-world journal until the IndexedDB transaction commits. See [LAUNCHER.md](LAUNCHER.md).
+
+Crouch defaults to C on foot. Left Ctrl remains optional because browsers may reserve Ctrl combinations even during pointer lock. Keep clutch and brake bindings while riding.

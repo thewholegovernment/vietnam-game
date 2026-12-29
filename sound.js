@@ -1,3 +1,4 @@
+import { mix } from './platform.js'
 import { soundscape } from './street-audio.js'
 import { rainfall, shelter } from './rain.js'
 import { blackout, dusk, late } from './evening.js'
@@ -18,7 +19,7 @@ export function bikeAudio() {
       ctx = new AudioContext()
       gain = ctx.createGain()
       gain.gain.value = 0
-      gain.connect(ctx.destination)
+      gain.connect(mix(ctx, 'vehicle'))
       const filter = ctx.createBiquadFilter()
       filter.frequency.value = 680
       filter.Q.value = 0.45
@@ -30,7 +31,7 @@ export function bikeAudio() {
       motor.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(30), harmonics))
       volume = ctx.createGain()
       volume.gain.value = 0
-      volume.connect(ctx.destination)
+      volume.connect(mix(ctx, 'vehicle'))
       ;[375, 473].forEach((f) => tone(f, 'square', volume))
     }
     ctx.resume().catch(() => {})
@@ -85,7 +86,7 @@ export function neighborhoodAudio() {
     if (!ctx) {
       ctx = new AudioContext()
       master = ctx.createGain()
-      master.connect(ctx.destination)
+      master.connect(mix(ctx, 'street'))
       const buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate),
         data = buffer.getChannelData(0)
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1

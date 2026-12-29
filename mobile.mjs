@@ -20,8 +20,20 @@ try {
     if (m.type() === 'error') errors.push(m.text())
   })
   page.setDefaultTimeout(120000)
-  await page.goto('http://localhost:5173/?dev=1')
-  await page.waitForSelector('canvas')
+  // Use the same world selection token as the launcher, in the isolated test context.
+  await page.route('**/mobile-world', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<body></body>' }),
+  )
+  await page.goto('http://localhost:5173/mobile-world')
+  await page.evaluate(async () => {
+    const { makeWorld, openWorlds, store } = await import('/worlds.mjs')
+    await openWorlds()
+    const world = makeWorld('Mobile')
+    await store(world)
+    sessionStorage.setItem('hem47.next', world.id)
+  })
+  await page.goto('http://localhost:5173/?dev=1', { waitUntil: 'domcontentloaded' })
+  await page.waitForSelector('body:not(.boot47) > canvas', { timeout: 300000 })
   await page.screenshot({ path: 'captures/mobile.jpg' })
   const report = await page.evaluate(async () => {
     const { game, camera, renderer } = await import(document.querySelector('script[src*="main.js"]').src)

@@ -1,3 +1,6 @@
+import { launcher, mapped } from './launcher.js'
+import { prefs as options47 } from './platform.js'
+import { session } from './worlds.mjs'
 import { dealershipTarget, sales } from './motor-shop.js'
 import { rest, sidewalkBike, hammockPrice } from './rest.mjs'
 import { reclining } from './reclining.js'
@@ -90,7 +93,7 @@ export function courier({
     '<div id="eyes"></div><div id="receipt" role="status"></div><div id="advice"></div><div id="wallet"></div><div id="radar"><canvas width="320" height="320"></canvas><div id="needs"></div></div><button id="pause"> </button><div id="target"></div><div id="controls"></div><div class="actions"><button id="use"></button><button id="phone"></button></div><dialog></dialog>'
   document.body.append(root)
   const $ = (q) => document.querySelector(q),
-    dialog = $('dialog'),
+    dialog = $('#shift dialog'),
     hour = $('#hour'),
     sky = $('#weather'),
     d = ride.drive
@@ -164,7 +167,7 @@ export function courier({
   const recliningTime = reclining(scene, camera)
   let restoring = false
   function persist() {
-    if (restoring) return
+    if (restoring || (session.enabled && (!session.active || !options47.auto || ride.transitioning))) return
     persist.before?.()
     if (!save(s, ride, player)) notify(t('error'))
   }
@@ -182,7 +185,7 @@ export function courier({
   ride.notify = (k) => notify(t(k))
   ride.destination = () => route || target()
   dialog.addEventListener('close', () => {
-    if (resumeLook && !s.activity && !dialog.open && !document.hidden)
+    if (options47.capture && resumeLook && !s.activity && !dialog.open && !document.hidden)
       renderer.domElement.requestPointerLock?.()?.catch(() => {})
     resumeLook = false
   })
@@ -590,8 +593,7 @@ export function courier({
             'graphics',
             'audio',
             'gameplay',
-            'save',
-            'load',
+            ...(session.enabled ? [] : ['save', 'load']),
             ...(dev ? ['developer'] : []),
           ]
             .map((k) => btn(k, n[k]))
@@ -794,6 +796,7 @@ export function courier({
     }
     dialog.querySelector('button').setAttribute('aria-label', tr('Back', 'Trở lại'))
     if (!dialog.open) {
+      if (session.enabled) window.onblur?.()
       resumeLook = document.pointerLockElement === renderer.domElement
       if (resumeLook) document.exitPointerLock()
       ride.silence()
@@ -810,6 +813,7 @@ export function courier({
     }
   }
   function act(k) {
+    if (session.enabled && k === 'pause' && !dialog.open && !s.activity) return launcher.pause()
     if (recliningTime.active) return
     if (s.activity) return breakTime.control(k)
     if (k.startsWith('work:')) {
@@ -1171,7 +1175,7 @@ export function courier({
       KeyZ: 'left',
       KeyV: 'right',
       KeyT: 'turn',
-    }[e.code]
+    }[mapped(e)]
     if (k && (ride.mounted || k === 'alternate' || k === 'pause' || k === 'phone')) act(k)
   })
   function html(q, v) {
@@ -1435,6 +1439,8 @@ export function courier({
   tick(0, false)
   return {
     poll,
+    advanced: () => show('pause'),
+    localize,
     street,
     state: s,
     player,

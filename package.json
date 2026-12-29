@@ -8,6 +8,9 @@
     "dev": "vite",
     "build": "vite build --base=./ --outDir docs",
     "check:views": "node check.mjs",
-    "check:mobile": "node mobile.mjs"
+    "check:mobile": "node mobile.mjs",
+    "desktop:site": "vite build --base=./ --outDir desktop/site",
+    "desktop:dev": "npm run desktop:site && npm --prefix desktop start",
+    "desktop:win": "npm run desktop:site && npm --prefix desktop run win"
   }
 }

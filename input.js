@@ -18,8 +18,8 @@ export function inputs({ act, dialog, ride, look, keys, seated }) {
     },
     true,
   )
-  function navigate(step) {
-    const items = [...dialog.querySelectorAll('button,input,select')].filter(
+  function navigate(step, container = dialog) {
+    const items = [...container.querySelectorAll('button,input,select')].filter(
       (b) => b.offsetWidth && !b.disabled,
     )
     const n = items.indexOf(document.activeElement)
@@ -54,7 +54,7 @@ export function inputs({ act, dialog, ride, look, keys, seated }) {
     }
     return pads[slot]
   }
-  function poll(dt) {
+  function poll(dt, menu) {
     ride.pad.brake = ride.pad.gas = 0
     ride.pad.back = ride.pad.rear = ride.pad.horn = false
 
@@ -74,6 +74,26 @@ export function inputs({ act, dialog, ride, look, keys, seated }) {
     const trigger = (i) => analog(pad.buttons[i]?.value || 0, 0.035, tune.trigger)
     if (trigger(6) || trigger(7)) change('pad')
     if (held.some((v, i) => v && tap(i)) || a.some(Boolean)) change('pad')
+    if (menu) {
+      triangle = null
+      reverse = false
+      const el = document.activeElement
+      if (tap(1) || tap(9)) menu.back()
+      else if (tap(0) && menu.root.contains(el)) el.click()
+      else if (tap(12) || tap(13) || (Math.abs(a[1]) > 0.5 && performance.now() - last > 210)) {
+        navigate(tap(12) || a[1] < -0.5 ? -1 : 1, menu.root)
+        last = performance.now()
+      } else if (tap(14) || tap(15)) {
+        const n = tap(14) ? -1 : 1
+        if (el?.tagName === 'SELECT')
+          el.selectedIndex = Math.max(0, Math.min(el.length - 1, el.selectedIndex + n))
+        else if (el?.type === 'range') el.value = +el.value + n * (+el.step || 1)
+        else navigate(n, menu.root)
+        el?.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      prev = held
+      return axis
+    }
     if (seated?.()) {
       triangle = null
       if (tap(0)) act('speed')
